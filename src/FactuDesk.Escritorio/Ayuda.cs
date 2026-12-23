@@ -41,6 +41,7 @@ public static class Ayuda
         [
             "El PDF que ves es el que se guardó al emitirla. Imprimirlo o enviarlo otra vez da siempre el mismo.",
             "Si hay un error, pulsa «Corregir». El programa pregunta qué ha pasado y hace lo que manda la ley: una factura rectificativa o una anulación. La original se conserva.",
+            "¿La hiciste con tu programa anterior? Búscala por su número. Al no encontrarla, pulsa «Es de mi programa anterior y la quiero corregir» y cópiala. No se vuelve a comunicar a Hacienda.",
             "Si te pagan una parte, registra el cobro con ese importe. El resto sigue pendiente.",
             "Si has apuntado un cobro que no era, anúlalo desde el historial. Queda tachado, con el motivo.",
         ]),

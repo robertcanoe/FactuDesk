@@ -44,7 +44,7 @@
                 <ItemsControl.ItemTemplate><DataTemplate><Border BoxShadow="0 2 10 0 #221B2430" Background="White"><Image Source="{Binding}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border></DataTemplate></ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
-            <StackPanel MaxWidth="420" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SinPdf}"><TextBlock Classes="suave parrafo" TextAlignment="Center" Text="El PDF de esta factura no está en el programa: se recuperó de Hacienda después de restaurar una copia, y Hacienda no lo tiene. Pídeselo a tu cliente." /><Button HorizontalAlignment="Center" Content="Adjuntar el PDF…" Command="{Binding AdjuntarCommand}" /></StackPanel>
+            <StackPanel MaxWidth="420" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SinPdf}"><TextBlock Classes="suave parrafo" TextAlignment="Center" Text="{Binding TextoSinPdf}" /><Button HorizontalAlignment="Center" Content="Adjuntar el PDF…" Command="{Binding AdjuntarCommand}" /></StackPanel>
           </Panel>
         </Border>
         <ScrollViewer Classes="pagina" Grid.Column="1">

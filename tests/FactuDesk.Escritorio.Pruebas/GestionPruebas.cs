@@ -186,7 +186,7 @@ public class GestionPruebas
         Assert.False(e.SePuedePulsar("Enviar"));
         e.Captura("40-correo-sin-cuenta");
         await e.PulsarAsync("Conectar mi correo");
-        await e.EscribirAsync("Tu correo", "ana@gmail.com");
+        await e.EscribirAsync("Tu correo", "direccion.inventada@gmail.com");
         Assert.True(e.SeLee("contraseña de aplicación"), e.Texto);
         await e.EscribirAsync("Contraseña", "abcd efgh ijkl mnop");
         e.Captura("41-cuenta-de-correo");
@@ -318,5 +318,38 @@ public class GestionPruebas
         await e.PulsarAsync("Guardar");
         await Escenario.HastaAsync(() => ((ModeloArticulos)e.Pagina).Filas.Count == 2);
         Assert.Equal(2, e.P.Articulos.Buscar().Count);
+    }
+
+    [AvaloniaFact]
+    public async Task Corregir_una_factura_hecha_con_el_programa_anterior()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente(retiene: false);
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        await e.EscribirAsync("Buscar facturas", "2026/115");
+        await e.PulsarAsync("Es de mi programa anterior y la quiero corregir");
+        await e.PulsarAsync("Estudio Norte SL");
+        Assert.Equal("2026/115", e.Campo<TextBox>("Número").Text);
+        await e.EscribirAsync("Fecha que pone en la factura", "10/12/2026");
+        await e.EscribirAsync("Concepto", "Mesa");
+        await e.EscribirAsync("Precio sin IVA", "200");
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        e.Captura("B5-otro-programa");
+        await e.PulsarAsync("Guardar esta factura");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura && e.SeLee("2026/115"));
+        Assert.True(e.SeLee("Importada de tu programa anterior"), e.Texto);
+        e.Captura("B6-importada");
+        await e.PulsarAsync("Más acciones");
+        await e.PulsarAsync("Corregir…");
+        await e.PulsarAsync("El cliente devuelve algo, le hago un descuento o se cancela");
+        await e.EscribirAsync("Explícalo en pocas palabras", "Devuelve la mesa");
+        await e.PulsarAsync("Continuar");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor { EsRectificativa: true });
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: R-2027-0001") && e.Aeat.Registro.Count == 1);
+        Assert.Contains("2026/115", e.Aeat.Registro.Single().Value.Xml.ToString(), StringComparison.Ordinal); // Hacienda sabe cuál se corrige, aunque la original no se le envió desde aquí
+        Assert.Equal(-242m, e.P.Facturas.Listar(new FiltroFacturas()).Single(f => f.NumSerie == "R-2027-0001").TotalPagar);
     }
 }

@@ -44,6 +44,7 @@
           <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoVacia}" />
             <Button Classes="principal" HorizontalAlignment="Center" Content="Crear la primera" IsVisible="{Binding NoHayNinguna}" Command="{Binding NuevaCommand}" />
+            <Button Classes="enlace" HorizontalAlignment="Center" Content="Es de mi programa anterior y la quiero corregir" IsVisible="{Binding PuedeSerDeOtroPrograma}" Command="{Binding DeOtroProgramaCommand}" />
           </StackPanel>
           <DockPanel IsVisible="{Binding !Vacia}">
             <Border DockPanel.Dock="Top" Classes="cabeceraTabla">

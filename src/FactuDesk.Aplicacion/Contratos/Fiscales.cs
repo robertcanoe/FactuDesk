@@ -116,6 +116,9 @@ public interface IRegistrosFiscales
     /// <summary>Los que faltan por comunicar de todas las instalaciones.</summary>
     IReadOnlyList<RegistroFacturacion> TodosLosPendientes();
     DateTimeOffset? PendienteMasAntiguo();
+
+    /// <summary>El día en que se empezó a facturar con este programa.</summary>
+    DateOnly? PrimerDia();
     IReadOnlyList<SituacionRegistro> DeFactura(long facturaId);
     IReadOnlyList<SituacionRegistro> PorResolver(int maximo);
     EnvioAeat? UltimoEnvio();

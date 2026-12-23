@@ -31,7 +31,7 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
     public override string Ayuda => "detalle";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Titulo), nameof(Cliente), nameof(Emitida), nameof(SePuedeCobrar), nameof(EsEmitida), nameof(TextoCobro), nameof(EsPropia))]
+    [NotifyPropertyChangedFor(nameof(Titulo), nameof(Cliente), nameof(Emitida), nameof(SePuedeCobrar), nameof(EsEmitida), nameof(TextoCobro), nameof(EsPropia), nameof(TextoSinPdf))]
     public partial Factura? Factura { get; set; }
 
     [ObservableProperty]
@@ -67,7 +67,9 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
     public bool EsEmitida => Factura?.Estado == EstadoFactura.Emitida;
     public bool SePuedeCobrar => EsEmitida && Resumen?.Pendiente != 0;
     public string TextoCobro => Resumen?.Pendiente < 0 ? "Registrar devolución" : "Registrar cobro";
-    public bool EsPropia => Factura?.Procedencia != Procedencia.Recuperada;
+    public bool EsPropia => Factura?.Procedencia == Procedencia.Propia;
+    public string TextoSinPdf => Factura?.Procedencia == Procedencia.Importada ? "La hiciste con tu programa anterior. Si tienes su PDF, puedes guardarlo aquí."
+        : "El PDF de esta factura no está en el programa: se recuperó de Hacienda después de restaurar una copia, y Hacienda no lo tiene. Pídeselo a tu cliente.";
     public bool HayProblema => Problema is not null;
     public IReadOnlyList<Salida> Salidas => Problema is null ? [] : [.. Problema.Problema.Salidas.Select(s => new Salida(s, s switch
     {

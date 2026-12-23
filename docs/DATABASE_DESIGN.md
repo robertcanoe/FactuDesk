@@ -4,7 +4,7 @@ Base de datos local **SQLite**, un único archivo cifrado por contribuyente. El 
 [ARCHITECTURE.md](ARCHITECTURE.md#4-stack-tecnológico).
 
 El SQL de las secciones 4 a 7 **es la migración inicial** (`001_inicial.sql`). Se ha extraído de aquí y ejecutado con SQLite 3.55.0,
-junto con las pruebas de [§9](#9-comprobaciones-realizadas). Quien implemente el proyecto puede copiarlo sin cambios. El de [§10](#10-ampliación-prevista-para-el-móvil) es de una
+junto con las pruebas de [§9](#9-comprobaciones-realizadas). El programa usa una copia exacta, y una prueba comprueba que coinciden. El de [§10](#10-ampliación-prevista-para-el-móvil) es de una
 etapa futura: **no se crea en la versión 1**.
 
 ## 1. Principios
@@ -959,7 +959,7 @@ Las facturas de un programa anterior entran como borrador con `procedencia = 'IM
 número original. No generan registro VERI\*FACTU ni consumen números de las series nuevas. Se muestran siempre con la etiqueta «importada». Solo se
 admiten hasta el día del primer registro generado por este programa: importar no puede servir para facturar sin comunicarlo.
 
-**Para corregir una factura del programa anterior hay que importarla antes**, al menos con su cabecera y su desglose. Sin ellos, los informes no sabrían qué restar.
+**Para corregir una factura del programa anterior hay que importarla antes**, al menos con su cabecera y su desglose. Sin ellos, los informes no sabrían qué restar. En la versión 1.0 se traen de una en una, cuando hace falta corregirlas: importar el histórico entero no está hecho.
 
 ### 8.4 Restaurar una copia
 
@@ -1006,8 +1006,7 @@ El SQL de las secciones 4 a 7 se ha extraído de este documento y ejecutado. Res
 | Ampliación para el móvil (§10), sobre una base con datos (5) | solo añade tablas: lo anterior queda idéntico · la misma operación no entra dos veces · lo que queda por revisar dice siempre por qué · un solo servicio, y con una clave de 256 bits · no admite una clave corta |
 | Atomicidad (cierre brusco a mitad de emisión) (1) | tras el corte no queda nada a medias |
 
-No se ha probado el cifrado, que depende de la biblioteca elegida: se comprueba en la fase 0. Estas pruebas deben reescribirse como
-pruebas automáticas del proyecto en la fase 1.
+Esas pruebas se hicieron al diseñar. Desde la versión 1.0 están en el proyecto (`EsquemaPruebas`), sobre la base **cifrada** y con la SQLite que lleva el programa, y se repiten en cada cambio. Las cinco de la ampliación para el móvil, no: es de otra etapa.
 
 ## 10. Ampliación prevista para el móvil
 

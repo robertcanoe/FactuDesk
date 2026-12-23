@@ -597,6 +597,7 @@ public sealed partial class ModeloHistorial(Programa programa, IAnfitrion ventan
         "ENVIO_A_HACIENDA" => "Comunicación con Hacienda",
         "FACTURA_ANULADA" => "Factura anulada",
         "FACTURA_COMUNICADA_DE_NUEVO" => "Factura comunicada de nuevo",
+        "FACTURA_DE_OTRO_PROGRAMA" => "Factura traída de otro programa",
         "FACTURA_EMITIDA" => "Factura emitida",
         "FACTURA_RECUPERADA" => "Factura recuperada tras restaurar",
         "INSTALACION_ABIERTA" => "Serie de registros iniciada",

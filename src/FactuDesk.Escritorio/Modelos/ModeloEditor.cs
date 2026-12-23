@@ -76,16 +76,22 @@ public sealed partial class ModeloEditor : Pagina
     /// <summary>Después de restaurar una copia: una factura que solo tiene el cliente, con el número que ya llevaba.</summary>
     public FacturaEnPapel? EnPapel { get; init; }
 
-    public bool EsEnPapel => EnPapel is not null;
+    /// <summary>Hecha con el programa de antes: se trae para poder corregirla desde aquí.</summary>
+    public bool DeOtroPrograma { get; init; }
+
+    /// <summary>Ya existe fuera del programa: se copia, no se emite.</summary>
+    public bool EsEnPapel => EnPapel is not null || DeOtroPrograma;
+
+    public bool PideVencimiento => !DeOtroPrograma;
 
     public bool EsRectificativa => _factura?.EsRectificativa == true;
 
     /// <summary>Una devolución o un descuento son siempre para el mismo cliente.</summary>
     public bool EsAbono => _factura?.Rectificacion == ModoRectificacion.Diferencias;
 
-    public override string Titulo => EnPapel is { } papel ? $"Escribir la {papel.NumSerie}" : EsPresupuesto ? _presupuesto is { NumSerie: { } n } ? $"Presupuesto {n}" : "Nuevo presupuesto" : EsRectificativa ? "Corregir una factura" : _factura is { Id: > 0 } ? "Factura sin emitir" : "Nueva factura";
+    public override string Titulo => EnPapel is { } papel ? $"Escribir la {papel.NumSerie}" : DeOtroPrograma ? "Traer una factura de tu programa anterior" : EsPresupuesto ? _presupuesto is { NumSerie: { } n } ? $"Presupuesto {n}" : "Nuevo presupuesto" : EsRectificativa ? "Corregir una factura" : _factura is { Id: > 0 } ? "Factura sin emitir" : "Nueva factura";
 
-    public override string Ayuda => EsPresupuesto ? "presupuestos" : "editor";
+    public override string Ayuda => EsPresupuesto ? "presupuestos" : DeOtroPrograma ? "detalle" : "editor";
 
     public IReadOnlyList<TratamientoFiscal> TodosLosTratamientos { get; }
 
@@ -179,7 +185,14 @@ public sealed partial class ModeloEditor : Pagina
     [NotifyPropertyChangedFor(nameof(NombrePdf))]
     public partial string? RutaPdf { get; set; }
 
-    public string NombrePdf => RutaPdf is null ? "Si el cliente te ha pasado el PDF, adjúntalo" : Path.GetFileName(RutaPdf);
+    public string NombrePdf => RutaPdf is { } ruta ? Path.GetFileName(ruta) : DeOtroPrograma ? "Si lo tienes" : "Si el cliente te ha pasado el PDF, adjúntalo";
+
+    /// <summary>El que le puso el otro programa.</summary>
+    [ObservableProperty]
+    public partial string NumeroAjeno { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool YaCobrada { get; set; } = true;
 
     [ObservableProperty]
     public partial IReadOnlyList<FilaTotal> Totales { get; set; } = [];
@@ -518,10 +531,19 @@ public sealed partial class ModeloEditor : Pagina
     [RelayCommand]
     private Task GuardarEnPapel() => IntentarAsync(async () =>
     {
-        if (EnPapel is not { } papel || Cliente is null) return;
+        if (!EsEnPapel || Cliente is null) return;
         if (FechaPapel is not { } fecha) throw new Dominio.ReglaNegocioException("Escribe la fecha que pone en la factura.");
         var pdf = RutaPdf is { } ruta ? await File.ReadAllBytesAsync(ruta) : null;
         var f = DePantalla(_factura!);
+        if (EnPapel is not { } papel)
+        {
+            var (numero, cobrada) = (NumeroAjeno, YaCobrada);
+            var traida = await Hacer(() => P.Facturas.TraerDeOtroPrograma(f, numero, fecha, pdf, cobrada));
+            Ventana.Avisar("Guardada. Ya puedes corregirla, en los tres puntos");
+            await Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloDetalleFactura(P, Ventana, traida.Id));
+            return;
+        }
+
         await Hacer(() => P.Conciliacion.Escribir(f, papel.SerieId, papel.Numero, fecha, pdf));
         P.Fondo.Avisar();
         Ventana.Avisar($"{papel.NumSerie} guardada");

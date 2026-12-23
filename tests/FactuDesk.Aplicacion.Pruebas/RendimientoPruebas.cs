@@ -8,12 +8,12 @@ namespace FactuDesk.Aplicacion.Pruebas;
 
 /// <summary>
 /// Diez años de un autónomo que factura mucho. Tarda en prepararse: solo se ejecuta si se pide
-/// («dotnet run --project tests/FactuDesk.Aplicacion.Pruebas -- -explicit only»). El resultado está en docs/EXPERIMENTS.md.
+/// («dotnet run --project tests/FactuDesk.Aplicacion.Pruebas -- -explicit only -showLiveOutput»). El resultado está en docs/EXPERIMENTS.md.
 /// </summary>
 public class RendimientoPruebas
 {
     private const int Facturas = 5000;
-    private const int Clientes = 500;
+    private const int Clientes = 5000;
 
     [Fact(Explicit = true)]
     public void Con_cinco_mil_facturas_todo_sigue_respondiendo_al_momento()
@@ -45,7 +45,8 @@ public class RendimientoPruebas
         Medir("Todas las facturas", 500, () => e.Facturas.Listar(new FiltroFacturas { Limite = 5000 }));
         Medir("Buscar en todos los años", 300, () => e.Facturas.Listar(new FiltroFacturas { Texto = "trabajo 4999" }));
         Medir("Recuento", 300, () => e.Facturas.Contar(new FiltroFacturas()));
-        Medir("Clientes", 300, () => e.Clientes.Listar(new FiltroClientes(Limite: 1000)));
+        Medir("Clientes", 300, () => e.Clientes.Listar(new FiltroClientes(Limite: Clientes)));
+        Medir("Buscar un cliente", 200, () => e.Clientes.Listar(new FiltroClientes("numero 4999", Limite: Clientes)));
         Medir("Clientes recientes", 100, () => e.Clientes.Recientes(""));
         Medir("IVA de un trimestre", 200, () => e.Informes.Iva(Periodo.Trimestre(anio, 1)));
         Medir("Emitir", 200, () =>

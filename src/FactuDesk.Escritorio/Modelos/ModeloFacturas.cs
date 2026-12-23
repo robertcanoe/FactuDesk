@@ -75,7 +75,7 @@ public sealed partial class ModeloFacturas : Pagina
     public partial bool Ascendente { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Vacia), nameof(TextoVacia), nameof(Pie), nameof(Suma), nameof(NoHayNinguna))]
+    [NotifyPropertyChangedFor(nameof(Vacia), nameof(TextoVacia), nameof(Pie), nameof(Suma), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma))]
     public partial IReadOnlyList<FilaFactura> Filas { get; set; } = [];
 
     [ObservableProperty]
@@ -107,6 +107,9 @@ public sealed partial class ModeloFacturas : Pagina
     /// <summary>Primera vez: no es que el filtro no encuentre nada, es que aún no hay facturas.</summary>
     public bool NoHayNinguna => Vacia && Recuento is { Todas: 0, Borradores: 0 } && Texto.Length == 0 && Anio?.Anio == Hoy.Year;
 
+    /// <summary>Se ha buscado y no está: quien viene a corregir una factura antigua llega justo aquí.</summary>
+    public bool PuedeSerDeOtroPrograma => Vacia && Texto.Trim().Length > 0;
+
     public string TextoVacia => NoHayNinguna ? "Aún no tienes facturas." : Texto.Length > 0 ? $"No hay nada con «{Texto}»." : Vista switch
     {
         VistaFacturas.Pendientes => "Nadie te debe dinero ahora mismo.",
@@ -131,7 +134,7 @@ public sealed partial class ModeloFacturas : Pagina
         // Si nada ha cambiado no se toca la lista: ni parpadea ni se pierde el sitio
         FilaFactura[] nuevas = [.. filas.Select(f => new FilaFactura(f, Hoy))];
         if (!nuevas.SequenceEqual(Filas)) Filas = nuevas;
-        else OnPropertyChanged(nameof(Vacia));
+        else foreach (var depende in (string[])[nameof(Vacia), nameof(TextoVacia), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma)]) OnPropertyChanged(depende); // Lo que se dice con la lista vacía depende también de lo que se busca
         var elegido = Anio;
         IReadOnlyList<AnioFiltro> opciones = [.. anios.Append(Hoy.Year).Distinct().OrderDescending().Select(a => new AnioFiltro(a)), AnioFiltro.Todos];
         if (opciones.SequenceEqual(Anios)) return;
@@ -167,6 +170,9 @@ public sealed partial class ModeloFacturas : Pagina
 
     [RelayCommand]
     private Task Nueva() => Ventana.IrAsync(new ModeloEditor(P, Ventana));
+
+    [RelayCommand]
+    private Task DeOtroPrograma() => Ventana.IrAsync(new ModeloEditor(P, Ventana) { DeOtroPrograma = true, NumeroAjeno = Texto.Any(char.IsDigit) ? Texto.Trim() : "" });
 
     [RelayCommand]
     private async Task Abrir(FilaFactura? fila)

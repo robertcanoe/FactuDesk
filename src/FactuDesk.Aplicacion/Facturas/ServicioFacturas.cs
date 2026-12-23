@@ -172,9 +172,57 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
         ArgumentNullException.ThrowIfNull(contenido);
         var f = s.Facturas.Obtener(id) ?? throw new ReglaNegocioException("Esa factura ya no existe.");
         if (f.Procedencia == Procedencia.Propia || s.Documentos.OriginalDeFactura(id) is not null) throw new ReglaNegocioException("Esta factura ya tiene su PDF, y no se cambia.");
-        if (contenido.Length is 0 or > MaximoAdjunto || !contenido.AsSpan().StartsWith("%PDF-"u8)) throw new ReglaNegocioException("Ese archivo no es un PDF, o es demasiado grande.");
-        s.Documentos.Insertar(new DocumentoGuardado { Clase = ClaseDocumento.Factura, FacturaId = id, NombreArchivo = NombreArchivo(f.NumSerie!, f.Cliente?.Nombre), Contenido = contenido, Sha256 = Convert.ToHexStringLower(SHA256.HashData(contenido)), CreadoEn = reloj.Ahora });
+        GuardarPdfAjeno(s, f, contenido);
         s.Auditoria.Anotar("PDF_ADJUNTADO", "factura", id, new { f.NumSerie });
+    });
+
+    private void GuardarPdfAjeno(ISesion s, Factura f, byte[] contenido)
+    {
+        if (contenido.Length is 0 or > MaximoAdjunto || !contenido.AsSpan().StartsWith("%PDF-"u8)) throw new ReglaNegocioException("Ese archivo no es un PDF, o es demasiado grande.");
+        s.Documentos.Insertar(new DocumentoGuardado { Clase = ClaseDocumento.Factura, FacturaId = f.Id, NombreArchivo = NombreArchivo(f.NumSerie!, f.Cliente?.Nombre), Contenido = contenido, Sha256 = Convert.ToHexStringLower(SHA256.HashData(contenido)), CreadoEn = reloj.Ahora });
+    }
+
+    /// <summary>
+    /// Trae una factura hecha con otro programa, que es la única forma de corregirla desde este. No se comunica a Hacienda ni gasta números: ya se
+    /// emitió en su día. Por eso solo se admite si es de antes de empezar a facturar aquí.
+    /// </summary>
+    /// <param name="cobrada">Ya se cobró entera. De eso depende que, al corregirla, haya que devolver dinero o se descuente de lo que falta.</param>
+    public Factura TraerDeOtroPrograma(Factura factura, string numero, DateOnly fecha, byte[]? pdfOriginal, bool cobrada) => bd.Escribir(s =>
+    {
+        ArgumentNullException.ThrowIfNull(factura);
+        numero = (numero ?? "").Trim();
+        if (numero.Length is 0 or > 60 || numero.Any(c => c is < ' ' or > '~' or '"' or '\'' or '<' or '>' or '=')) throw new ReglaNegocioException("Escribe el número tal como aparece en la factura, sin tildes ni comillas.");
+        if (fecha > reloj.Hoy) throw new ReglaNegocioException("La fecha de la factura no puede ser posterior a hoy.");
+        if (s.Registros.PrimerDia() is { } primero && fecha > primero) throw new ReglaNegocioException($"Con este programa facturas desde el {Formato.Fecha(primero)}, y esa factura es posterior. Si es tuya, tiene que estar en la lista.");
+        if (s.Facturas.PorNumero(numero, fecha.Year) is not null) throw new ReglaNegocioException($"Ya tienes una factura con el número {numero} en {fecha.Year}.");
+        var tratamientos = s.Catalogos.Tratamientos();
+        var f = Calcular(ConCliente(s, factura, factura.ClienteId ?? throw new ReglaNegocioException("Elige el cliente."), porDefecto: false), tratamientos);
+        var problemas = ReglasEmision.Revisar(f with { FechaOperacion = null }, CalculadoraDocumento.Calcular(f.Lineas, Buscador(tratamientos), f.PorcentajeRetencion), Buscador(tratamientos), fecha);
+        if (problemas.FirstOrDefault(p => p.Nivel == NivelAviso.Impide) is { } falta) throw new ReglaNegocioException(falta.Texto);
+        f = f with
+        {
+            Id = 0,
+            Uid = Guid.NewGuid(),
+            Procedencia = Procedencia.Importada,
+            SerieId = null,
+            Numero = null,
+            NumSerie = numero,
+            FechaExpedicion = fecha,
+            FechaOperacion = null,
+            FechaVencimiento = fecha,
+            EmisorVersionId = (s.Emisores.Vigente() ?? throw new ReglaNegocioException("Rellena antes tus datos en Configuración.")).Id,
+            DescripcionOperacion = Normalizador.UnaLinea(string.Join("; ", f.Lineas.Where(l => l.Clase == ClaseLinea.Concepto).Select(l => l.Descripcion)), 500),
+            CreadaEn = reloj.Ahora,
+            ActualizadaEn = reloj.Ahora,
+            EmitidaEn = reloj.Ahora,
+        };
+        var texto = Normalizador.ParaBuscar($"{f.NumSerie} {f.Cliente?.Nombre} {f.Cliente?.IdNumero} {f.DescripcionOperacion}");
+        f = f with { Id = s.Facturas.InsertarBorrador(f with { Impuestos = [] }, texto) };
+        s.Facturas.Emitir(f, texto);
+        if (pdfOriginal is not null) GuardarPdfAjeno(s, f, pdfOriginal);
+        if (cobrada && f.TotalPagar > 0) s.Cobros.Insertar(new Cobro { Uid = Guid.NewGuid(), FacturaId = f.Id, Clase = ClaseCobro.Cobro, Fecha = fecha, Importe = f.TotalPagar, FormaPagoId = f.FormaPagoId, Nota = "Cobrada antes de usar este programa", CreadoEn = reloj.Ahora });
+        s.Auditoria.Anotar("FACTURA_DE_OTRO_PROGRAMA", "factura", f.Id, new { f.NumSerie });
+        return f;
     });
 
     /// <summary>Otro ejemplar con la palabra «Duplicado» (ROF, art. 14), por si el cliente ha perdido el suyo.</summary>

@@ -139,4 +139,40 @@ public class CorreccionesPruebas
         NoDeja("asesor", () => e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.NoPaga, ""));
         Assert.Equal("R-2027-0001", e.Correcciones.Proponer(f.Id, QueHaPasado.ImporteEquivocado).NumeroNuevo);
     }
+
+    /// <summary>En los primeros meses, lo que se devuelve suele ser de una factura hecha con el programa de antes.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Una_factura_del_programa_anterior_se_trae_y_se_corrige(bool cobrada)
+    {
+        using var e = new Entorno();
+        var nueva = e.Facturas.NuevaPara(e.Mar.Id) with { Lineas = [e.Linea("2", "100")] };
+        void NoVale(string dice, string numero, string fecha, Factura? f = null) =>
+            Assert.Contains(dice, Assert.Throws<ReglaNegocioException>(() => e.Facturas.TraerDeOtroPrograma(f ?? nueva, numero, DateOnly.Parse(fecha, System.Globalization.CultureInfo.InvariantCulture), null, cobrada)).Message, StringComparison.Ordinal);
+        NoVale("Escribe el número", " ", "2026-12-10");
+        NoVale("sin tildes ni comillas", "2026/Ñ1", "2026-12-10");
+        NoVale("posterior a hoy", "2026/115", "2027-02-10");
+        NoVale("falta el precio", "2026/115", "2026-12-10", nueva with { Lineas = [new() { Descripcion = "x", Cantidad = 1, TratamientoId = e.Tratamiento["IVA_21"] }] });
+        e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100"))); // Hoy, 15/01/2027, se empieza con este programa
+        e.Reloj.Poner("2027-02-10");
+        NoVale("facturas desde el 15/01/2027", "2027/3", "2027-01-20");
+
+        var f = e.Facturas.TraerDeOtroPrograma(nueva, " 2026/115 ", new DateOnly(2026, 12, 10), "%PDF-1.7 el de antes"u8.ToArray(), cobrada);
+        NoVale("Ya tienes una factura", "2026/115", "2026-12-10");
+        Assert.Equal((Procedencia.Importada, "2026/115", new DateOnly(2026, 12, 10), (int?)null, 212m), (f.Procedencia, f.NumSerie, f.FechaExpedicion, f.Numero, f.TotalPagar));
+        Assert.Empty(e.Bd.Leer(s => s.Registros.DeFactura(f.Id))); // No se comunica
+        Assert.Equal(1, e.Bd.Leer(s => s.Registros.ContarPendientes())); // Solo la de Norte
+        Assert.Equal(cobrada ? 0m : 212m, e.Facturas.Resumen(f.Id)!.Pendiente);
+        Assert.NotNull(e.Facturas.PdfOriginal(f.Id));
+        Assert.Contains("programa anterior", e.Correcciones.Proponer(f.Id, QueHaPasado.NoDebioExistir).PorQueNo, StringComparison.Ordinal);
+
+        // Devuelve la mitad
+        var r = e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DevolucionODescuento, "Devuelve una") with { Lineas = [e.Linea("-1", "100")] }));
+        Assert.Equal((-106m, "R-2027-0001"), (r.TotalPagar, r.NumSerie));
+        Assert.Equal(cobrada ? (-106m, 0m) : (0m, 106m), (e.Facturas.Resumen(r.Id)!.Pendiente, e.Facturas.Resumen(f.Id)!.Pendiente)); // O se le devuelve, o debe menos
+        Assert.True(e.Integridad.Comprobar().Correcto, string.Join(" ", e.Integridad.Comprobar().Problemas));
+        e.Emitir(e.Borrador(e.Norte, e.Linea("1", "50"))); // Y la numeración sigue por donde iba
+        Assert.NotNull(e.Bd.Leer(s => s.Facturas.PorNumero("F-2027-0002", 2027)));
+    }
 }

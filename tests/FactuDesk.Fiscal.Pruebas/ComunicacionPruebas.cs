@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Dominio.Facturas;
+using FactuDesk.Infraestructura.Seguridad;
 
 namespace FactuDesk.Fiscal.Verifactu.Pruebas;
 
@@ -332,9 +335,61 @@ public class ComunicacionPruebas
     [Fact]
     public async Task El_transporte_presenta_el_certificado_y_envia_SOAP()
     {
+        using var delCliente = CertificadosDePrueba.Propio("Ana Ejemplo");
+        var (r, sujeto, texto) = await HablarAsync(delCliente);
+        Assert.Equal((HttpStatusCode.OK, "ok", new DateTimeOffset(2027, 1, 15, 9, 20, 30, TimeSpan.Zero)), (r.Codigo, Encoding.ASCII.GetString(r.Cuerpo), r.FechaServidor));
+        Assert.Equal("CN=Ana Ejemplo", sujeto);
+        Assert.StartsWith("POST /servicio HTTP/1.1", texto, StringComparison.Ordinal);
+        Assert.Contains("Content-Type: text/xml; charset=utf-8", texto, StringComparison.Ordinal);
+        Assert.Contains("SOAPAction: \"\"", texto, StringComparison.Ordinal);
+        Assert.EndsWith("<hola>ñ</hola>", texto, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Como el de verdad: instalado en el almacén del usuario y sin poder sacar su clave de ahí. Es de mentira y se quita al acabar; aun así, solo se
+    /// hace en la integración continua, para no tocar los certificados de nadie.
+    /// </summary>
+    [Fact]
+    public async Task Un_certificado_instalado_en_el_sistema_sirve_sin_poder_exportarlo()
+    {
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("CI") == "true", "Solo en la integración continua");
+        using var clave = RSA.Create(2048);
+        var peticion = new CertificateRequest("CN=EJEMPLO FICTICIO ANA - 89890001K, SERIALNUMBER=IDCES-89890001K, C=ES", clave, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        peticion.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.2")], critical: false));
+        using var firmado = peticion.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        using var instalado = X509CertificateLoader.LoadPkcs12(firmado.Export(X509ContentType.Pfx), null, X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.PersistKeySet);
+        using var almacen = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+        almacen.Open(OpenFlags.ReadWrite);
+        almacen.Add(instalado);
+        try
+        {
+            var sistema = new CertificadosDelSistema();
+            var c = Assert.Single(sistema.Disponibles(), x => x.Huella == instalado.Thumbprint);
+            Assert.Equal(("EJEMPLO FICTICIO ANA", "89890001K"), (c.Titular, c.Nif));
+            using var abierto = sistema.Abrir(c.Huella)!;
+            if (OperatingSystem.IsWindows())
+            {
+                using var suya = abierto.GetRSAPrivateKey()!;
+                Assert.ThrowsAny<CryptographicException>(() => suya.ExportParameters(includePrivateParameters: true));
+            }
+
+            var (r, sujeto, _) = await HablarAsync(abierto);
+            Assert.Equal(HttpStatusCode.OK, r.Codigo);
+            Assert.Contains("89890001K", sujeto, StringComparison.Ordinal);
+        }
+        finally
+        {
+            almacen.Remove(instalado);
+        }
+
+        Assert.Null(new CertificadosDelSistema().Buscar(instalado.Thumbprint));
+    }
+
+    /// <summary>Un servidor que exige el certificado del cliente, como el de la AEAT, y dice quién ha llamado y qué ha enviado.</summary>
+    private static async Task<(RespuestaHttp Respuesta, string Sujeto, string Recibido)> HablarAsync(X509Certificate2 delCliente)
+    {
         var ct = TestContext.Current.CancellationToken;
         using var delServidor = CertificadosDePrueba.Propio("servidor");
-        using var delCliente = CertificadosDePrueba.Propio("Ana Ejemplo");
         using var escucha = new TcpListener(IPAddress.Loopback, 0);
         escucha.Start();
         var servidor = Task.Run(async () =>
@@ -358,12 +413,7 @@ public class ComunicacionPruebas
         var direccion = new Uri($"https://localhost:{((IPEndPoint)escucha.LocalEndpoint).Port}/servicio");
         var r = await new TransporteHttps((_, c, _, _) => c?.GetCertHashString() == delServidor.Thumbprint).EnviarAsync(direccion, "<hola>ñ</hola>"u8.ToArray(), delCliente, ct);
         var (sujeto, texto) = await servidor;
-        Assert.Equal((HttpStatusCode.OK, "ok", new DateTimeOffset(2027, 1, 15, 9, 20, 30, TimeSpan.Zero)), (r.Codigo, Encoding.ASCII.GetString(r.Cuerpo), r.FechaServidor));
-        Assert.Equal("CN=Ana Ejemplo", sujeto);
-        Assert.StartsWith("POST /servicio HTTP/1.1", texto, StringComparison.Ordinal);
-        Assert.Contains("Content-Type: text/xml; charset=utf-8", texto, StringComparison.Ordinal);
-        Assert.Contains("SOAPAction: \"\"", texto, StringComparison.Ordinal);
-        Assert.EndsWith("<hola>ñ</hola>", texto, StringComparison.Ordinal);
+        return (r, sujeto, texto);
     }
 
     [Fact]

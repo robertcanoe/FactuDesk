@@ -99,7 +99,7 @@ public class RecorridoPruebas
         await e.IrAAsync("Configuración");
         await e.PulsarAsync("Correo");
         await e.PulsarAsync("Conectar mi correo");
-        await e.EscribirAsync("Tu correo", "ana@icloud.com");
+        await e.EscribirAsync("Tu correo", "direccion.inventada@icloud.com");
         Assert.True(e.SeLee("contraseña"), e.Texto);
         await e.EscribirAsync("Contraseña", "abcd-efgh-ijkl-mnop");
         e.Correo.Falla = new CorreoException("El servidor no acepta esa contraseña.");

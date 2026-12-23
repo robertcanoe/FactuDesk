@@ -58,6 +58,8 @@ internal sealed class RepositorioRegistros(Sql sql) : IRegistrosFiscales
 
     public int ContarPendientes() => sql.Valor<int>($"SELECT count(*) FROM registro_facturacion r WHERE {SinResultado}");
 
+    public DateOnly? PrimerDia() => sql.Valor<string>("SELECT min(substr(fecha_hora_huso, 1, 10)) FROM registro_facturacion") is { } t ? DateOnly.ParseExact(t, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
+
     public DateTimeOffset? PendienteMasAntiguo() =>
         sql.Valor<string>($"SELECT r.fecha_hora_huso FROM registro_facturacion r WHERE {SinResultado} ORDER BY r.id LIMIT 1") is { } t ? Textos.AMomento(t) : null;
 

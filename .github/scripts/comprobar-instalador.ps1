@@ -46,6 +46,49 @@ function Teclear([string] $teclas, [int] $pausa = 900) {
     Start-Sleep -Milliseconds $pausa
 }
 
+# Toda conexión que abra un programa, la deje pasar Windows o no, queda en el registro de seguridad: al final se mira si este ha hablado con alguien
+$conexiones = '{0CCE9226-69AE-11D9-BED3-505054503030}' # «Filtering Platform Connection», igual en todos los idiomas
+wevtutil sl Security /ms:209715200
+auditpol /set /subcategory:$conexiones /success:enable /failure:enable | Out-Null
+$comienzo = Get-Date
+
+Write-Host '── El instalador'
+$instalador = Join-Path $Uno 'FactuDeskPruebas-win-Setup.exe'
+Write-Host "SHA-256: $((Get-FileHash $instalador).Hash.ToLowerInvariant()) · versión: $((Get-Item $instalador).VersionInfo.FileVersion) · firma digital: $((Get-AuthenticodeSignature $instalador).Status)"
+$defensa = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+if (Test-Path $defensa) {
+    try {
+        & $defensa -Scan -ScanType 3 -File $instalador -DisableRemediation | Select-Object -Last 4 | ForEach-Object { Write-Host "  $_" }
+        Write-Host "Windows Defender: código $LASTEXITCODE (0 es que no encuentra nada) · definiciones del $((Get-MpComputerStatus).AntivirusSignatureLastUpdated)"
+    }
+    catch { Write-Host "Windows Defender no ha podido mirarlo: $_" } # En estas máquinas puede estar apagado
+}
+
+function Facturar([Diagnostics.Process] $app, [string] $carpetaFacturas) {
+    Esperar 'se abre con los datos' { $app.Refresh(); $app.MainWindowHandle -ne 0 } 60
+    Start-Sleep -Seconds 5
+    (New-Object -ComObject WScript.Shell).AppActivate($app.Id) | Out-Null
+    Start-Sleep -Seconds 1
+    Capturar 'inicio'
+    Teclear '^n' 2500
+    Teclear 'cli' 1500
+    Capturar 'elegir-cliente'
+    Teclear '{ENTER}' 2500
+    Teclear 'Trabajo desde el teclado' 800
+    Teclear '{TAB}2{TAB}{TAB}150' 1500
+    Capturar 'editor'
+    Teclear '^{ENTER}' 4000
+    Capturar 'vista-previa'
+    Teclear '^{ENTER}' 6000
+    Capturar 'emitida'
+    Comprobar 'la factura está emitida y su PDF en la carpeta' (@(Get-ChildItem -Recurse $carpetaFacturas -Filter 'F-*-0002*.pdf' -ErrorAction SilentlyContinue).Count -eq 1)
+}
+
+function Cerrar([Diagnostics.Process] $app) {
+    $app.CloseMainWindow() | Out-Null
+    Esperar 'se cierra bien' { $app.HasExited } 60
+}
+
 Write-Host '── Instalar'
 $administrador = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 Write-Host "¿Se ejecuta como administrador? $administrador"
@@ -55,6 +98,13 @@ Comprobar 'el programa está en la carpeta del usuario' (Test-Path $exe)
 Comprobar 'tiene acceso directo en el escritorio' (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'FactuDesk (pruebas).lnk'))
 Comprobar 'tiene acceso directo en el menú Inicio' (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'FactuDesk (pruebas).lnk'))
 Comprobar 'aparece en Aplicaciones instaladas' ($null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'FactuDesk (pruebas)*'))
+$firmas = @(Get-ChildItem $programa -Recurse -Include *.exe, *.dll | Get-AuthenticodeSignature)
+Write-Host "Archivos por firma digital: $(($firmas | Group-Object Status | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ' · ')"
+$raras = @($firmas | Where-Object { "$($_.Status)" -notin 'Valid', 'NotSigned' } | ForEach-Object { "$(Split-Path $_.Path -Leaf) ($($_.Status))" })
+Comprobar "los firmados por su fabricante siguen intactos $($raras -join ', ')" ($raras.Count -eq 0)
+Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { Write-Host "  $((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" }
+$propios = Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($_.FullName)) }
+Comprobar 'lo propio no lleva dentro carpetas, cuentas ni enlaces de quien lo compila' ($propios.Count -eq 5 -and -not ($propios -cmatch 'MPDB|\.pdb|githubusercontent|\\Users\\|/home/'))
 Comprobar 'incluye las licencias' ((Test-Path (Join-Path $programa 'current\LICENCIAS.txt')) -and (Test-Path (Join-Path $programa 'current\LICENCIAS-dotnet.txt')))
 
 Write-Host '── Abrirlo por primera vez'
@@ -85,27 +135,9 @@ if ($env:RUNNER_ARCH -eq 'ARM64') { Write-Host 'omitido: en esta máquina, la bi
 else {
 if (Test-Path $datos) { Remove-Item -Recurse -Force $datos }
 Copy-Item -Recurse (Join-Path $a 'datos') $datos
-$carpetaFacturas = Join-Path $env:USERPROFILE 'Facturas de prueba'
 $app = Start-Process $exe -PassThru
-Esperar 'se abre con los datos' { $app.Refresh(); $app.MainWindowHandle -ne 0 } 60
-Start-Sleep -Seconds 5
-(New-Object -ComObject WScript.Shell).AppActivate($app.Id) | Out-Null
-Start-Sleep -Seconds 1
-Capturar 'inicio'
-Teclear '^n' 2500
-Teclear 'cli' 1500
-Capturar 'elegir-cliente'
-Teclear '{ENTER}' 2500
-Teclear 'Trabajo desde el teclado' 800
-Teclear '{TAB}2{TAB}{TAB}150' 1500
-Capturar 'editor'
-Teclear '^{ENTER}' 4000
-Capturar 'vista-previa'
-Teclear '^{ENTER}' 6000
-Capturar 'emitida'
-Comprobar 'la factura está emitida y su PDF en la carpeta' (@(Get-ChildItem -Recurse $carpetaFacturas -Filter 'F-*-0002*.pdf' -ErrorAction SilentlyContinue).Count -eq 1)
-$app.CloseMainWindow() | Out-Null
-Esperar 'se cierra bien' { $app.HasExited } 60
+Facturar $app (Join-Path $env:USERPROFILE 'Facturas de prueba')
+Cerrar $app
 }
 New-Item -ItemType Directory -Force $datos | Out-Null
 'datos del usuario' | Set-Content (Join-Path $datos 'prueba.txt')
@@ -140,13 +172,15 @@ $otro = 'sinpermisos'
 $publica = 'C:\Users\Public\FactuDeskSinPermisos'
 New-Item -ItemType Directory -Force $publica | Out-Null
 icacls $publica /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
-Copy-Item (Join-Path $Uno 'FactuDeskPruebas-win-Setup.exe') $publica
+$entrega = 'C:\FactuDeskPrueba' # Donde dice la guía
+New-Item -ItemType Directory -Force $entrega | Out-Null
+Copy-Item (Join-Path $Uno 'FactuDeskPruebas-win-Setup.exe') $entrega
 $texto = [Guid]::NewGuid().ToString('N').Substring(0, 10) + 'aA1!'
 net user $otro $texto /add | Out-Null
 Comprobar 'la cuenta se crea' ($LASTEXITCODE -eq 0)
 $contrasena = ConvertTo-SecureString $texto -AsPlainText -Force
 
-function ComoOtro([string] $programa, [string] $argumentos) {
+function AbrirComoOtro([string] $programa, [string] $argumentos) {
     $i = [Diagnostics.ProcessStartInfo]::new($programa, $argumentos)
     $i.UserName = $otro
     $i.Domain = $env:COMPUTERNAME
@@ -154,25 +188,109 @@ function ComoOtro([string] $programa, [string] $argumentos) {
     $i.LoadUserProfile = $true
     $i.UseShellExecute = $false
     $i.WorkingDirectory = $publica
-    $p = [Diagnostics.Process]::Start($i)
+    [Diagnostics.Process]::Start($i)
+}
+
+function ComoOtro([string] $programa, [string] $argumentos) {
+    $p = AbrirComoOtro $programa $argumentos
     if (-not $p.WaitForExit(240000)) { $p.Kill($true); throw "MAL: no termina: $programa" }
     $p.ExitCode
 }
 
+function GuionComoOtro([string] $texto) {
+    $guion = Join-Path $publica 'guion.ps1'
+    Set-Content $guion $texto -Encoding utf8BOM
+    ComoOtro 'powershell.exe' "-NoProfile -ExecutionPolicy Bypass -File `"$guion`""
+}
+
+# La cuenta está recién creada: lo que aparezca en ella lo ha dejado el programa, o Windows al usarlo
+function Archivos { Get-ChildItem $perfil -Recurse -Force -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($perfil.Length + 1) } }
+function Nuevos { Archivos | Where-Object { -not $virgen.Contains($_) } | Sort-Object }
+function Ensenar([string] $titulo, [string[]] $rutas) {
+    Write-Host "${titulo}: $($rutas.Count) archivos"
+    $rutas | Group-Object { ($_ -split '\\' | Select-Object -SkipLast 1 | Select-Object -First 6) -join '\' } | ForEach-Object { Write-Host "    $($_.Count)  $($_.Name)" }
+}
+$delPrograma = 'factudesk|velopack|squirrel|facturas de prueba'
+
+# Se ejecutan las mismas órdenes que da la documentación, no otras parecidas
+$guia = Get-Content (Join-Path $PSScriptRoot '..\..\docs\PRUEBA_AISLADA.md') -Raw
+function Orden([string] $marca) {
+    if ($guia -notmatch "(?s)<!-- $marca -->\s*``````powershell\s*(.+?)``````") { throw "MAL: la guía no dice cómo $marca" }
+    $orden = $Matches[1].Trim()
+    Write-Host ($orden -replace '(?m)^', '    ')
+    $orden
+}
+
 $intento = '-NoProfile -ExecutionPolicy Bypass -Command "try { [IO.File]::WriteAllText(''C:\Program Files\prueba.txt'', ''x''); exit 5 } catch [UnauthorizedAccessException] { exit 7 }"'
 Comprobar 'esa cuenta no puede escribir en Archivos de programa' ((ComoOtro 'powershell.exe' $intento) -eq 7)
-Comprobar 'el instalador termina bien' ((ComoOtro (Join-Path $publica 'FactuDeskPruebas-win-Setup.exe') '--silent') -eq 0)
-Get-Process FactuDesk -ErrorAction SilentlyContinue | Stop-Process -Force
 $sid = (Get-CimInstance Win32_UserAccount -Filter "Name='$otro' and LocalAccount=true").SID
-$suya = Join-Path (Get-CimInstance Win32_UserProfile -Filter "SID='$sid'").LocalPath 'AppData\Local\FactuDeskPruebas'
+$perfil = (Get-CimInstance Win32_UserProfile -Filter "SID='$sid'").LocalPath
+$virgen = [Collections.Generic.HashSet[string]]::new([string[]]@(Archivos))
+GuionComoOtro "& {`n$(Orden 'suma')`n} | Out-File '$publica\suma.txt' -Width 200" | Out-Null
+$suma = Get-Content (Join-Path $publica 'suma.txt') -Raw
+Comprobar 'las órdenes de la guía dan la suma del instalador y dicen que no va firmado' ($suma -match (Get-FileHash $instalador).Hash -and $suma -match 'NotSigned')
+Comprobar 'el instalador termina bien' ((ComoOtro (Join-Path $entrega 'FactuDeskPruebas-win-Setup.exe') '--silent') -eq 0)
+Get-Process FactuDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+$suya = Join-Path $perfil 'AppData\Local\FactuDeskPruebas'
 Comprobar "el programa está en la carpeta de esa cuenta ($suya)" (Test-Path (Join-Path $suya 'current\FactuDesk.exe'))
 $codigo = ComoOtro (Join-Path $suya 'current\FactuDesk.exe') "--autoprueba `"$publica\c`""
 Get-Content (Join-Path $publica 'c\autoprueba.txt')
 Comprobar 'todo lo instalado funciona también ahí' ($codigo -eq 0)
-ComoOtro (Join-Path $suya 'Update.exe') '--silent uninstall' | Out-Null
-Esperar 'y se desinstala' { -not (Test-Path (Join-Path $suya 'current\FactuDesk.exe')) } 60
+
+Write-Host '── Qué deja en el ordenador, y cómo se borra'
+$preparar = @'
+$datos = "$env:LOCALAPPDATA\FactuDeskPruebasDatos"
+if (Test-Path $datos) { Remove-Item -Recurse -Force $datos }
+Copy-Item -Recurse 'CARPETA\c\datos' $datos
+'@.Replace('CARPETA', $publica)
+Comprobar 'se le ponen datos en su carpeta de siempre' ((GuionComoOtro $preparar) -eq 0)
+$app = AbrirComoOtro (Join-Path $suya 'current\FactuDesk.exe') ''
+if ($env:RUNNER_ARCH -eq 'ARM64') { Esperar 'se abre con los datos' { $app.Refresh(); $app.MainWindowHandle -ne 0 } 60; Start-Sleep -Seconds 8 }
+else { Facturar $app (Join-Path $perfil 'Facturas de prueba') }
+Cerrar $app
+Ensenar 'Tras usarlo' @(Nuevos)
+$desinstalar = @'
+$q = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'FactuDesk (pruebas)*').QuietUninstallString
+$q | Out-File 'CARPETA\desinstalar.txt'
+if ($q -notmatch '^"(.+?)"\s*(.*)$') { exit 9 }
+exit (Start-Process $Matches[1] $Matches[2] -PassThru -Wait).ExitCode
+'@.Replace('CARPETA', $publica)
+Comprobar 'se desinstala con la orden que usa Windows' ((GuionComoOtro $desinstalar) -eq 0)
+Write-Host "  $(Get-Content (Join-Path $publica 'desinstalar.txt'))"
+Esperar 'y desaparece' { -not (Test-Path (Join-Path $suya 'current\FactuDesk.exe')) } 60
+Start-Sleep -Seconds 5
+$quedan = @(Nuevos | Where-Object { $_ -match $delPrograma })
+Ensenar 'Al desinstalar quedan' $quedan
+$quedan | ForEach-Object { Write-Host "      $_" }
+Comprobar 'los datos de prueba siguen ahí, sin tocar' (@($quedan | Where-Object { $_ -match 'FactuDeskPruebasDatos\\facturacion\.db$' }).Count -eq 1)
+
+Comprobar 'las órdenes de la guía para borrarlo todo terminan bien' ((GuionComoOtro ("`$ErrorActionPreference = 'Stop'`n" + (Orden 'borrar'))) -eq 0)
+$restos = @(Nuevos | Where-Object { $_ -match $delPrograma })
+$restos | ForEach-Object { Write-Host "      $_" }
+Comprobar 'no queda ningún archivo del programa ni de los datos' ($restos.Count -eq 0)
+GuionComoOtro "$(Orden 'comprobar') | Out-File '$publica\quedan.txt'" | Out-Null
+Comprobar 'y la orden de la guía para comprobarlo no devuelve nada' ((Test-Path (Join-Path $publica 'quedan.txt')) -and [string]::IsNullOrWhiteSpace((Get-Content (Join-Path $publica 'quedan.txt') -Raw)))
+Ensenar 'Lo que ha dejado Windows por su cuenta' @(Nuevos)
+GuionComoOtro "reg.exe query HKCU /s /f FactuDesk *> '$publica\registro.txt'; exit 0" | Out-Null
+Write-Host 'En el registro de Windows de esa cuenta:'
+Get-Content (Join-Path $publica 'registro.txt') | Where-Object { $_.Trim() } | ForEach-Object { Write-Host "    $_" }
+Comprobar 'ya no consta como programa instalado' (-not (Select-String -Path (Join-Path $publica 'registro.txt') -Pattern 'Uninstall\\FactuDesk' -Quiet))
 net user $otro /delete | Out-Null
-Remove-Item -Recurse -Force $publica
+Remove-Item -Recurse -Force $publica, $entrega
+$fuera = @('C:\ProgramData', 'C:\Users\Public', 'C:\Windows\Temp' | Get-ChildItem -Recurse -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\' -Force) | Where-Object Name -match 'factudesk|velopack' | ForEach-Object FullName
+$fuera | ForEach-Object { Write-Host "      $_" }
+Comprobar 'ni ha dejado nada en las carpetas comunes del ordenador' (@($fuera).Count -eq 0)
 }
+
+Write-Host '── ¿Con quién ha hablado?'
+Invoke-WebRequest 'https://api.nuget.org/v3/index.json' -UseBasicParsing | Out-Null # Una conexión conocida: así se sabe que el registro funciona
+Start-Sleep -Seconds 3
+$vistas = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5152, 5156, 5157, 5158, 5159; StartTime = $comienzo } -ErrorAction SilentlyContinue)
+$testigo = @($vistas | Where-Object { "$($_.Properties[1].Value)" -match 'pwsh' }).Count
+$suyas = @($vistas | Where-Object { "$($_.Properties[1].Value)" -match 'factudesk' })
+Write-Host "conexiones anotadas: $($vistas.Count) · de esta comprobación: $testigo · de FactuDesk: $($suyas.Count)"
+$suyas | Select-Object -First 20 | ForEach-Object { Write-Host "  $($_.Id) $(($_.Properties | ForEach-Object Value) -join ' | ')" }
+Comprobar 'el registro de conexiones funciona' ($testigo -gt 0)
+Comprobar 'sin certificado ni correo, el programa no se ha conectado a nada' ($suyas.Count -eq 0)
 
 Write-Host 'TODO BIEN'

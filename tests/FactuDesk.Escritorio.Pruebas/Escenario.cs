@@ -31,7 +31,13 @@ internal sealed class ImpresoraDePrueba : IImpresora
     public IReadOnlyList<string> Lista { get; set; } = ["Impresora de casa", "PDF"];
     public IReadOnlyList<string> Disponibles() => Lista;
     public string? Predeterminada() => Lista.Count > 0 ? Lista[0] : null;
-    public void Imprimir(byte[] pdf, string trabajo, string? impresora, int ejemplares = 1) => Impresos.Add((trabajo, impresora, ejemplares, pdf));
+    public Exception? Falla { get; set; }
+
+    public void Imprimir(byte[] pdf, string trabajo, string? impresora, int ejemplares = 1)
+    {
+        if (Falla is not null) throw Falla;
+        Impresos.Add((trabajo, impresora, ejemplares, pdf));
+    }
 }
 
 internal sealed class EscritorioDePrueba : IEscritorio

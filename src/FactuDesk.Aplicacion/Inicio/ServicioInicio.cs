@@ -90,7 +90,8 @@ public sealed class ServicioInicio(IBaseDatos bd, IReloj reloj, ICertificados ce
 
         Copias(s, p, hayFacturas, avisos);
 
-        if (!p.HojaComprobada && hayFacturas)
+        // Desde el primer día: también se perderían los clientes y los presupuestos
+        if (!p.HojaComprobada && (hayFacturas || p.AsistenteTerminado))
             avisos.Add(new(true, "Aún no has guardado tu hoja de recuperación. Sin ella, si se rompe el ordenador no podrás abrir las copias.", AccionAviso.ImprimirHoja, "Imprimirla"));
 
         if (p.PerfilFiscal is var perfil && perfil.AcabaElPeriodoDeInicio(hoy.Year) && p.AvisoRetencionVisto < hoy.Year)

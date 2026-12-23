@@ -1,0 +1,208 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using FactuDesk.Aplicacion.Contratos;
+using FactuDesk.Aplicacion.Correo;
+using FactuDesk.Escritorio.Modelos;
+
+namespace FactuDesk.Escritorio.Pruebas;
+
+/// <summary>De un sitio a otro del programa, con el ratón y con el teclado, y qué se dice cuando algo no sale bien.</summary>
+public class RecorridoPruebas
+{
+    [AvaloniaFact]
+    public async Task Desde_Inicio_se_llega_a_lo_que_se_ve()
+    {
+        await using var e = await Muestrario.ConMedioAnoAsync();
+        await e.AbrirAsync();
+        await e.PulsarAsync("Facturado en 2027");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloInformes);
+        await e.IrAAsync("Inicio");
+        await e.PulsarAsync("Pendiente de cobro");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Pendientes } && e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Count() == 4);
+        await e.IrAAsync("Inicio");
+        await e.PulsarAsync("Cobrado en 2027");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Cobradas });
+        await e.IrAAsync("Inicio");
+        await e.PulsarAsync("Ver todas");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Todas });
+        await e.IrAAsync("Inicio");
+        await e.PulsarAsync(e.Visibles<Control>(c => c is Button or ListBoxItem && c.DataContext is FilaFactura { Numero: "F-2027-0011" }).First());
+        await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura);
+        await e.PulsarAsync("Estudio Norte SL");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFichaCliente);
+        await e.TeclaAsync(Key.Escape);
+        await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura);
+    }
+
+    [AvaloniaFact]
+    public async Task Los_atajos_y_la_ayuda_de_cada_pantalla()
+    {
+        await using var e = await Muestrario.ConMedioAnoAsync();
+        await e.AbrirAsync();
+        foreach (var seccion in (string[])["Inicio", "Facturas", "Clientes", "Presupuestos", "Productos y servicios", "Informes", "Configuración"])
+        {
+            await e.IrAAsync(seccion);
+            await e.TeclaAsync(Key.F1);
+            await Escenario.HastaAsync(() => e.M.HayDialogo, $"F1 en {seccion}");
+            await e.TeclaAsync(Key.Escape);
+            await Escenario.HastaAsync(() => !e.M.HayDialogo);
+        }
+
+        await e.TeclaAsync(Key.B, RawInputModifiers.Control); // Desde Configuración, a buscar una factura
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas && e.Campo<TextBox>("Buscar facturas").IsFocused);
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura { Numero: "F-2027-0001" }).First());
+        await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura && e.SePuedePulsar("Imprimir"));
+        await e.TeclaAsync(Key.P, RawInputModifiers.Control);
+        await e.PulsarAsync("Imprimir");
+        await Escenario.HastaAsync(() => e.Impresora.Impresos.Count == 1);
+
+        // Elegir cliente con las flechas
+        await e.TeclaAsync(Key.N, RawInputModifiers.Control);
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor { Recientes.Count: > 2 });
+        var editor = (ModeloEditor)e.Pagina;
+        await e.TeclaAsync(Key.Down);
+        await e.TeclaAsync(Key.Down);
+        await e.TeclaAsync(Key.Up);
+        await e.TeclaAsync(Key.Down);
+        var elegido = editor.RecienteElegido!;
+        Assert.Equal(elegido, editor.Recientes[editor.Recientes.ToList().IndexOf(elegido)]);
+        await e.TeclaAsync(Key.Enter);
+        await Escenario.HastaAsync(() => editor.Cliente?.Nombre == elegido.Nombre);
+    }
+
+    [AvaloniaFact]
+    public async Task La_nota_interna_se_guarda_sola_y_no_sale_en_la_factura()
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Single());
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
+        await e.EscribirAsync("Nota interna", "Paga siempre tarde");
+        await e.IrAAsync("Clientes");
+        await Escenario.HastaAsync(() => e.Ver(id).NotaInterna == "Paga siempre tarde");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(e.P.Facturas.PdfOriginal(id)!);
+        Assert.DoesNotContain("tarde", string.Concat(pdf.GetPage(1).Letters.Select(l => l.Value)), StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task Correo_textos_propios_y_quitar_la_cuenta()
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(email: "norte@ejemplo.example"), 100);
+        await e.AbrirAsync();
+        await e.IrAAsync("Configuración");
+        await e.PulsarAsync("Correo");
+        await e.PulsarAsync("Conectar mi correo");
+        await e.EscribirAsync("Tu correo", "ana@icloud.com");
+        Assert.True(e.SeLee("contraseña"), e.Texto);
+        await e.EscribirAsync("Contraseña", "abcd-efgh-ijkl-mnop");
+        e.Correo.Falla = new CorreoException("El servidor no acepta esa contraseña.");
+        await e.PulsarAsync("Probar y guardar");
+        Assert.True(e.SeLee("El servidor no acepta esa contraseña"), e.Texto);
+        Assert.False(File.Exists(e.En("datos", "secretos.dat")) && e.P.Correo.Cuenta() is not null);
+        e.Correo.Falla = null;
+        await e.PulsarAsync("Probar y guardar");
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Quitar"));
+
+        await e.EscribirAsync("Asunto de las facturas", "");
+        await e.PulsarAsync("Guardar los textos");
+        Assert.True(e.SeLee("El asunto no puede quedar en blanco"), e.Texto);
+        await e.EscribirAsync("Asunto de las facturas", "Tu factura {numero} de {importe}");
+        await e.PulsarAsync("Guardar los textos");
+        await Escenario.HastaAsync(() => e.SeLee("Textos guardados"));
+        e.Captura("B0-correo");
+        Assert.Equal("Tu factura F-2027-0001 de 106,00 €", e.P.Correo.PrepararFactura(id).Asunto.Replace('\u00A0', ' '));
+        await e.PulsarAsync("Volver a los de siempre");
+        await e.PulsarAsync("Guardar los textos");
+        await e.PulsarAsync("Quitar");
+        await Escenario.HastaAsync(() => e.SeLee("Cuenta quitada, y su contraseña borrada"));
+        Assert.Null(e.P.Correo.Cuenta());
+    }
+
+    [AvaloniaFact]
+    public async Task Comunicar_con_Hacienda_a_mano_dice_que_ha_pasado()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Aeat.SinConexion = true;
+        e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await Escenario.HastaAsync(() => e.SeLee("1 por comunicar"));
+        await e.PulsarAsync("Estado con Hacienda: Sin conexión · 1 por comunicar");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloHacienda);
+        await e.PulsarAsync("Comunicar ahora");
+        await Escenario.HastaAsync(() => e.SeLee("No hay conexión con Hacienda"));
+        e.Captura("B1-hacienda-sin-conexion");
+        e.Aeat.SinConexion = false;
+        await e.PulsarAsync("Comunicar ahora");
+        await Escenario.HastaAsync(() => e.SeLee("1 factura comunicada") && e.SeLee("Hacienda al día"));
+        await e.PulsarAsync("Cómo conseguirlo");
+        await Escenario.HastaAsync(() => e.M.HayDialogo);
+        await e.TeclaAsync(Key.Escape);
+    }
+
+    [AvaloniaFact]
+    public async Task Sin_hoja_de_recuperacion_se_puede_seguir_pero_se_avisa_siempre()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.P.Configuracion.Cambiar(p => p.HojaComprobada = false);
+        await e.AbrirAsync();
+        await Escenario.HastaAsync(() => e.SeLee("Aún no has guardado tu hoja de recuperación"));
+        await e.PulsarAsync("Imprimirla");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloCopias);
+        e.Archivos.Respuestas.Enqueue(e.En("hojas.pdf"));
+        await e.PulsarAsync("No tengo impresora");
+        await Escenario.HastaAsync(() => File.Exists(e.En("hojas.pdf")) && e.SeLee("Coge una de las hojas"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(e.En("hojas.pdf"));
+        Assert.Equal(2, pdf.NumberOfPages);
+    }
+
+    [AvaloniaFact]
+    public async Task Lo_inesperado_se_dice_en_cristiano_y_se_apunta_sin_datos_personales()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Single());
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
+        e.Impresora.Falla = new InvalidOperationException("Fallo raro con Estudio Norte SL, B12345674, ana@ejemplo.example");
+        await e.PulsarAsync("Imprimir");
+        await e.PulsarAsync("Imprimir");
+        await Escenario.HastaAsync(() => e.SeLee("Algo no ha ido bien"));
+        e.Captura("B2-inesperado");
+        var registro = string.Concat(Directory.GetFiles(e.En("datos", "registros")).Select(File.ReadAllText));
+        Assert.Contains("InvalidOperationException", registro, StringComparison.Ordinal);
+        foreach (var dato in (string[])["B12345674", "ana@ejemplo.example"]) Assert.DoesNotContain(dato, registro, StringComparison.Ordinal);
+
+        e.Impresora.Falla = null; // Y se puede seguir
+        await e.PulsarAsync("Imprimir");
+        await Escenario.HastaAsync(() => e.Impresora.Impresos.Count == 1);
+    }
+
+    [AvaloniaFact]
+    public async Task Al_emitir_se_puede_abrir_y_enviar_desde_el_mismo_sitio()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente(email: "norte@ejemplo.example");
+        await e.AbrirAsync();
+        await e.TeclaAsync(Key.N, RawInputModifiers.Control);
+        await e.PulsarAsync("Estudio Norte SL");
+        await e.EscribirAsync("Concepto", "Trabajo");
+        await e.EscribirAsync("Precio sin IVA", "100");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Seguir editando");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor);
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada"));
+        await e.PulsarAsync("Abrir PDF");
+        await Escenario.HastaAsync(() => e.Escritorio.Abiertos.Count == 1);
+        await e.PulsarAsync("Enviar por correo");
+        await e.PulsarAsync("Abrir en mi programa de correo");
+        await Escenario.HastaAsync(() => e.Escritorio.Correos.Count == 1);
+    }
+}

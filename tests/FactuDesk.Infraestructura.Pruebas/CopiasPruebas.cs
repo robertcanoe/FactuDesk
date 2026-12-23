@@ -405,4 +405,39 @@ public class CopiasPruebas
         using var nuevo = z.CreateEntry(entrada).Open();
         nuevo.Write(cambio(contenido));
     }
+
+    /// <summary>
+    /// Si algún día no hubiera FactuDesk, las facturas se tienen que poder abrir igual. Lo hace otro programa, en otro lenguaje y con otras
+    /// bibliotecas, siguiendo docs/RECUPERACION.md. Necesita Python: solo se ejecuta donde está preparado (variable PYTHON_COPIAS).
+    /// </summary>
+    [Fact]
+    public async Task Una_copia_se_abre_sin_el_programa_con_la_hoja()
+    {
+        var python = Environment.GetEnvironmentVariable("PYTHON_COPIAS");
+        Assert.SkipUnless(python is not null, "Falta PYTHON_COPIAS");
+        using var q = new Equipo();
+        q.E.Emitir("2027-01-15", q.E.Norte, [q.E.Linea("1", "100")]);
+        q.Copias.GuardarDestino(q.Usb());
+        var copia = q.Copias.Hacer(OrigenCopia.Manual).Hechas[0].Ruta;
+        var programa = Path.Combine(AppContext.BaseDirectory, "../../../../../herramientas/abrir_copia.py");
+
+        async Task<(int Codigo, string Texto)> AbrirAsync(string clave, string salida)
+        {
+            var orden = new System.Diagnostics.ProcessStartInfo(python!, [programa, copia, salida]) { RedirectStandardOutput = true, RedirectStandardError = true };
+            orden.Environment["CLAVE_RECUPERACION"] = clave;
+            using var p = System.Diagnostics.Process.Start(orden)!;
+            var texto = await p.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken) + await p.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await p.WaitForExitAsync(TestContext.Current.CancellationToken);
+            return (p.ExitCode, texto);
+        }
+
+        var salida = q.Carpeta.En("abierta");
+        var (codigo, texto) = await AbrirAsync(q.Hoja.ToLowerInvariant(), salida);
+        Assert.True(codigo == 0, texto);
+        Assert.Contains("1 facturas", texto, StringComparison.Ordinal);
+        Assert.StartsWith("SQLite format 3", Encoding.ASCII.GetString(await File.ReadAllBytesAsync(Path.Combine(salida, "facturacion-sin-cifrar.db"), TestContext.Current.CancellationToken))[..15], StringComparison.Ordinal);
+        Assert.Contains("F-2027-0001", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(salida, "pdf", "2027")))), StringComparison.Ordinal);
+        Assert.Single(Directory.GetFiles(Path.Combine(salida, "hacienda")));
+        Assert.Contains("no abre esta copia", (await AbrirAsync("AAAAA-AAAAA-AAAAA-AAAAA-AAAAA", q.Carpeta.En("no"))).Texto, StringComparison.Ordinal);
+    }
 }

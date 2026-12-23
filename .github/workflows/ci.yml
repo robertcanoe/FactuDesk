@@ -44,6 +44,13 @@ jobs:
       - name: Formato
         if: runner.os == 'Linux'
         run: dotnet format FactuDesk.slnx --verify-no-changes --no-restore
+      # Otro programa, en otro lenguaje, tiene que poder abrir las copias (docs/RECUPERACION.md)
+      - name: Preparar el lector independiente de copias
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet apsw-sqlite3mc==3.54.1.1 cryptography
+          echo "PYTHON_COPIAS=$RUNNER_TEMP/python/bin/python" >> "$GITHUB_ENV"
       - name: Probar
         run: dotnet test --solution FactuDesk.slnx -c Release --no-build
 

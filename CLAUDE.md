@@ -24,9 +24,11 @@ Fase abierta: **ninguna**.
 - **Las pruebas usan el entorno de pruebas de la AEAT.** Una factura de prueba en producción es, para Hacienda, una factura real.
 - **El repositorio es público.** Ni NIF, ni nombres, ni certificados, ni contraseñas, ni facturas reales, ni la clave privada con la que se firman los paquetes. Tampoco dentro de una captura. No se
   publican instaladores.
-- **La base de datos nunca trabaja desde OneDrive ni desde una carpeta de red.** Ahí solo van copias terminadas.
-- **Solo factura el ordenador.** Ni la API ni el móvil emiten, numeran, cambian o fabrican facturas, registros, PDF o QR. Tampoco acceden a la base de datos.
-- **La versión 1 no lleva nada del móvil.** Ni servidor, ni cuentas, ni puertos, ni tablas «por si acaso». Solo las [seis reglas](docs/ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) que lo harán posible.
+- **La versión 1 es exclusivamente local.** Ni servidores, ni nube, ni costes recurrentes. La base de datos vive en el ordenador, nunca en una carpeta de red. Las copias van a discos propios. Ningún dato, PDF o copia se guarda en una carpeta sincronizada.
+- **El productor es el propio autónomo.** Toda versión con la que se facture lleva su declaración, suscrita por él. Sus datos se leen al compilar y nunca están en el repositorio. Una compilación de desarrollo no abre datos reales.
+- **Los datos reales de clientes no se usan para desarrollar** ni se pasan a servicios externos, tampoco a una IA.
+- **Solo factura el ordenador.** Ni la API ni la app de Android emiten, numeran, cambian o fabrican facturas, registros, PDF o QR. Tampoco acceden a la base de datos.
+- **La versión 1 no lleva nada del móvil.** Ni cuentas, ni puertos, ni tablas «por si acaso». Solo las [seis reglas](docs/ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) que lo harán posible.
 - **Lo que no se ha comprobado no se da por hecho.** Se dice y se deja abierto.
 
 ## Cómo se escribe

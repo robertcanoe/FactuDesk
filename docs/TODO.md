@@ -8,7 +8,8 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 - [x] Documentación escrita, revisada y subida al repositorio
 - [x] Revisión del uso propio, y diseño previsto de la API, la sincronización y la app de Android
-- [ ] **El usuario la revisa y aprueba el inicio de la fase 0**
+- [x] Confirmado quién es el productor; versión 1 exclusivamente local; plazos comprobados tras la convalidación
+- [ ] **El usuario autoriza empezar la etapa 1, por la fase 0**
 
 Las fases se agrupan en [cuatro etapas](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias): 1, escritorio (0 a 12) · 2, consolidación (13 y 14) · 3, API y sincronización (16 a 18) · 4, Android (19 y 20). La 15 va aparte, por fecha legal.
 
@@ -19,18 +20,18 @@ Detalle en [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md#7-decisiones).
 - [x] **D-01** Domicilio fiscal: Córdoba
 - [x] **D-02** Uso propio, sin distribución
 - [x] **D-03** C#, .NET 10, Avalonia y SQLite cifrada, para Windows
-- [x] **D-11** Sin firma comprada; el instalador se entrega a mano
+- [x] **D-11** Sin firma comprada; se instala a mano
 - [x] **D-12** FactuDesk, repositorio público, sin licencia
-- [x] **D-15** App de Android complementaria, con Kotlin y Jetpack Compose, después de la 1.0
-- [x] **D-16** Versión 1 local, sin servidor ni costes. El móvil nunca accede a la base de datos
+- [x] **D-14** La misma persona desarrolla, es titular, usa y factura: es el productor y firma la declaración
+- [x] **D-15** App de Android solo complementaria: ni emite facturas ni genera registros. Kotlin y Jetpack Compose, después de la 1.0
+- [x] **D-16** Versión 1 exclusivamente local: SQLite cifrada y copias en discos propios. Sin servidores, nube ni costes recurrentes
 - [x] **D-17** Cuatro etapas; las del móvil, independientes
 - [ ] D-10 Ordenador, control inteligente de aplicaciones, impresora y volumen → terminar la fase 0
 - [ ] D-07 Certificado electrónico → terminar la fase 0
-- [ ] D-04 Actividad, régimen fiscal, SII, año de inicio y si hay local → fase 2
+- [ ] D-04 Actividad y epígrafe del IAE, régimen fiscal, SII, año de inicio y si hay local → fase 2
 - [ ] D-06 Tipos de cliente → fase 3
 - [ ] D-09 Programa actual, histórico y fecha de cambio → fases 3 y 14
 - [ ] D-05 ¿Tiques? → fase 5
-- [ ] D-14 Quién desarrolla, quién es el dueño del programa y quién firma la declaración → fase 6
 - [ ] D-13 Asesor fiscal → fase 8 y puerta de producción
 - [ ] D-08 Proveedor de correo → fase 10
 - [ ] D-18 Servicio de la API, gasto máximo y titular de la cuenta → fase 16
@@ -42,16 +43,16 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 **Antes de la primera factura real**
 
-- [ ] Reunión con el asesor (D-13): dudas 1 a 4 y 7, y la 8 si alguna copia va a una nube
-- [ ] Consulta a la AEAT: duda 5, la cadena al restaurar una copia
-- [ ] Mirar en el BOE la convalidación del RDL 43/2026: duda 6
-- [ ] En el entorno de pruebas: duda 11 en la fase 5, y dudas 9, 10 y 12 en la 6
+- [ ] Reunión con el asesor (D-13): dudas 1 a 3 y 5
+- [ ] Consulta a la AEAT: duda 4, la cadena al restaurar una copia
+- [ ] En el entorno de pruebas: duda 8 en la fase 5, y dudas 6, 7 y 9 en la 6
 
 **Sin prisa**
 
-- [ ] Dudas 13 a 15, en la misma consulta o reunión
-- [ ] Duda 16, el encaje legal de la app del móvil → antes de la etapa 4
-- [ ] Dudas 17 y 18, especificaciones de la SPFE → fase 15
+- [ ] Ver publicado en el BOE el acuerdo de convalidación del RDL 43/2026, votado el 22-12-2026. No cambia los plazos
+- [ ] Dudas 10 a 12, en la misma consulta o reunión
+- [ ] Duda 13, el encaje legal de la app del móvil → antes de la etapa 4
+- [ ] Dudas 14 y 15, especificaciones de la SPFE → fase 15
 - [ ] Requisitos de Google y Microsoft para OAuth 2.0 en correo → antes de abordarlo
 - [ ] Precios, regiones y condiciones de los servicios para la API → fase 16
 
@@ -118,7 +119,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F5-03 Encadenamiento
 - [ ] F5-04 URL y código QR
 - [ ] F5-05 `EmitirFactura` en una transacción
-- [ ] F5-06 PDF definitivo, copia en Documentos y duplicado
+- [ ] F5-06 PDF definitivo, copia en una carpeta local que ninguna nube sincronice, y duplicado
 - [ ] F5-07 Impresión a escala 100 %
 - [ ] F5-08 Lista de facturas y búsqueda
 - [ ] F5-09 Detalle e historial
@@ -141,13 +142,13 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 - [ ] F7-01 Instantánea, verificación y empaquetado
 - [ ] F7-02 Destinos, programación y conservación escalonada
-- [ ] F7-03 Hoja de recuperación
+- [ ] F7-03 Hoja de recuperación, en dos ejemplares
 - [ ] F7-04 Restauración y número de instalación nuevo
 - [ ] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación
 - [ ] F7-06 Facturas perdidas antes de enviarse
 - [ ] F7-07 Exportación en formato abierto
 - [ ] F7-08 **Simulacro en dos equipos**
-- [ ] F7-09 Aviso al elegir una carpeta de la nube
+- [ ] F7-09 No aceptar destinos de copia sincronizados con una nube, y recordar la segunda copia fuera de casa
 
 ## Fase 8 · Correcciones
 
@@ -284,3 +285,4 @@ Se apuntan aquí en lugar de hacerlas. Ninguna está aprobada.
 - Modo consulta para una inspección
 - Recordatorios de pago
 - Avisos en el móvil cuando vence una factura
+- Que la versión real solo emita con el NIF del productor: refuerza el uso propio aunque el código sea público

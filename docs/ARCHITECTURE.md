@@ -10,7 +10,7 @@ técnica en la fase 0, antes de construir nada encima.
 
 | N.º | Decisión | Motivo principal | Estado |
 |---|---|---|---|
-| A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso. **La versión 1, sin servidor, suscripciones ni costes** | Funciona sin red; nada que administrar | **Decidida** |
+| A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso. **La versión 1, sin servidor, nube, suscripciones ni costes recurrentes** | Funciona sin red; nada que administrar | **Decidida** |
 | A-02 | C# sobre **.NET 10 LTS** | Usa directamente el almacén de certificados de Windows, que VERI\*FACTU necesita. Soporte hasta el 14-11-2028 | **Decidida** |
 | A-03 | Interfaz con **Avalonia 12** | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | **Decidida** ◐ |
 | A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | **Decidida** ◐ |
@@ -20,7 +20,7 @@ técnica en la fase 0, antes de construir nada encima.
 | A-08 | Los PDF se guardan dentro de la base de datos | Una sola copia lo protege todo | Propuesta |
 | A-09 | Cuatro bibliotecas de proyecto más la interfaz, sin microservicios, *plugins* ni mediadores | Lo mantiene una persona | Propuesta |
 | A-10 | Actualizaciones desde una carpeta o un archivo, sin servidor ni descarga pública | Es para un solo usuario: menos piezas y nada que exponer | Propuesta ◐ |
-| A-11 | La futura app de Android consulta y apunta cobros **a través de una API**. No emite facturas ni toca la base de datos | Una numeración, una cadena y una sola fuente de verdad: el ordenador | **Decidida** |
+| A-11 | La futura app de Android consulta y apunta cobros **a través de una API**. No emite facturas, no genera registros de facturación y no toca la base de datos | Una numeración, una cadena y una sola fuente de verdad: el ordenador | **Decidida** |
 | A-12 | Esa API será un buzón propio y mínimo, con los datos cifrados de extremo a extremo | Funciona con el ordenador apagado, y quien la aloja no puede leer nada | Propuesta. Se confirma en la fase 16 |
 
 «Decidida»: confirmada por el usuario el 23-12-2026. «Propuesta»: se da por aprobada al aprobar esta documentación.
@@ -30,7 +30,7 @@ técnica en la fase 0, antes de construir nada encima.
 1. **Una factura emitida es un hecho legal.** La prioridad es que no se pierda, no se duplique y no se altere. Por delante de la velocidad
    y de la comodidad.
 2. **El usuario no es informático.** No sabe qué es un puerto SMTP ni un certificado. Cada fallo debe decirle qué pasa y qué hacer.
-3. **Mantiene el programa una persona**, probablemente con ayuda de una IA. Menos piezas, menos dependencias.
+3. **Lo desarrolla, lo mantiene y lo usa la misma persona**, con ayuda de una IA. Menos piezas, menos dependencias.
 4. **Debe durar.** La normativa ya obliga a volver sobre él en 2028 y 2029.
 5. **Habrá una app en el móvil, pero después.** No puede retrasar ni complicar la versión 1. Hoy solo se prepara lo que no cuesta nada ([§16](#16-preparado-para-el-futuro)).
 
@@ -64,8 +64,8 @@ lógica. La fase 0 lo confirma con el editor de líneas, que es la pieza más ex
 | SQL Server Express, PostgreSQL | Exigen instalar y mantener un servicio de Windows. Desproporcionado para un usuario |
 | Archivos JSON o XML | Sin transacciones: inaceptable para numeración y cadena de registros |
 
-**Aviso importante:** la base de datos **no puede vivir en una carpeta de red ni en OneDrive**. SQLite documenta que ambas situaciones pueden corromperla. En esas
-ubicaciones solo se guardan **copias**. Por eso tampoco se guarda en «Documentos», que en muchos equipos está sincronizada sin que el usuario lo sepa.
+**Aviso importante:** la base de datos **no puede vivir en una carpeta de red ni en OneDrive**. SQLite documenta que ambas situaciones pueden corromperla. En un
+disco de red solo se guardan **copias**; en la nube, nada ([§5](#nada-se-guarda-en-la-nube)).
 
 ### 3.3 ¿Sigue valiendo todo con una app de Android a la vista?
 
@@ -129,13 +129,13 @@ flowchart LR
         end
         INF --> DB[("facturacion.db<br/>cifrada")]
         SEG --> DB
-        INF --> PDF["Documentos\Facturas<br/>copia de los PDF"]
+        INF --> PDF["Carpeta Facturas<br/>copia de los PDF"]
         CERT["Almacén de<br/>certificados de Windows"]
         FIS -.-> CERT
     end
     SEG -->|"HTTPS + certificado"| AEAT["Agencia Tributaria"]
     SEG -->|"SMTP con TLS"| MAIL["Servidor de correo"]
-    SEG --> COP["Copias: USB, red,<br/>carpeta de OneDrive"]
+    SEG --> COP["Copias locales: USB,<br/>disco externo o de red propio"]
     UPD["Carpeta de<br/>actualizaciones"] --> SEG
 ```
 
@@ -147,8 +147,16 @@ Todo lo que cruza la frontera del ordenador es **prescindible en el momento**: s
 |---|---|
 | Programa | `%LOCALAPPDATA%\FactuDesk\` (lo gestiona Velopack; se borra al desinstalar) |
 | Datos | `%LOCALAPPDATA%\FactuDeskDatos\` — **fuera** de la carpeta anterior, para que desinstalar nunca borre la facturación |
-| PDF para el usuario | `Documentos\Facturas\AAAA\F-2027-0001 Cliente.pdf` |
+| PDF para el usuario | `%USERPROFILE%\Facturas\AAAA\F-2027-0001 Cliente.pdf`. **No en «Documentos»**, por lo que sigue |
 | Errores | `FactuDeskDatos\registros\`, 30 días |
+
+### Nada se guarda en la nube
+
+La versión 1 es exclusivamente local. No basta con no ofrecer la nube: **OneDrive puede llevarse el Escritorio, Documentos e Imágenes**, y es fácil aceptarlo sin darse cuenta. Los PDF de los clientes acabarían en internet.
+
+- Los datos, los PDF y las copias van a carpetas que OneDrive no sincroniza por su cuenta.
+- Si el usuario elige otra, el programa le pregunta a Windows si está sincronizada con alguna nube (`CfGetSyncRootInfoByPath`). Si lo está, **no la acepta**, explica por qué y propone una local. Detecta OneDrive y las nubes que usan el mismo sistema de Windows; otras podrían escaparse, y la ayuda lo dice.
+- Las únicas conexiones son con la AEAT, que VERI\*FACTU exige, y con el correo, si se usa.
 
 ## 6. Módulos
 
@@ -221,7 +229,7 @@ sequenceDiagram
     end
     E-->>I: F-2027-0001 emitida
     par Después, sin bloquear
-        S->>S: Copia el PDF a Documentos
+        S->>S: Copia el PDF a la carpeta Facturas
         S->>S: Envía el registro a la AEAT
     end
 ```
@@ -367,7 +375,7 @@ Corresponde a la factura de §8. **Validado contra el XSD oficial** (`Suministro
         <sum1:PrimerRegistro>S</sum1:PrimerRegistro>
       </sum1:Encadenamiento>
       <sum1:SistemaInformatico>
-        <sum1:NombreRazon>Productor Ficticio</sum1:NombreRazon>
+        <sum1:NombreRazon>Ana Ejemplo Ficticio</sum1:NombreRazon>
         <sum1:NIF>89890001K</sum1:NIF>
         <sum1:NombreSistemaInformatico>FactuDesk</sum1:NombreSistemaInformatico>
         <sum1:IdSistemaInformatico>01</sum1:IdSistemaInformatico>
@@ -385,7 +393,7 @@ Corresponde a la factura de §8. **Validado contra el XSD oficial** (`Suministro
 </sum:RegFactuSistemaFacturacion>
 ```
 
-La retención (101,22 €) no aparece: no forma parte del registro. La URL del QR de esta factura sería:
+El productor (`SistemaInformatico`) y el emisor son la misma persona, como en este proyecto. La retención (101,22 €) no aparece: no forma parte del registro. La URL del QR de esta factura sería:
 `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR?nif=89890001K&numserie=F-2027-0001&fecha=15-01-2027&importe=808.88`
 
 ## 10. PDF e impresión
@@ -451,14 +459,17 @@ Copiar el archivo de la base de datos sin más **no es una copia**: puede pillar
 | Aspecto | Valor de fábrica |
 |---|---|
 | Cuándo | Al cerrar, si hubo cambios, y cada 24 horas si sigue abierto. Siempre antes de actualizar o restaurar |
-| Dónde | Uno o varios destinos: USB, red o carpeta sincronizada |
+| Dónde | Uno o varios destinos **locales**: USB, disco externo o disco de red propio |
 | Cuántas | 7 diarias, 4 semanales, 12 mensuales y todas las anuales. Solo borra archivos que creó el propio programa, y nunca la última verificada |
 | Sin copia verificada en 7 días | Aviso permanente en Inicio |
 | Destino en el mismo disco | Aviso: «si se rompe este disco, perderás también la copia» |
 | Destino no disponible (USB sin conectar) | Se guarda en local y se avisa |
-| Destino en la nube | La copia va cifrada, pero contiene datos de clientes: se avisa de que la cuenta debe tener [contrato de encargado](LEGAL_REQUIREMENTS.md#412-protección-de-datos-rgpd-y-lopdgdd) |
+| Carpeta sincronizada con una nube | No se acepta ([por qué](#nada-se-guarda-en-la-nube)) |
 
-La frecuencia, los destinos y el número de copias se cambian en Configuración. Una copia manual se puede guardar en cualquier carpeta.
+La frecuencia, los destinos y el número de copias se cambian en Configuración. Una copia manual se puede guardar en cualquier carpeta local.
+
+**Lo que las copias locales no cubren:** un robo o un incendio puede llevarse a la vez el ordenador y la copia. La ayuda y la hoja de recuperación recomiendan **dos USB que se turnan, con uno siempre fuera de casa**. Van cifrados: quien encuentre uno no
+puede leerlo. Por lo mismo, **tampoco sirve de nada sin la clave de recuperación**: hace falta otra hoja fuera de casa, en un sitio distinto del USB. Y la AEAT conserva los datos esenciales de cada factura.
 
 ### 12.3 La clave de recuperación
 
@@ -467,7 +478,7 @@ El riesgo real de cifrar es perder la clave. Si solo la protegiera Windows, **al
 - La base de datos se cifra con una clave aleatoria de 256 bits.
 - Esa clave se guarda dos veces: protegida por la cuenta de Windows (uso diario, invisible) y cifrada con una **clave de recuperación** (AES-256-GCM, clave derivada con PBKDF2-SHA256).
 - La clave de recuperación la genera el programa: 26 caracteres en grupos, sin letras confundibles.
-- El asistente inicial imprime una **hoja de recuperación** y pide escribir dos de los grupos para confirmar que se guardó. No se puede omitir en silencio.
+- El asistente inicial imprime **dos ejemplares de la hoja de recuperación**, uno para casa y otro para fuera, y pide escribir dos de los grupos para confirmar que se guardó. No se puede omitir en silencio.
 - Se puede volver a imprimir desde Configuración: el programa la conserva dentro de la propia base cifrada.
 - **Red de seguridad adicional:** «Exportar todo en formato abierto» crea una carpeta con los PDF, un Excel y los XML, legible sin el programa.
 
@@ -484,7 +495,7 @@ flowchart TD
     D --> E["Cerrar la instalación anterior<br/>y crear un número de instalación nuevo"]
     E --> F{"¿Hay conexión?"}
     F -->|Sí| G["Consultar a la AEAT, mes a mes,<br/>lo expedido desde la copia"]
-    G --> H["Incorporar las facturas que faltan<br/>como RECUPERADAS y buscar su PDF<br/>en Documentos\Facturas"]
+    G --> H["Incorporar las facturas que faltan<br/>como RECUPERADAS y buscar su PDF<br/>en la carpeta Facturas"]
     H --> K["Preguntar si hizo alguna<br/>después de la última encontrada"]
     F -->|No| J["No se puede emitir hasta conciliar,<br/>o hasta que el usuario confirme<br/>su última factura de cada serie"]
     K --> I["Ajustar los contadores"]
@@ -539,9 +550,9 @@ clientes sin facturas.
 
 Es un programa para **un solo usuario**: no hacen falta tienda, servidor de descargas ni certificado de firma comprado.
 
-- **Instalador por usuario**, sin permisos de administrador. Incluye .NET: no hay que instalar nada más. Se entrega a mano: USB, carpeta compartida o correo.
+- **Instalador por usuario**, sin permisos de administrador. Incluye .NET: no hay que instalar nada más. Se copia a mano, con un USB o una carpeta local.
 - **Actualizar, de dos formas:**
-  1. **Carpeta de actualizaciones** (opcional): una carpeta de OneDrive compartida, o de red. El programa la mira al abrir y ofrece la versión nueva.
+  1. **Carpeta de actualizaciones** (opcional), local o de red propia. El programa la mira al abrir y ofrece la versión nueva.
   2. **«Instalar una versión nueva…»** en Configuración: se elige el archivo.
 
   En ambos casos comprueba la firma del paquete, hace una copia verificada y aplica el cambio **al volver a abrir**, nunca mientras se trabaja. Se puede posponer. Velopack ya
@@ -553,8 +564,10 @@ Es un programa para **un solo usuario**: no hacen falta tienda, servidor de desc
 
 ### La firma propia de los paquetes
 
-La clave privada la guarda quien desarrolla, **fuera del repositorio** y con copia. Se firma en su equipo, no en la integración continua. Cuesta unas decenas de líneas con las clases de .NET y evita
+La clave privada la guarda el autónomo, **fuera del repositorio** y con copia. Se firma en su equipo, no en la integración continua. Cuesta unas decenas de líneas con las clases de .NET y evita
 instalar un archivo manipulado o equivocado. No sirve para Windows: para eso está lo siguiente.
+
+Como publica e instala la misma persona, esta firma aporta menos que si el programa se entregara a otra. En la fase 13 se decide si basta con comprobar la suma SHA-256 del archivo.
 
 ### Windows puede bloquear un programa sin firmar
 
@@ -783,6 +796,7 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 | Restaurar mal y duplicar números | Media | Muy alto | Conciliación obligatoria (§12.4) y restricciones en la base de datos |
 | El usuario pierde la clave de recuperación | Media | Muy alto | Confirmación en el asistente, reimpresión y exportación abierta |
 | El usuario no hace copias | Alta | Muy alto | Automáticas, verificadas y con aviso permanente |
+| Se pierden a la vez el ordenador y la copia | Baja | Muy alto | Dos USB que se turnan, uno fuera de casa, y una segunda hoja de recuperación (§12.2) |
 | Su correo no admite contraseña | Alta | Medio | Abrir en su programa de correo; OAuth 2.0 después |
 | Certificado caducado o mal instalado | Alta | Medio | Asistente con prueba de conexión y avisos de caducidad. Se sigue facturando mientras tanto |
 | NIF de cliente erróneo: la AEAT rechaza | Alta | Medio | Dígito de control y consulta al censo antes de emitir |
@@ -803,7 +817,9 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
   [opciones de firma de código](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options),
   [Control inteligente de aplicaciones](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview),
   [ciclo de Windows 10](https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro),
-  [ámbitos de DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope)
+  [ámbitos de DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope),
+  [carpetas que OneDrive puede llevarse](https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders),
+  [saber si una carpeta está sincronizada](https://learn.microsoft.com/en-us/windows/win32/api/cfapi/nf-cfapi-cfgetsyncrootinfobypath)
 - SQLite: [cómo se corrompe una base de datos](https://www.sqlite.org/howtocorrupt.html) · Cifrado: [opciones para SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw/wiki/SQLite-encryption-options-for-use-with-SQLitePCLRaw)
 - Licencias: [QuestPDF](https://www.questpdf.com/pricing), [PDFsharp](https://docs.pdfsharp.net/General/License/License.html)
 - Avalonia: [cambios incompatibles de la versión 12](https://docs.avaloniaui.net/docs/avalonia12-breaking-changes)

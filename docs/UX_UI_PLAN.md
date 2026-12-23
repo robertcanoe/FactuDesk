@@ -141,7 +141,7 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 4. **Numeración.** «¿Ya has hecho facturas este año?» Si es así, pide el último número y propone el formato. Muestra el resultado: «Tu próxima factura será la F-2027-0015».
 5. **Hacienda.** Explica en tres líneas qué es VERI\*FACTU. Lista los certificados del equipo **por nombre y caducidad**, y hace una prueba. Si no hay ninguno, enlaza a cómo obtenerlo y permite
    seguir: se podrán hacer borradores, **no emitir**.
-6. **Copias de seguridad.** Elegir destino e **imprimir la hoja de recuperación**, con comprobación de dos grupos de la clave.
+6. **Copias de seguridad.** Elegir destino e **imprimir dos hojas de recuperación**, una para casa y otra para fuera, con comprobación de dos grupos de la clave.
 7. **Listo.** «Crear mi primera factura».
 
 ### 5.2 Inicio
@@ -302,7 +302,7 @@ Después de emitir, la factura ya está guardada para siempre. Solo queda darle 
 │                                                                        │
 │  ✓ Emitida y guardada: F-2027-0001 · Cliente Ficticio SL · 808,88 €    │
 │                                                                        │
-│  También tienes el PDF en Documentos\Facturas\2027.                    │
+│  También tienes el PDF en tu carpeta Facturas\2027.                    │
 │  Hacienda: comunicando…                                                │
 │                                                                        │
 │  [ Imprimir ]   [ Enviar por correo ]   [ Abrir PDF ]        [ Cerrar ]│
@@ -496,7 +496,8 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 
 - Muestra la última copia verificada, los destinos y «Hacer copia ahora», que también permite guardarla en otro sitio, como un USB.
 - **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. Si se desactiva, el aviso de Inicio es permanente.
-- **Si el destino es una nube:** «La copia va cifrada, pero lleva datos de tus clientes. Usa una cuenta de empresa con contrato de protección de datos. Si no la tienes, mejor un USB».
+- **Solo discos propios.** Si se elige una carpeta sincronizada: «Esta carpeta se sube a OneDrive. Tus copias y los datos de tus clientes se quedan contigo: elige un USB o una carpeta de este ordenador».
+- **Dos copias que se turnan.** Al configurarlas se propone: «Ten dos USB y guarda siempre uno fuera de casa. Guarda también fuera, en otro sitio, una de las dos hojas de recuperación: sin ella, la copia no se puede abrir».
 - **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.
 - Después, un asistente busca en Hacienda las facturas posteriores a la copia y las muestra: «Hemos encontrado 3 facturas que no estaban en la copia». Termina con una pregunta: «La última es la F-2027-0017, del 12/05/2027. ¿Hiciste alguna después?».
 
@@ -515,7 +516,7 @@ Abrir → seleccionar cliente → crear factura → guardar → imprimir o envia
 | 1. Abrir | Inicio, con «+ Nueva factura» arriba | Doble clic en el icono. Y el PIN, si lo activó |
 | 2. Seleccionar cliente | «¿Para quién es la factura?» y sus últimos clientes | Pulsa «+ Nueva factura» y elige |
 | 3. Crear la factura | Una línea vacía. Lo demás ya viene puesto | Elige un servicio guardado, o escribe concepto, cantidad y precio |
-| 4. Guardar | La vista previa y qué pasará al emitirla | «Vista previa y emitir» → «Emitir factura». Queda en el programa y en Documentos |
+| 4. Guardar | La vista previa y qué pasará al emitirla | «Vista previa y emitir» → «Emitir factura». Queda en el programa y en la carpeta Facturas |
 | 5. Imprimir o enviar | «Emitida y guardada», con los dos botones | «Imprimir», o «Enviar por correo» → «Enviar» |
 
 Con teclado: `Ctrl+N`, tres letras del cliente, `Intro`, el servicio, `Ctrl+Intro`, `Intro`.

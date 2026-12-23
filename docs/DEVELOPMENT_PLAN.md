@@ -1,6 +1,6 @@
 # Plan de desarrollo
 
-**Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, sin servidores, suscripciones ni costes. La 3 y la 4, la API y la app de Android, son
+**Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, exclusivamente local: sin servidores, nube ni costes recurrentes. La 3 y la 4, la API y la app de Android, son
 **independientes**: van después y no condicionan a las primeras. Las tareas sueltas, con su casilla, están en [TODO.md](TODO.md).
 
 **Nada de esto está empezado.** Espera el visto bueno del usuario.
@@ -26,7 +26,7 @@
 5. **Sin dependencias nuevas** sin justificar por qué, su licencia y qué alternativa se descartó.
 6. **Sin funciones no pedidas.** Las buenas ideas van a la sección «Ideas» de `TODO.md`. **Tampoco nada del móvil «por si acaso»**: en las etapas 1 y 2 solo se cumplen las [seis reglas](ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) que lo hacen posible.
 7. **El repositorio es público.** El README avisa de que está en desarrollo y de que es de uso propio. No se publican instaladores ([por qué](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)).
-8. **Datos ficticios** en pruebas, ejemplos y capturas. Nunca NIF, certificados, contraseñas ni facturas reales, tampoco dentro de una captura o de una respuesta de la AEAT.
+8. **Datos ficticios** en pruebas, ejemplos y capturas. Nunca NIF, certificados, contraseñas ni facturas reales, tampoco dentro de una captura, de una respuesta de la AEAT o de una consulta a una IA.
 9. Si la documentación y la realidad se contradicen, se corrige la documentación en el mismo cambio.
 
 **Terminado significa:** criterios cumplidos y comprobados, pruebas en verde en Linux y Windows, sin avisos del compilador, textos en español revisados, documentación al día y una
@@ -326,7 +326,7 @@ Escritorio/Facturas/Previa/            VistaPrevia, ComprobacionesPrevias
 **Archivos.**
 
 ```text
-Fiscal.Verifactu/Entorno.cs            Direcciones y datos del productor, fijados al compilar
+Fiscal.Verifactu/Entorno.cs            Direcciones de la AEAT y datos del productor, leídos al compilar de un archivo que git ignora
 Fiscal.Verifactu/Registros/            RegistroAlta.cs, GeneradorRegistros.cs, EscritorXml.cs
 Fiscal.Verifactu/Huella/               CalculadoraHuella.cs
 Fiscal.Verifactu/Cadena/               Cadena.cs, NumeroInstalacion.cs
@@ -335,11 +335,11 @@ Fiscal.Verifactu/Esquemas/             ValidadorXsd.cs, con los XSD de recursos/
 Aplicacion/Facturas/                   EmitirFactura.cs, GenerarDuplicado.cs, ListarFacturas.cs, DetalleFactura.cs
 Infraestructura/Pdf/                   CodigoQr.cs, MarcaDuplicado.cs
 Infraestructura/Impresion/             ImpresoraWindows.cs
-Infraestructura/Archivos/              CopiaEnDocumentos.cs
+Infraestructura/Archivos/              CopiaEnCarpeta.cs, CarpetaLocal.cs: detecta si una nube la sincroniza
 Escritorio/Facturas/                   Emitida, ListaFacturas, DetalleFactura
 ```
 
-**Funcionalidades.** Emisión en una transacción. Numeración. Registro de alta en XML, huella y encadenamiento. QR y leyenda. PDF definitivo guardado y copiado en Documentos. Impresión. Listado con búsqueda, filtros y orden. Detalle con historial. Duplicado.
+**Funcionalidades.** Emisión en una transacción. Numeración. Registro de alta en XML, huella y encadenamiento. QR y leyenda. PDF definitivo guardado y copiado en la carpeta de facturas. Impresión. Listado con búsqueda, filtros y orden. Detalle con historial. Duplicado.
 
 **Dependencias.** Fase 4. Decisión D-05 (tiques).
 
@@ -352,7 +352,8 @@ Escritorio/Facturas/                   Emitida, ListaFacturas, DetalleFactura
 - El QR del PDF se lee y contiene la URL correcta. Mide 35 mm ± 1 mm, arriba, con sus dos textos.
 - El PDF contiene todo lo de la [lista de control legal](LEGAL_REQUIREMENTS.md#8-contenido-obligatorio-de-la-factura), incluido el texto al pie.
 - `v_incoherencia` está vacía.
-- La compilación de pruebas usa la URL de pruebas y muestra su banda.
+- La carpeta de los PDF no admite una ubicación sincronizada con OneDrive u otra nube. Se comprueba en un Windows con OneDrive activado.
+- La compilación de pruebas usa la URL de pruebas, muestra su banda y no abre datos reales.
 
 **Pruebas.** Fiscales, resistencia, lectura del QR, impresión real en papel, rendimiento con 10.000 facturas.
 
@@ -383,7 +384,7 @@ docs/evidencias/                       Respuestas del entorno de pruebas, con NI
 
 **Funcionalidades.** Elección y prueba del certificado, avisos de caducidad. Envío automático con control de flujo, cola, reintentos e incidencia. Interpretación de respuestas. Consulta. Comprobación del NIF contra el censo. Estado en la barra lateral. Pantalla de declaración responsable, vacía hasta la puerta de producción.
 
-**Dependencias.** Fase 5. Certificado real (D-07) y datos del productor (D-14).
+**Dependencias.** Fase 5. Certificado real (D-07). Los datos del productor son los del propio autónomo (D-14).
 
 **Aceptación.**
 
@@ -406,7 +407,7 @@ docs/evidencias/                       Respuestas del entorno de pruebas, con NI
 
 **Leer antes.** [ARCHITECTURE.md §12](ARCHITECTURE.md#12-copias-de-seguridad) entero y [DATABASE_DESIGN.md §8.4](DATABASE_DESIGN.md#84-restaurar-una-copia). [UX_UI_PLAN.md §5.15](UX_UI_PLAN.md#515-copias-y-recuperación).
 
-**Requisitos legales.** L-12, L-15, L-30.
+**Requisitos legales.** L-12, L-15.
 
 **Archivos.**
 
@@ -432,7 +433,8 @@ Escritorio/Copias/                     Copias, Restaurar, Conciliacion, PasoCopi
 - USB retirado a mitad, disco lleno y carpeta de red caída: aviso claro y ninguna copia anterior dañada.
 - Las copias antiguas se borran según la norma, y nunca la última verificada ni archivos ajenos.
 - La exportación abierta se entiende sin el programa: PDF, Excel y XML.
-- Al elegir una carpeta de la nube avisa de que esa cuenta necesita contrato de encargado, y propone un USB o un disco de red como alternativa.
+- No ofrece ni acepta ningún destino sincronizado con una nube, y explica por qué.
+- Se imprimen dos hojas de recuperación, que recuerdan tener una fuera de casa y dos USB que se turnan.
 
 **Pruebas.** Automáticas de cada fallo y el simulacro, manual, en dos equipos.
 
@@ -603,7 +605,7 @@ Escritorio/Informes/                   Informes
 
 ### Fase 13 · Pruebas completas, seguridad e instalador — L
 
-**Objetivo.** Un programa comprobado de punta a punta, que se puede entregar al autónomo.
+**Objetivo.** Un programa comprobado de punta a punta, listo para el ordenador en el que se va a facturar.
 
 **Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §13, §14, §15 y §17.
 
@@ -872,11 +874,11 @@ Antes de emitir **la primera factura real**, todas:
 - [ ] Plazos y especificaciones de la AEAT comprobados de nuevo ese mismo mes
 - [ ] Evidencias de la aceptación en el entorno de pruebas de la AEAT
 - [ ] Un asesor fiscal ha revisado `LEGAL_REQUIREMENTS.md`, el PDF de una factura y una rectificativa
-- [ ] Declaración responsable completa, con los datos reales del productor (D-14), **suscrita por esa persona**
+- [ ] Declaración responsable de esa versión completa, con los datos del autónomo como persona productora (D-14) y **suscrita por él**
 - [ ] Simulacro de restauración superado en otro equipo
 - [ ] Certificado del autónomo instalado y probado en producción
-- [ ] Copia automática funcionando en un disco distinto, y hoja de recuperación impresa y guardada
-- [ ] Protección de datos: registro de actividades hecho y, si alguna copia va a una nube, contrato de encargado
+- [ ] Copia automática funcionando en un disco distinto, y otra copia fuera de casa. Hoja de recuperación impresa, con un segundo ejemplar en otro sitio
+- [ ] Protección de datos: registro de actividades de tratamiento hecho
 - [ ] Numeración inicial acordada: última factura del programa anterior y fecha de cambio
 
 Hasta entonces, el autónomo sigue facturando con su programa actual. No es buena idea cambiar de programa a mitad de trimestre.

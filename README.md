@@ -8,7 +8,7 @@ informática ni de contabilidad:
 Más adelante tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas.
 
 > **En desarrollo. No sirve para facturar.**
-> De momento solo hay documentación. Es un proyecto de uso propio: no se vende, no se distribuye y no se ofrece a terceros. No publica instaladores ni incluye declaración responsable.
+> De momento solo hay documentación. Es un proyecto de uso propio: lo desarrolla el mismo autónomo que lo usará. No se vende, no se distribuye y no se ofrece a terceros. No publica instaladores ni incluye declaración responsable.
 
 ## Documentación
 
@@ -27,7 +27,7 @@ Quien vaya a programar debe leer también [CLAUDE.md](CLAUDE.md).
 
 ## Tecnología
 
-C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada en el propio ordenador. Funciona sin internet; solo se conecta para comunicar las facturas a la Agencia Tributaria y para el correo. No tiene servidor ni suscripciones.
+C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada en el propio ordenador. Funciona sin internet; solo se conecta para comunicar las facturas a la Agencia Tributaria y para el correo. No tiene servidor, no guarda nada en la nube y no hay cuotas.
 
 La app de Android, en Kotlin con Jetpack Compose, y la API que la une con el ordenador son etapas posteriores e independientes.
 

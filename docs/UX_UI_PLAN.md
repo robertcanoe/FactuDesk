@@ -1,0 +1,578 @@
+# Plan de interfaz y experiencia de uso
+
+Pantallas, navegación, textos y flujos. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final. Los datos son inventados.
+
+## 1. Para quién es
+
+Una persona que trabaja por su cuenta, factura entre pocas veces al mes y varias al día, y **no quiere aprender facturación ni informática**. Usa el programa
+un rato, a menudo al final de la jornada, y vuelve días después. No recordará atajos ni pasos raros.
+
+De ahí salen las reglas:
+
+1. **Una pantalla, una tarea.** Se ve lo necesario; lo demás está en «Más opciones».
+2. **El programa propone, la persona confirma.** Cliente habitual, IVA, retención, vencimiento y forma de pago vienen puestos.
+3. **Habla como una persona.** «Te deben», no «saldo deudor». Las claves de la AEAT no aparecen nunca.
+4. **Nada se pierde.** El borrador se guarda solo. No hay botón «Guardar».
+5. **Avisa antes, no después.** Un NIF mal escrito se señala al escribirlo, no cuando Hacienda lo rechaza.
+6. **Lo irreversible se explica.** En el día a día solo hay una acción así, emitir, y se confirma con todo a la vista.
+7. **Los problemas de red no paran el trabajo.** Se informa sin alarmar.
+
+## 2. Navegación
+
+Barra lateral fija con siete secciones, siempre en el mismo orden. **«+ Nueva factura»** está visible en Inicio, Facturas y la ficha de cada cliente, y en
+cualquier sitio con `Ctrl+N`.
+
+```mermaid
+flowchart LR
+    I[Inicio] --> E[Editor de factura]
+    F[Facturas] --> D[Detalle de factura]
+    F --> E
+    C[Clientes] --> FC[Ficha del cliente]
+    FC --> E
+    P[Presupuestos] --> DP[Detalle del presupuesto]
+    DP -->|Hacer factura| E
+    E --> V[Vista previa] -->|Emitir| D
+    D --> CO[Registrar cobro]
+    D --> EN[Enviar por correo]
+    D --> CR[Corregir]
+    S[Productos y servicios]
+    N[Informes]
+    G[Configuración] --> CP[Copias de seguridad]
+```
+
+Al pie de la barra, una línea de estado: «Hacienda ✓», «2 por comunicar» o «Sin conexión». Pulsarla lleva al detalle.
+
+**Clics para lo habitual:**
+
+| Tarea | Clics |
+|---|---|
+| Empezar una factura | 1 |
+| Emitirla, una vez rellena | 2 (vista previa, emitir) |
+| Enviarla por correo tras emitir | 2 (enviar, confirmar) |
+| Registrar un cobro completo desde Facturas | 2 (menú de la fila, registrar) |
+| Repetir una factura anterior | 2 (menú de la fila, «Hacer otra igual») |
+| Ver quién debe dinero | 1 (tarjeta «Pendiente de cobro») |
+
+## 3. Sistema visual
+
+Minimalista, con mucho espacio, un solo color de acento y el estado de cada cosa siempre con **icono y palabra**, nunca solo con color.
+
+### Colores
+
+Contraste calculado con la fórmula de WCAG 2. El mínimo exigido es 4,5:1 para texto y 3:1 para bordes de controles.
+
+| Uso | Texto | Fondo | Contraste |
+|---|---|---|---|
+| Texto principal | `#1B2430` | `#FFFFFF` | 15,7:1 |
+| Texto principal sobre el fondo general | `#1B2430` | `#F5F7F9` | 14,6:1 |
+| Texto secundario | `#55606E` | `#FFFFFF` | 6,4:1 |
+| Botón principal | `#FFFFFF` | `#1F5FA6` | 6,5:1 |
+| Borde de campos | `#7B8794` | `#FFFFFF` | 3,7:1 |
+| Correcto: cobrada, comunicada | `#1C6E40` | `#E6F4EC` | 5,5:1 |
+| Información: pendiente, parcial | `#1A528F` | `#E7F0FA` | 6,9:1 |
+| Atención: revisar, a devolver | `#7A4F00` | `#FFF3D6` | 6,5:1 |
+| Error: vencida, rechazada | `#A4231B` | `#FCEBE9` | 6,4:1 |
+| Neutro: borrador, anulada | `#4B5563` | `#ECEFF3` | 6,6:1 |
+
+Los colores se definen como variables de tema. El tema oscuro queda para después de la versión 1; una combinación ya comprobada es texto `#E6EAF0` sobre `#1E252E` (12,8:1).
+
+### Tipografía, espacios y tamaños
+
+- **Inter** (licencia libre), 14 px de base; 13 px como mínimo. Títulos 22 px, cifras de Inicio 26 px.
+- Importes **alineados a la derecha con cifras de ancho fijo**, formato español: `1.234,56 €`.
+- Espaciado en múltiplos de 4 px. Filas de tabla de 40 px. Botones y campos de 36 px de alto como mínimo.
+- Ventana mínima de 1.180 × 680 px: cabe en un portátil de 1366 × 768. Debe funcionar al 125, 150 y 200 % de escala de Windows. Si a esa
+  escala la pantalla útil es menor que el mínimo (1920 × 1080 al 200 %, por ejemplo), la ventana se adapta y el contenido se desplaza: nada queda fuera de alcance.
+- Iconos de trazo de una sola familia (Lucide o Fluent, ambas libres), siempre con texto, salvo el menú `⋮`.
+
+### Etiquetas de estado
+
+| En pantalla | Cuándo | Qué es en la base de datos |
+|---|---|---|
+| ✎ Borrador | Sin emitir | `factura.estado = BORRADOR` |
+| ○ Pendiente | Emitida, sin cobros, en plazo | `v_factura_cobro` |
+| ◐ Parcial | Cobrada en parte | `v_factura_cobro` |
+| ▲ Vencida | Pasó el vencimiento y falta dinero | `v_factura_cobro` y la fecha de hoy |
+| ✓ Cobrada | Pendiente = 0 | `v_factura_cobro` |
+| ↺ A devolver | Abono que hay que pagar al cliente | `v_factura_cobro` |
+| ⊘ Anulada | Con registro de anulación | `factura.estado = ANULADA` |
+
+El encargo pedía además «Emitida». **No se muestra como etiqueta** porque toda factura que no es borrador está emitida; decirlo no ayuda. El dato existe y se ve en el detalle.
+
+Hacienda va en columna aparte, porque es independiente del cobro: ✓ Comunicada · ◷ En espera · ▲ Revisar · ✕ Rechazada.
+
+## 4. Vocabulario
+
+| Término técnico | En pantalla |
+|---|---|
+| Fecha de operación / devengo | «¿Cuándo se hizo el trabajo?» |
+| Base imponible | «Base» o «sin IVA» |
+| Factura rectificativa | «Corregir factura» (el documento sí dice «Factura rectificativa») |
+| Registro de facturación, envío | «Comunicar a Hacienda» |
+| Inversión del sujeto pasivo | «El IVA lo declara el cliente» |
+| Destinatario obligado a retener | «Este cliente me retiene IRPF» |
+| Serie | «Numeración» |
+| SMTP | «Correo»; el nombre técnico solo aparece en ajustes avanzados |
+| Instancia, excepción, *timeout* | No aparecen |
+
+Se tutea. Frases cortas. Sin signos de exclamación ni culpas: «No hemos podido conectar», no «Error de conexión».
+
+## 5. Pantallas
+
+En los bocetos, `…` al final de una fila es el menú `⋮`, y los paréntesis marcan lo elegido.
+
+### 5.1 Asistente inicial
+
+Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro día.
+
+1. **Bienvenida.** «Empezar de cero» o **«Recuperar mis datos de una copia»**. Quien acaba de cambiar de ordenador necesita la segunda, y la necesita ya.
+2. **Tus datos.** Nombre, NIF, dirección, teléfono, correo, logotipo e IBAN. Vista en vivo de cómo queda la factura.
+3. **Cómo tributas.** Preguntas, no claves:
+   - ¿Dónde tienes tu domicilio fiscal? → *País Vasco y Navarra: el programa explica que no puede usarse allí y no continúa. Canarias, Ceuta y Melilla: todavía no.*
+   - ¿Tu actividad es profesional (diseño, asesoría, formación…) o empresarial (comercio, obras, talleres…)?
+   - ¿Tus clientes te retienen IRPF? ¿En qué año empezaste? → 15 %, 7 %, 1 % o ninguna. El 1 de enero en que deja de corresponder el 7 %, el programa avisa y propone el 15 %.
+   - ¿Tu asesor te ha dicho que estás en un régimen especial de IVA? → *Lo normal es que no. Si es uno que el programa no cubre, lo dice y no deja emitir.*
+   - ¿Qué IVA usas casi siempre? ¿Trabajas exento?
+   - «No lo sé» es una respuesta válida: deja una nota para el asesor y propone lo más habitual.
+4. **Numeración.** «¿Ya has hecho facturas este año?» Si es así, pide el último número y propone el formato. Muestra el resultado: «Tu próxima factura será la F-2027-0015».
+5. **Hacienda.** Explica en tres líneas qué es VERI\*FACTU. Lista los certificados del equipo **por nombre y caducidad**, y hace una prueba. Si no hay ninguno, enlaza a cómo obtenerlo y permite
+   seguir: se podrán hacer borradores, **no emitir**.
+6. **Copias de seguridad.** Elegir destino e **imprimir la hoja de recuperación**, con comprobación de dos grupos de la clave.
+7. **Listo.** «Crear mi primera factura».
+
+### 5.2 Inicio
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Inicio                                        [ Buscar…  Ctrl+B ]  [ + Nueva factura ] │
+│                       │                                                                                        │
+│ ▌Inicio               │ ⚠ Tu última copia de seguridad es de hace 9 días                 [ Hacer copia ahora ] │
+│  Facturas             │                                                                                        │
+│  Clientes             │ Facturado 2027      Junio               Pendiente de cobro   Cobrado 2027              │
+│  Presupuestos         │ 18.420,00 €         400,00 €            3.145,20 €           16.938,40 €               │
+│  Productos y servicios│ 14 facturas         1 factura           4 facturas · 1 venc. 10 facturas               │
+│  Informes             │ Facturado: importes sin IVA. Pendiente y cobrado: lo que paga el cliente.              │
+│  Configuración        │                                                                                        │
+│                       │ Facturación por meses                   Últimas facturas                               │
+│                       │               ▅                         F-2027-0014 Reformas Sur    484,00 € Vencida   │
+│                       │         ▃     █                         F-2027-0013 Bar La Plaza    121,00 € Cobrada   │
+│                       │   ▂     █  ▄  █                         F-2027-0012 Marta Gil       302,50 € Pendiente │
+│                       │   █  ▅  █  █  █  ▁                      F-2027-0011 Hotel Mar     1.210,00 € Parcial   │
+│ Hacienda ✓            │   E  F  M  A  M  J  J  A  S  O  N  D    Ver todas →                                    │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Los avisos aparecen solo si hay algo que hacer. Máximo dos; el resto, en «Ver más avisos».
+- Las tarjetas se pulsan. «Facturado» lleva a Informes; «Pendiente» y «Cobrado», a las facturas ya filtradas.
+- El gráfico compara los meses del año. Al pasar el ratón o el foco, muestra la cifra. Tiene alternativa en texto.
+- No hay más indicadores. Lo que no cabe aquí está en Informes.
+
+### 5.3 Facturas
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Facturas                                              [ Buscar… ]  [ + Nueva factura ] │
+│                       │                                                                                        │
+│  Inicio               │ ( Todas )  Pendientes 3   Vencidas 1   Cobradas   Borradores 2        Año [ 2027 ▾ ]   │
+│ ▌Facturas             │                                                                                        │
+│  Clientes             │ Número       Fecha       Cliente               Total    Cobro        Hacienda          │
+│  Presupuestos         │ ────────────────────────────────────────────────────────────────────────────────────── │
+│  Productos y servicios│ F-2027-0014  03/06/2027  Reformas Sur SL      484,00 €  ▲ Vencida    ✓ Comunicada  …   │
+│  Informes             │ F-2027-0013  28/05/2027  Bar La Plaza         121,00 €  ✓ Cobrada    ✓ Comunicada  …   │
+│  Configuración        │ R-2027-0002  21/05/2027  Hotel Mar SA         −96,80 €  ↺ A devolver ✓ Comunicada  …   │
+│                       │ F-2027-0012  20/05/2027  Marta Gil Pérez      302,50 €  ○ Pendiente  ◷ En espera   …   │
+│                       │ F-2027-0011  12/05/2027  Hotel Mar SA       1.210,00 €  ◐ Parcial    ✓ Comunicada  …   │
+│                       │ F-2027-0010  02/05/2027  Taller Ruiz          242,00 €  ⊘ Anulada    ✓ Comunicada  …   │
+│                       │ ────────────────────────────────────────────────────────────────────────────────────── │
+│ Hacienda ✓            │ 6 facturas                                             Total 2.020,70 €   [ Exportar ] │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- La búsqueda es única: número, cliente, NIF, concepto o importe. Resultados mientras se escribe.
+- Se ordena pulsando la cabecera, también por importe. Los filtros se recuerdan al volver de un detalle.
+- «Más filtros»: cliente, entre fechas e importe.
+- Menú `⋮`: abrir o guardar el PDF, imprimir, enviar, registrar cobro, **hacer otra igual**, corregir, generar duplicado.
+- La fila entera abre el detalle.
+- El total no incluye las anuladas.
+
+### 5.4 Editor de factura
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Nueva factura                       Borrador guardado 10:24  [ Vista previa y emitir ] │
+│                       │                                                                                        │
+│  Inicio               │ Cliente   [ Cliente Ficticio SL                        ▾ ]   B12345674 · Empresa       │
+│ ▌Facturas             │ ¿Cuándo se hizo el trabajo?   (•) Hoy   ( ) Otro día [            ]                    │
+│  Clientes             │                                                                                        │
+│  Presupuestos         │ Concepto                      Cantidad     Precio    Dto.    IVA        Importe        │
+│  Productos y servicios│ ────────────────────────────────────────────────────────────────────────────────────── │
+│  Informes             │ Diseño web                    12,5 h      48,00 €    10 %    21 % ▾    540,00 €  …     │
+│  Configuración        │ Mantenimiento mensual            1        89,95 €            21 % ▾     89,95 €  …     │
+│                       │ Manual impreso                   3        14,95 €             4 % ▾     44,85 €  …     │
+│                       │ [ + Añadir línea ]   [ Elegir de mis productos y servicios ]                           │
+│                       │                                                                                        │
+│                       │ Forma de pago [ Transferencia  ▾ ]         Base                       674,80 €         │
+│                       │ Vence         [ 14/02/2027 ] 30 días       IVA 21 % de 629,95 €       132,29 €         │
+│                       │ Observaciones [                    ]       IVA 4 % de 44,85 €           1,79 €         │
+│                       │                                            Total factura              808,88 €         │
+│                       │ ▸ Más opciones                             Retención IRPF 15 %       −101,22 €         │
+│ Hacienda ✓            │                                            Total a pagar              707,66 €         │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Cliente.** Se escribe y se elige. Si no existe, «Crear “Cliente Ficticio”» abre un panel lateral con lo mínimo, sin salir de la factura. Al elegirlo se rellenan IVA, retención, forma de pago y vencimiento.
+
+**Fecha.** No se pide la de emisión: es siempre hoy, por ley. Quien busque cómo cambiarla encuentra junto al campo: «La fecha de la factura será la del día en que la emitas. Si el trabajo fue antes, indícalo aquí».
+
+**Líneas.**
+
+- Al escribir en «Concepto» se sugieren los productos y servicios guardados. Elegir uno rellena todo; se puede cambiar cualquier dato.
+- Se escribe con el teclado sin tocar el ratón: `Tab` avanza y `Intro` en la última celda crea otra línea.
+- Los importes aceptan coma o punto, y operaciones sencillas: `3*14,95`.
+- El menú de la línea permite duplicar, mover, borrar, añadir descripción larga, **escribir el precio con IVA incluido** y guardar como producto o servicio.
+- La columna «Dto.» aparece solo si se usa.
+- Una línea puede ser negativa, por ejemplo para descontar un anticipo ya facturado. El total no: para eso está «Corregir factura».
+
+**Totales.** Siempre visibles, y se actualizan al momento. «Total factura» y «Total a pagar» se distinguen solo si hay retención.
+
+**Más opciones:** numeración distinta de la habitual, retención, suplidos, casos especiales de IVA y nota interna.
+
+**Casos especiales de IVA**, en lenguaje común: «Trabajo exento (formación, sanidad…)», «El IVA lo declara el cliente (por ejemplo, obras para un promotor)», «Cliente de otro país».
+
+### 5.5 Vista previa y emisión
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Vista previa                                                     [ ← Seguir editando ] │
+│                       │                                                                                        │
+│  Inicio               │ ┌───────────────────────────────────┐   Antes de emitir                                │
+│ ▌Facturas             │ │ LOGO     ┌──────────┐    FACTURA  │   ✓ El NIF del cliente es correcto               │
+│  Clientes             │ │          │ aquí irá │    ····     │   ✓ Los importes cuadran                         │
+│  Presupuestos         │ │          │  el QR   │             │   ✓ Certificado válido                           │
+│  Productos y servicios│ │          └──────────┘             │                                                  │
+│  Informes             │ │                                   │   Al emitirla:                                   │
+│  Configuración        │ │ Ana Ejemplo      Cliente Ficticio │   · Tendrá el número F-2027-0001                 │
+│                       │ │ ····             ····             │     y la fecha de hoy, 15/01/2027                │
+│                       │ │                                   │   · Se comunicará a Hacienda                     │
+│                       │ │ B O R R A D O R                   │   · Ya no se podrá modificar                     │
+│                       │ │                                   │                                                  │
+│                       │ │ ········       ···  ···  ······   │   Si luego hay un error, el programa             │
+│                       │ │                                   │   te ayudará a corregirlo.                       │
+│                       │ │               Total    808,88 €   │                                                  │
+│ Hacienda ✓            │ └───────────────────────────────────┘             [ Emitir factura ]                   │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- La vista previa no lleva número ni QR: esos datos solo existen al emitir. Se marca como borrador.
+- Es la única confirmación importante. Resume las consecuencias y no pide «¿Está seguro?».
+- Si algo impide emitir, el botón está desactivado y **dice por qué**, con un enlace que lleva al campo: «Falta el NIF del cliente».
+- Los avisos que no impiden (plazo de más de 60 días, trabajo del mes anterior fuera de plazo) aparecen en ámbar.
+
+Después de emitir:
+
+```text
+┌─ Factura emitida ──────────────────────────────────────────────────────┐
+│                                                                        │
+│  ✓ F-2027-0001 · Cliente Ficticio SL · 808,88 €                        │
+│                                                                        │
+│  Guardada en Documentos\Facturas\2027.                                 │
+│  Hacienda: comunicando…                                                │
+│                                                                        │
+│  [ Enviar por correo ]   [ Imprimir ]   [ Abrir PDF ]        [ Cerrar ]│
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### 5.6 Detalle de una factura
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ ‹ F-2027-0014                     [ Registrar cobro ]  [ Enviar ]  [ Imprimir ]  [ … ] │
+│                       │                                                                                        │
+│  Inicio               │ Reformas Sur SL        Emitida 03/06/2027       ▲ Vencida hace 12 días                 │
+│ ▌Facturas             │                                                                                        │
+│  Clientes             │ ┌──────────────────────────┐   Cobro                                                   │
+│  Presupuestos         │ │                          │   Total a pagar            484,00 €                       │
+│  Productos y servicios│ │                          │   Cobrado                    0,00 €                       │
+│  Informes             │ │      PDF original        │   Pendiente                484,00 €                       │
+│  Configuración        │ │                          │                                                           │
+│                       │ │                          │   Historial                                               │
+│                       │ │                          │   03/06 10:20  Emitida                                    │
+│                       │ │                          │   03/06 10:21  Comunicada a Hacienda ✓                    │
+│                       │ │                          │   03/06 10:25  Enviada a admin@reformas.example           │
+│ Hacienda ✓            │ └──────────────────────────┘   Nota interna [ Llamar el lunes            ]             │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+El historial mezcla emisión, comunicación, envíos, cobros y correcciones, en orden. Las facturas corregidas y sus rectificativas se enlazan entre sí.
+
+### 5.7 Registrar un cobro
+
+```text
+┌─ Registrar cobro · F-2027-0014 ────────────────────────────────────────┐
+│                                                                        │
+│  Pendiente: 484,00 €                                                   │
+│                                                                        │
+│  Importe   [ 484,00 € ]     Fecha [ 15/06/2027 ]                       │
+│  Cómo      ( Transferencia )  Efectivo   Tarjeta   Otra                │
+│  Nota      [                                        ]                  │
+│                                                                        │
+│  Quedará cobrada del todo.                                             │
+│                                      [ Cancelar ]   [ Registrar ]      │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+- Viene relleno con todo lo pendiente y la fecha de hoy. Para un cobro parcial basta cambiar el importe: «Quedarán pendientes 184,00 €».
+- Efectivo en una operación de 1.000 € o más: aviso de la limitación legal.
+- Un cobro equivocado se anula desde el historial, con motivo. No se borra.
+
+### 5.8 Corregir una factura
+
+```text
+┌─ Corregir F-2027-0014 · ¿Qué ha pasado? ───────────────────────────────┐
+│                                                                        │
+│  ( ) El cliente devuelve algo, le hago un descuento o se cancela       │
+│  ( ) Puse mal el precio, la cantidad o el IVA                          │
+│  (•) El nombre, el NIF o la dirección del cliente están mal            │
+│  ( ) Esta factura no debió existir y el cliente no la tiene            │
+│  ( ) No me paga o está en concurso de acreedores                       │
+│                                                                        │
+│  Haremos una factura rectificativa, R-2027-0003, que sustituye a esta. │
+│  La original se conserva. El cliente debe recibir la nueva.            │
+│                                                                        │
+│                                      [ Cancelar ]   [ Continuar ]      │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+El programa decide el procedimiento legal ([tabla completa](LEGAL_REQUIREMENTS.md#7-cómo-corregir-una-factura-emitida)) y abre el editor con los datos ya puestos. La opción de anular solo se admite si no hay cobros ni se ha
+enviado al cliente; si no, explica por qué hay que rectificar. La última opción no tramita nada: explica los requisitos y recomienda hablar con el asesor.
+
+### 5.9 Clientes
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ ‹ Reformas Sur SL                         [ Editar ]  [ + Factura ]  [ + Presupuesto ] │
+│                       │                                                                                        │
+│  Inicio               │ B00000000 · Empresa · admin@reformas.example · 600 000 000                             │
+│  Facturas             │                                                                                        │
+│ ▌Clientes             │ Facturado 2027         Facturado en total     Pendiente                                │
+│  Presupuestos         │ 1.300,00 €             2.840,00 €             484,00 € · 1 vencida                     │
+│  Productos y servicios│                                                                                        │
+│  Informes             │ ( Facturas )   Presupuestos   Datos                                                    │
+│  Configuración        │                                                                                        │
+│                       │ F-2027-0014  03/06/2027      484,00 €  ▲ Vencida                                       │
+│                       │ F-2027-0009  18/04/2027    1.089,00 €  ✓ Cobrada                                       │
+│ Hacienda ✓            │ F-2026-0041  02/11/2026    1.863,40 €  ✓ Cobrada                                       │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+La lista muestra nombre, NIF, facturado y pendiente. **«Me deben dinero»** deja solo a los clientes con facturas pendientes, con cuánto y desde cuándo, y ordena de mayor a menor.
+
+El formulario pide primero **«¿Qué es tu cliente?»**: empresa o autónomo, particular, comunidad de propietarios o asociación, o Administración. De ahí se deduce lo demás. El NIF se valida al escribirlo y, con conexión, se comprueba si Hacienda lo conoce. Un cliente con facturas no se elimina: se archiva, o se bloquea si pide la supresión de sus datos.
+
+### 5.10 Presupuestos
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Presupuestos                                      [ Buscar… ]  [ + Nuevo presupuesto ] │
+│                       │                                                                                        │
+│  Inicio               │ ( Todos )  Esperando respuesta 2   Aceptados 1   Facturados   Rechazados               │
+│  Facturas             │                                                                                        │
+│  Clientes             │ Número       Fecha       Cliente              Total     Situación                      │
+│ ▌Presupuestos         │ ────────────────────────────────────────────────────────────────────────────────────── │
+│  Productos y servicios│ P-2027-0008  10/06/2027  Marta Gil Pérez     605,00 €  ◷ Esperando, vence en 5 días    │
+│  Informes             │ P-2027-0007  01/06/2027  Hotel Mar SA      2.420,00 €  ✓ Aceptado  [ Hacer factura ]   │
+│  Configuración        │ P-2027-0006  20/05/2027  Bar La Plaza        121,00 €  → F-2027-0013                   │
+│                       │                                                                                        │
+│ Hacienda ✓            │                                                                                        │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+El editor es el mismo que el de facturas, con «Válido hasta» en lugar de vencimiento. Al aceptarse aparece «Hacer factura», que abre un borrador con todo copiado y revisa si ha cambiado el IVA. Cada documento enlaza con el otro. Modificar un
+presupuesto ya entregado crea una revisión y conserva la anterior.
+
+### 5.11 Productos y servicios
+
+Lista con nombre, precio sin IVA, IVA y unidad. Se crea desde aquí o desde una línea de factura. Los más usados salen primero en las sugerencias. Cambiar un precio **no** afecta a facturas ni presupuestos ya hechos, y así se indica.
+
+### 5.12 Informes
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Informes                                             Periodo [ 1.er trimestre 2027 ▾ ] │
+│                       │                                                                                        │
+│  Inicio               │ Ventas   Por cliente   ( IVA )   Retenciones   Pendiente y cobrado                     │
+│  Facturas             │                                                                                        │
+│  Clientes             │ IVA repercutido, 1.er trimestre de 2027                                                │
+│  Presupuestos         │                                                                                        │
+│  Productos y servicios│ Tipo            Base           Cuota                                                   │
+│ ▌Informes             │ 21 %        5.210,00 €      1.094,10 €                                                 │
+│  Configuración        │ 10 %          300,00 €         30,00 €                                                 │
+│                       │ Exento        150,00 €              —                                                  │
+│                       │ Total       5.660,00 €      1.124,10 €                                                 │
+│                       │                                                                                        │
+│                       │ [ Exportar a Excel ]  [ CSV ]  [ Libro de facturas para Hacienda o tu asesor ]         │
+│                       │                                                                                        │
+│ Hacienda ✓            │ Solo incluye tus ventas. Faltan tus gastos para calcular el modelo 303.                │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Cada informe dice qué incluye y qué no. El periodo ofrece mes, trimestre y año; el año completo es necesario para quien elija el nuevo régimen de IVA de declaración anual.
+
+### 5.13 Configuración
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Configuración                                                                          │
+│                       │                                                                                        │
+│  Inicio               │ Mis datos              Nombre, NIF, dirección, logotipo e IBAN                         │
+│  Facturas             │ Impuestos              Cómo tributas, IVA y retención habituales                       │
+│  Clientes             │ Numeración             Series y siguiente número                                       │
+│  Presupuestos         │ Formas de pago         Transferencia, efectivo…                                        │
+│  Productos y servicios│ Hacienda               Certificado ✓ caduca el 12/03/2029 · Todo comunicado            │
+│  Informes             │ Correo                 Sin configurar                                                  │
+│ ▌Configuración        │ Copias de seguridad    ⚠ Última hace 9 días · USB «COPIAS»                             │
+│                       │ Seguridad              PIN activado · Se bloquea a los 15 minutos                      │
+│                       │ Historial              Qué se ha hecho y cuándo                                        │
+│ Hacienda ✓            │ Ayuda y versión        Versión 1.0.0 · Declaración responsable                         │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» se avisa: «Se usarán en las próximas facturas. Las ya emitidas no cambian». En «Impuestos» se elige qué tipos de IVA se usan y cuál es el habitual; no se pueden inventar, porque Hacienda rechaza los que no existen. La numeración de una serie usada no se puede editar: se explica y se ofrece crear otra.
+
+### 5.14 Enviar por correo
+
+```text
+┌─ Enviar F-2027-0014 por correo ────────────────────────────────────────┐
+│                                                                        │
+│  Para      [ admin@reformas.example                            ]       │
+│  Asunto    [ Factura F-2027-0014                               ]       │
+│  Mensaje   [ Hola:                                             ]       │
+│            [ Te adjunto la factura F-2027-0014, de 484,00 €.   ]       │
+│            [ Un saludo,                                        ]       │
+│            [ Ana Ejemplo                                       ]       │
+│  Adjunto   F-2027-0014 Reformas Sur.pdf (62 KB)                        │
+│                                                                        │
+│  ▸ Abrir en mi programa de correo      [ Cancelar ]   [ Enviar ]       │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+- La primera vez, si no está configurado, ofrece hacerlo o abrir el programa de correo habitual.
+- Al configurar se elige el proveedor (Gmail, Outlook, mi propio dominio…) y se dan los pasos concretos. Si es Outlook.com o Hotmail, se explica que no admite contraseña y se propone la otra vía.
+- Los textos son plantillas editables, con número, importe y nombre automáticos.
+- Si el cliente no ha aceptado recibir facturas por correo, se pregunta una vez y se recuerda.
+
+### 5.15 Copias y recuperación
+
+- Muestra la última copia verificada, los destinos y «Hacer copia ahora», que también permite guardarla en otro sitio, como un USB.
+- **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. Si se desactiva, el aviso de Inicio es permanente.
+- **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.
+- Después, un asistente busca en Hacienda las facturas posteriores a la copia y las muestra: «Hemos encontrado 3 facturas que no estaban en la copia». Termina con una pregunta: «La última es la F-2027-0017, del 12/05/2027. ¿Hiciste alguna después?».
+
+### 5.16 Bloqueo
+
+Pantalla con el nombre del negocio y el campo de PIN. «He olvidado mi PIN» pide la clave de recuperación. Los borradores a medias se conservan al bloquearse.
+
+## 6. Flujos principales
+
+### Primera factura del día a un cliente habitual
+
+`Ctrl+N` → escribir tres letras del cliente → elegir el servicio → `Vista previa` → `Emitir` → `Enviar por correo` → `Enviar`. **Objetivo: menos de un minuto.**
+
+### Sin conexión
+
+```mermaid
+flowchart LR
+    A[Emitir] --> B[Factura válida,<br/>con número, QR y PDF]
+    B --> C["Barra lateral:<br/>«1 por comunicar»"]
+    C --> D{¿Vuelve<br/>la conexión?}
+    D -->|Sí| E[Se comunica sola] --> F["«Hacienda ✓»"]
+    D -->|No| G[Reintento cada hora.<br/>Se puede seguir facturando]
+    G --> D
+```
+
+El aviso solo sube a Inicio, en ámbar, si pasan 24 horas. El usuario no tiene que hacer nada, y se le dice.
+
+### Presupuesto que acaba en factura
+
+Nuevo presupuesto → entregar (PDF o correo) → «Aceptado» → «Hacer factura» → revisar → emitir. El presupuesto pasa a «Facturado» **al emitir**, no al crear el borrador.
+
+## 7. Mensajes de problemas
+
+Todos responden a tres preguntas: qué ha pasado, qué supone y qué puedo hacer.
+
+```text
+┌─ Hacienda no encuentra a tu cliente · F-2027-0012 ─────────────────────┐
+│                                                                        │
+│  El NIF 12345678Z de Marta Gil Pérez no figura en su censo.            │
+│                                                                        │
+│  La factura es tuya y está guardada, pero falta arreglar este dato.    │
+│  Pregunta a tu cliente si el NIF está bien escrito.                    │
+│                                                                        │
+│  ▸ Detalle técnico (código 2001)                                       │
+│       [ Ahora no ]   [ El NIF es correcto ]   [ Corregir factura ]     │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+«El NIF es correcto» vuelve a comunicar la factura indicando que el cliente aún no figura en el censo ([cómo](LEGAL_REQUIREMENTS.md#67-subsanar-y-anular-combinaciones-válidas)).
+«Corregir factura» hace una rectificativa con el NIF bueno.
+
+| Situación | Texto | Acción |
+|---|---|---|
+| Sin conexión | «No hay conexión. Puedes seguir facturando; lo comunicaremos a Hacienda en cuanto vuelva.» | — |
+| Certificado a punto de caducar | «Tu certificado caduca en 12 días. Sin él no podremos comunicar tus facturas.» | Cómo renovarlo |
+| Certificado caducado | «Tu certificado ha caducado. Tus facturas se guardan, pero no se comunican desde el 12/03.» | Elegir otro |
+| NIF mal escrito | «Este NIF no es correcto. Revisa la letra.» | — |
+| Copia fallida | «No hemos podido guardar la copia: el USB «COPIAS» no está conectado. Tus datos siguen bien en este ordenador.» | Reintentar, elegir otro |
+| Correo rechazado | «Gmail no acepta la contraseña. Necesitas una “contraseña de aplicación”.» | Ver cómo |
+| Hora del equipo incorrecta | «El reloj de tu ordenador va 2 horas adelantado. Corrígelo antes de emitir.» | Abrir ajustes de Windows |
+| Base de datos dañada | «Hemos detectado un problema en tus datos y no vamos a tocarlos. Tu última copia correcta es de ayer, 20:30.» | Restaurar, guardar informe |
+
+## 8. Pantallas vacías
+
+Nunca una tabla en blanco. Una frase y un botón: «Aún no tienes facturas. **Crear la primera**» · «Nadie te debe dinero ahora mismo» · «Guarda aquí lo que facturas a menudo y no tendrás que volver a escribirlo».
+
+## 9. Teclado y accesibilidad
+
+| Atajo | Acción | Atajo | Acción |
+|---|---|---|---|
+| `Ctrl+N` | Nueva factura | `Ctrl+P` | Imprimir |
+| `Ctrl+B` | Buscar | `Esc` | Cerrar panel o volver |
+| `Ctrl+Intro` | Vista previa | `F1` | Ayuda de esta pantalla |
+
+- **Todo** se puede hacer sin ratón, con foco siempre visible y orden lógico.
+- Nombres accesibles en campos, botones e iconos; se prueba con el Narrador de Windows.
+- Ninguna información depende solo del color. Sin límites de tiempo, salvo el bloqueo.
+- Respeta el tamaño de texto y la reducción de animaciones de Windows. Animaciones de 150 ms como máximo.
+
+## 10. La factura impresa
+
+A4 vertical, un solo color de acento, legible en blanco y negro.
+
+1. **Cabecera:** logotipo a la izquierda; **QR de 35 mm centrado**, con «QR tributario:» encima y «VERI\*FACTU» debajo; a la derecha, «Factura», número y fechas.
+2. Emisor y cliente, en dos columnas.
+3. Conceptos: descripción, cantidad, precio, descuento, IVA e importe. La cabecera se repite en cada página.
+4. Desglose de IVA por tipo, total factura, retención y **total a pagar** destacado.
+5. Menciones legales, forma de pago, IBAN en grupos de cuatro, vencimiento y observaciones.
+6. Pie: página X de Y.
+
+La posición del QR la fija la AEAT: al principio y antes del contenido. Un logotipo muy alto se reduce para no desplazarlo.
+
+## 11. Cómo se comprueba
+
+Con **al menos tres personas** del perfil real, sin explicaciones previas:
+
+| Tarea | Éxito |
+|---|---|
+| Configurar el programa y emitir la primera factura | Sin ayuda, en menos de 15 minutos |
+| Factura a un cliente existente | Menos de 1 minuto a la segunda vez |
+| Decir quién debe dinero y cuánto | Menos de 10 segundos |
+| Registrar un cobro parcial | Sin ayuda |
+| Corregir una factura con el NIF equivocado | Sin ayuda y sin intentar borrarla |
+| Explicar qué pasa si se queda sin internet | Responde que puede seguir facturando |
+
+Si una tarea falla en dos de tres personas, se cambia la pantalla, no la ayuda.

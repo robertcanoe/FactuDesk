@@ -1,0 +1,221 @@
+# Tareas y puntos abiertos
+
+Actualizado el 23-12-2026. **No empezar ninguna tarea de desarrollo hasta que el usuario lo indique.**
+
+Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar (decir qué).
+
+## Ahora: lo que falta del usuario
+
+Detalle de cada una en [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md#7-decisiones-pendientes).
+
+Bloquean el comienzo:
+
+- [ ] **D-01** Domicilio fiscal del autónomo
+- [ ] **D-02** ¿Uso propio, o para otras personas?
+- [ ] **D-03** Avalonia (recomendado) o WPF
+- [~] **D-12** Repositorio creado: FactuDesk, público. Falta decidir la licencia y los datos del productor
+- [ ] Aprobar o corregir esta documentación
+
+Pueden esperar:
+
+- [ ] D-04 Actividad y régimen fiscal
+- [ ] D-05 ¿Tiques?
+- [ ] D-06 Tipos de cliente
+- [ ] D-07 Certificado electrónico
+- [ ] D-08 Proveedor de correo
+- [ ] D-09 Programa actual, histórico y fecha de cambio
+- [ ] D-10 Equipo y volumen
+- [ ] D-11 Firma y distribución
+- [ ] D-13 Asesor fiscal
+
+## Comprobaciones pendientes
+
+No se ha podido verificar o requiere a un tercero:
+
+- [ ] Convalidación del RDL 43/2026 publicada en el BOE (la prensa la sitúa el 22-12-2026)
+- [ ] Criterio `R1` o `R4` para errores de precio o cantidad → asesor
+- [ ] Qué fecha asigna una rectificativa al trimestre de IVA → asesor
+- [ ] Conservación exigible de borradores y presupuestos → asesor
+- [ ] Cadena nueva al restaurar una copia → consulta a la AEAT
+- [ ] Clave de régimen `01` en ventas con recargo de equivalencia, como en la factura electrónica → entorno de pruebas
+- [ ] NIF correcto que no está en el censo: ¿se rechaza o se acepta con errores? → entorno de pruebas, fase 6
+- [ ] Comprobación de NIF: ¿acepta el nombre delante de los apellidos? → fase 6
+- [ ] Un certificado caducado permite seguir emitiendo con envío aplazado → consulta a la AEAT
+- [ ] ¿Puede un autónomo abrir cuenta de empresa en la Microsoft Store, o usar Azure Artifact Signing? → solo si se distribuye
+- [ ] Requisitos de Google y Microsoft para OAuth 2.0 en correo → antes de abordarlo
+- [ ] Especificaciones de la SPFE en `preportal.aeat.es` → fase 15
+
+## Fase 0 · Preparación y pruebas técnicas
+
+- [ ] F0-01 Estructura de la solución, versiones fijadas, archivo de bloqueo, reglas de estilo y README con el aviso «en desarrollo, no usar para facturar»
+- [ ] F0-02 Integración continua en Linux y Windows, con auditoría de vulnerabilidades y licencias
+- [ ] F0-03 Descargar XSD, WSDL y PDF de la AEAT con fecha y suma de comprobación
+- [ ] F0-04 Experimento E1: conexión con certificado no exportable
+- [ ] F0-05 Experimento E2: cifrado, copia en caliente y apertura en otro equipo
+- [ ] F0-06 Experimento E3: QR impreso y leído
+- [ ] F0-07 Experimento E4: editor de líneas con teclado
+- [ ] F0-08 Experimento E5: instalar y actualizar
+- [ ] F0-09 Experimento E6: arranque y memoria
+- [ ] F0-10 Informe de resultados y confirmación de A-03, A-04 y A-07
+
+## Fase 1 · Dominio y base de datos
+
+- [ ] F1-01 Dinero, porcentajes y redondeo, con sus casos límite
+- [ ] F1-02 Cálculo de factura: grupos, recargo, retención y suplidos
+- [ ] F1-03 NIF, NIE, CIF y NIF-IVA
+- [ ] F1-04 Migraciones y `001_inicial.sql`
+- [ ] F1-05 Las 78 comprobaciones como pruebas automáticas
+- [ ] F1-06 Clave de la base de datos, protección de Windows y clave de recuperación
+- [ ] F1-07 Auditoría encadenada
+- [ ] F1-08 Reloj sustituible
+
+## Fase 2 · Aplicación base, asistente y ajustes
+
+- [ ] F2-01 Tema, tipografía y componentes comunes
+- [ ] F2-02 Navegación, avisos e instancia única
+- [ ] F2-03 Mis datos y logotipo
+- [ ] F2-04 Impuestos: preguntas, deducción de valores y fin del 7 %
+- [ ] F2-05 Numeración y series del año nuevo
+- [ ] F2-06 Formas de pago
+- [ ] F2-07 Asistente inicial
+- [ ] F2-08 Accesibilidad y escalado
+
+## Fase 3 · Clientes y productos
+
+- [ ] F3-01 Clientes: ficha, validación y duplicados
+- [ ] F3-02 Búsqueda sin tildes
+- [ ] F3-03 Archivar, bloquear y exportar datos de un cliente
+- [ ] F3-04 Productos y servicios
+- [ ] F3-05 Importar clientes (según D-09)
+
+## Fase 4 · Borradores y vista previa
+
+- [ ] F4-01 Editor: cliente, fecha, líneas y totales
+- [ ] F4-02 Guardado automático y recuperación
+- [ ] F4-03 Catálogo, precio con IVA incluido y operaciones
+- [ ] F4-04 Casos especiales de IVA y más opciones
+- [ ] F4-05 Plantilla PDF `A4-1` y marca de borrador
+- [ ] F4-06 Vista previa
+- [ ] F4-07 Duplicar y descartar
+- [ ] F4-08 Primera prueba con dos personas
+
+## Fase 5 · Emisión con registro fiscal
+
+- [ ] F5-01 Huella, con los tres vectores oficiales
+- [ ] F5-02 Registro de alta y validación contra el XSD
+- [ ] F5-03 Encadenamiento
+- [ ] F5-04 URL y código QR
+- [ ] F5-05 `EmitirFactura` en una transacción
+- [ ] F5-06 PDF definitivo, copia en Documentos y duplicado
+- [ ] F5-07 Impresión a escala 100 %
+- [ ] F5-08 Lista de facturas y búsqueda
+- [ ] F5-09 Detalle e historial
+- [ ] F5-10 Pruebas de cierre brusco y de 1.000 emisiones
+
+## Fase 6 · Comunicación con la AEAT
+
+- [ ] F6-01 Elegir, probar y vigilar el certificado
+- [ ] F6-02 Cliente SOAP
+- [ ] F6-03 Cola, control de flujo, reintentos e incidencia
+- [ ] F6-04 Respuestas y mensajes comprensibles
+- [ ] F6-05 Consulta de registros
+- [ ] F6-06 Comprobar el NIF contra el censo
+- [ ] F6-07 Servidor simulado para pruebas
+- [ ] F6-08 **Prueba real en el entorno de la AEAT, con evidencias**
+- [ ] F6-09 Pantalla de declaración responsable
+- [ ] F6-10 Valorar la tarea programada para pendientes con el programa cerrado
+
+## Fase 7 · Copias y restauración
+
+- [ ] F7-01 Instantánea, verificación y empaquetado
+- [ ] F7-02 Destinos, programación y conservación escalonada
+- [ ] F7-03 Hoja de recuperación
+- [ ] F7-04 Restauración y número de instalación nuevo
+- [ ] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación
+- [ ] F7-06 Facturas perdidas antes de enviarse
+- [ ] F7-07 Exportación en formato abierto
+- [ ] F7-08 **Simulacro en dos equipos**
+
+## Fase 8 · Correcciones
+
+- [ ] F8-01 Asistente «¿Qué ha pasado?»
+- [ ] F8-02 Rectificativa por diferencias
+- [ ] F8-03 Rectificativa por sustitución
+- [ ] F8-04 Anulación
+- [ ] F8-05 Subsanación
+- [ ] F8-06 Compensaciones automáticas
+- [ ] F8-07 Rectificar facturas del programa anterior
+
+## Fase 9 · Cobros
+
+- [ ] F9-01 Registrar, anular y devolver
+- [ ] F9-02 Situación y vencidas
+- [ ] F9-03 Pendiente por cliente
+- [ ] F9-04 Aviso de efectivo
+
+## Fase 10 · Correo
+
+- [ ] F10-01 Secretos protegidos por Windows
+- [ ] F10-02 Configuración guiada y prueba
+- [ ] F10-03 Envío, historial y casos dudosos
+- [ ] F10-04 Abrir en el programa de correo del usuario
+
+## Fase 11 · Presupuestos
+
+- [ ] F11-01 Editor, numeración y PDF
+- [ ] F11-02 Entrega, revisiones y decisión
+- [ ] F11-03 Conversión en factura
+
+## Fase 12 · Inicio, informes y exportación
+
+- [ ] F12-01 Inicio
+- [ ] F12-02 Informes, sin contar dos veces lo rectificado
+- [ ] F12-03 Excel y CSV
+- [ ] F12-04 Libro de facturas expedidas (`EXPEDIDAS_INGRESOS`)
+- [ ] F12-05 Importación de prueba en el Pre303
+
+## Fase 13 · Seguridad, instalación y actualizaciones
+
+- [ ] F13-01 PIN, bloqueo y recuperación
+- [ ] F13-02 Instalador, y número de instalación nuevo al reinstalar
+- [ ] F13-03 Actualizaciones con verificación del editor
+- [ ] F13-04 Firma (según D-11)
+- [ ] F13-05 Ayuda y plantilla de protección de datos
+- [ ] F13-06 Informe para soporte sin datos personales
+- [ ] F13-07 Revisión de seguridad
+
+## Puerta de producción
+
+- [ ] Las nueve condiciones de [DEVELOPMENT_PLAN.md §4](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
+
+## Fase 14 · Piloto y 1.0
+
+- [ ] F14-01 Importar el histórico (según D-09)
+- [ ] F14-02 Pruebas con tres personas
+- [ ] F14-03 Un trimestre de uso real
+- [ ] F14-04 Versión 1.0
+
+## Fase 15 · Factura electrónica entre empresas
+
+- [ ] F15-01 Leer las especificaciones de la SPFE y confirmar que admite la conexión directa
+- [ ] F15-02 Generar UBL según EN 16931 y validarlo
+- [ ] F15-03 Enviar y consultar el estado
+- [ ] F15-04 Distinguir a quién se envía electrónica y a quién PDF
+- [ ] F15-05 Prueba en el entorno de la SPFE, con evidencias
+
+## Con fecha
+
+- [ ] **Principios de 2028:** empezar la fase 15, factura electrónica
+- [ ] **6 de octubre de 2028:** obligatorios VERI\*FACTU y la factura electrónica con clientes empresa
+- [ ] **Antes de noviembre de 2028:** cambiar de versión de .NET (la 10 deja de tener soporte el 14-11-2028)
+- [ ] **6 de octubre de 2029:** comunicar el pago de las facturas electrónicas recibidas (fuera de este programa)
+
+## Ideas
+
+Se apuntan aquí en lugar de hacerlas. Ninguna está aprobada.
+
+- OAuth 2.0 para Outlook.com y Microsoft 365
+- Tema oscuro
+- Factura en otros idiomas
+- Modo consulta para una inspección
+- Recordatorios de pago

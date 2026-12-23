@@ -24,7 +24,7 @@ public sealed record Salida(SalidaHacienda Que, string Texto);
 public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion ventana, long id) : Pagina(programa, ventana)
 {
     private readonly AccionesFactura _acciones = new(programa, ventana);
-    private string? _notaGuardada;
+    private string _notaGuardada = "";
 
     public override string Titulo => Factura?.NumSerie ?? "Factura";
 
@@ -81,8 +81,10 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
         Resumen = r;
         Historial = historial;
         Problema = problema;
-        _notaGuardada = f.NotaInterna;
-        Nota = f.NotaInterna ?? "";
+        // Se carga otra vez cuando contesta Hacienda: si se está escribiendo la nota, no se toca
+        var escribiendo = Nota.Trim() != _notaGuardada;
+        _notaGuardada = f.NotaInterna ?? "";
+        if (!escribiendo) Nota = _notaGuardada;
         SinPdf = pdf is null;
         if (pdf is not null && Paginas.Count == 0) Paginas = await Hacer(() => VisorPdf.Paginas(pdf));
     });
@@ -172,7 +174,7 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
     [RelayCommand]
     private async Task GuardarNota()
     {
-        if (Nota.Trim() == (_notaGuardada ?? "")) return;
+        if (Nota.Trim() == _notaGuardada) return;
         var nota = Nota;
         await Hacer(() => P.Facturas.CambiarNota(id, nota));
         _notaGuardada = nota.Trim();

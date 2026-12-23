@@ -82,6 +82,8 @@ public class RecorridoPruebas
         await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Single());
         await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
         await e.EscribirAsync("Nota interna", "Paga siempre tarde");
+        await e.Pagina.PonerAlDiaAsync(); // Hacienda contesta mientras se escribe
+        Assert.Equal("Paga siempre tarde", e.Campo<TextBox>("Nota interna").Text);
         await e.IrAAsync("Clientes");
         await Escenario.HastaAsync(() => e.Ver(id).NotaInterna == "Paga siempre tarde");
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(e.P.Facturas.PdfOriginal(id)!);
@@ -134,7 +136,7 @@ public class RecorridoPruebas
         await e.PulsarAsync("Estado con Hacienda: Sin conexión · 1 por comunicar");
         await Escenario.HastaAsync(() => e.Pagina is ModeloHacienda);
         await e.PulsarAsync("Comunicar ahora");
-        await Escenario.HastaAsync(() => e.SeLee("No hay conexión con Hacienda"));
+        await Escenario.HastaAsync(() => e.SeLee("No hemos podido hablar con Hacienda"));
         e.Captura("B1-hacienda-sin-conexion");
         e.Aeat.SinConexion = false;
         await e.PulsarAsync("Comunicar ahora");

@@ -31,7 +31,7 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
     public override string Ayuda => "detalle";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Titulo), nameof(Cliente), nameof(Emitida), nameof(SePuedeCobrar), nameof(EsEmitida), nameof(TextoCobro), nameof(EstaIncompleta))]
+    [NotifyPropertyChangedFor(nameof(Titulo), nameof(Cliente), nameof(Emitida), nameof(SePuedeCobrar), nameof(EsEmitida), nameof(TextoCobro), nameof(EsPropia))]
     public partial Factura? Factura { get; set; }
 
     [ObservableProperty]
@@ -67,7 +67,7 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
     public bool EsEmitida => Factura?.Estado == EstadoFactura.Emitida;
     public bool SePuedeCobrar => EsEmitida && Resumen?.Pendiente != 0;
     public string TextoCobro => Resumen?.Pendiente < 0 ? "Registrar devolución" : "Registrar cobro";
-    public bool EstaIncompleta => Factura is { Procedencia: Procedencia.Recuperada };
+    public bool EsPropia => Factura?.Procedencia != Procedencia.Recuperada;
     public bool HayProblema => Problema is not null;
     public IReadOnlyList<Salida> Salidas => Problema is null ? [] : [.. Problema.Problema.Salidas.Select(s => new Salida(s, s switch
     {
@@ -109,6 +109,16 @@ public sealed partial class ModeloDetalleFactura(Programa programa, IAnfitrion v
 
     [RelayCommand]
     private Task GuardarPdf() => IntentarAsync(() => _acciones.GuardarPdfAsync(id));
+
+    /// <summary>El PDF que tiene el cliente de una factura que se recuperó de Hacienda.</summary>
+    [RelayCommand]
+    private Task Adjuntar() => TrasAsync(async () =>
+    {
+        if (await Ventana.Archivos.ElegirArchivoAsync("Elige el PDF que tiene el cliente", "PDF", "pdf") is not { } ruta) return;
+        var contenido = await File.ReadAllBytesAsync(ruta);
+        await Hacer(() => P.Facturas.AdjuntarPdf(id, contenido));
+        Ventana.Avisar("PDF guardado con la factura");
+    });
 
     [RelayCommand]
     private Task OtraIgual() => IntentarAsync(() => _acciones.OtraIgualAsync(id));

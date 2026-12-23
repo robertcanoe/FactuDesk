@@ -199,7 +199,27 @@ public class ArranquePruebas
         await Escenario.HastaAsync(() => e.Pagina is ModeloInicio);
         Assert.Equal("F-2027-0004", e.P.Configuracion.ProximoNumero(Dominio.Series.UsoSerie.Factura));
         Assert.Equal(3, e.P.Facturas.Listar(new FiltroFacturas()).Count);
+
+        // La que se trajo de Hacienda no tiene PDF: lo pasa el cliente
+        await e.IrAAsync("Facturas");
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura { Numero: "F-2027-0002" }).Single());
+        Assert.False(e.SePuedePulsar("Imprimir"));
+        await File.WriteAllTextAsync(e.En("falso.pdf"), "no es un PDF", TestContext.Current.CancellationToken);
+        e.Archivos.Respuestas.Enqueue(e.En("falso.pdf"));
+        await e.PulsarAsync("Adjuntar el PDF…");
+        Assert.True(e.SeLee("Ese archivo no es un PDF"), e.Texto);
+        e.Archivos.Respuestas.Enqueue(GuardarPdf(viejo));
+        await e.PulsarAsync("Adjuntar el PDF…");
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
+        e.Captura("65-pdf-adjuntado");
         Assert.True(e.P.Integridad.Comprobar().Correcto);
+    }
+
+    private static string GuardarPdf(Escenario e)
+    {
+        var ruta = e.En("el-del-cliente.pdf");
+        File.WriteAllBytes(ruta, e.P.Facturas.PdfOriginal(e.P.Facturas.Listar(new FiltroFacturas()).First(f => f.NumSerie == "F-2027-0002").Id)!);
+        return ruta;
     }
 
     [AvaloniaFact]

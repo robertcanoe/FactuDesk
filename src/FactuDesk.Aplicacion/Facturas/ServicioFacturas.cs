@@ -22,6 +22,8 @@ public sealed record FacturaEmitida(long Id, string NumSerie, DateOnly Fecha, st
 /// <summary>De un borrador a una factura emitida. Aquí no hay ventanas: lo que haga falta preguntar se devuelve.</summary>
 public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal fiscal, IGeneradorPdf pdf, EdicionPrograma edicion)
 {
+    private const int MaximoAdjunto = 20_000_000;
+
     // ── Consultas ───────────────────────────────────────────────────────────
 
     public Factura? Obtener(long id) => bd.Leer(s => Cargar(s, id));
@@ -159,6 +161,20 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
         foreach (var articulo in f.Lineas.Select(l => l.ArticuloId).OfType<long>().Distinct()) s.Articulos.SumarUso(articulo);
         s.Auditoria.Anotar("FACTURA_EMITIDA", "factura", id, new { f.NumSerie, Total = f.TotalFactura });
         return new FacturaEmitida(id, f.NumSerie!, hoy, f.Cliente?.Nombre ?? "", f.TotalPagar, documento, nombre);
+    });
+
+    /// <summary>
+    /// A una factura recuperada de Hacienda le falta su PDF: Hacienda no lo tiene. Si el cliente lo pasa, se guarda como original. Una vez, y sin
+    /// poder cambiarlo después.
+    /// </summary>
+    public void AdjuntarPdf(long id, byte[] contenido) => bd.Escribir(s =>
+    {
+        ArgumentNullException.ThrowIfNull(contenido);
+        var f = s.Facturas.Obtener(id) ?? throw new ReglaNegocioException("Esa factura ya no existe.");
+        if (f.Procedencia == Procedencia.Propia || s.Documentos.OriginalDeFactura(id) is not null) throw new ReglaNegocioException("Esta factura ya tiene su PDF, y no se cambia.");
+        if (contenido.Length is 0 or > MaximoAdjunto || !contenido.AsSpan().StartsWith("%PDF-"u8)) throw new ReglaNegocioException("Ese archivo no es un PDF, o es demasiado grande.");
+        s.Documentos.Insertar(new DocumentoGuardado { Clase = ClaseDocumento.Factura, FacturaId = id, NombreArchivo = NombreArchivo(f.NumSerie!, f.Cliente?.Nombre), Contenido = contenido, Sha256 = Convert.ToHexStringLower(SHA256.HashData(contenido)), CreadoEn = reloj.Ahora });
+        s.Auditoria.Anotar("PDF_ADJUNTADO", "factura", id, new { f.NumSerie });
     });
 
     /// <summary>Otro ejemplar con la palabra «Duplicado» (ROF, art. 14), por si el cliente ha perdido el suyo.</summary>

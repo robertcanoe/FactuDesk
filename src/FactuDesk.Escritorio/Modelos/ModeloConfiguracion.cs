@@ -598,7 +598,7 @@ public sealed partial class ModeloHistorial(Programa programa, IAnfitrion ventan
             "FACTURA_RECUPERADA" => "Factura recuperada tras restaurar",
             "INSTALACION_ABIERTA" => "Serie de registros iniciada",
             "NUMERACION_PREPARADA" => "Numeración preparada",
-            "PERFIL_FISCAL_CAMBIADO" => "Cambio en los impuestos",
+            "PDF_ADJUNTADO" => "PDF adjuntado a una factura recuperada", "PERFIL_FISCAL_CAMBIADO" => "Cambio en los impuestos",
             "PIN_ACTIVADO" => "PIN activado",
             "PIN_FALLADO" => "PIN equivocado varias veces",
             "PIN_QUITADO" => "PIN quitado",

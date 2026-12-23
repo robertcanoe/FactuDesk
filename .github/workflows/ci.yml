@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      capturas:
+        description: Escribir las capturas de Windows en el registro
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,7 +69,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
       - name: Instalar, abrir, comprobar, actualizar y desinstalar
         shell: pwsh
-        run: .github/scripts/comprobar-instalador.ps1 -Uno "$env:RUNNER_TEMP/uno" -Dos "$env:RUNNER_TEMP/dos" -Trabajo "$env:RUNNER_TEMP/trabajo"
+        run: .github/scripts/comprobar-instalador.ps1 -Uno "$env:RUNNER_TEMP/uno" -Dos "$env:RUNNER_TEMP/dos" -Trabajo "$env:RUNNER_TEMP/trabajo" ${{ inputs.capturas && '-Registro' || '' }}
       # Solo las capturas, con datos inventados. El instalador no se publica nunca: el repositorio es público.
       - uses: actions/upload-artifact@v5
         if: always()

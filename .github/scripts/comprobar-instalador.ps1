@@ -1,5 +1,6 @@
 # Instala, comprueba, actualiza y desinstala FactuDesk en un Windows de verdad, con datos inventados.
-param([Parameter(Mandatory)] [string] $Uno, [Parameter(Mandatory)] [string] $Dos, [Parameter(Mandatory)] [string] $Trabajo)
+# Con -Registro escribe también las capturas en el registro, en base 64, para poder verlas sin descargar nada.
+param([Parameter(Mandatory)] [string] $Uno, [Parameter(Mandatory)] [string] $Dos, [Parameter(Mandatory)] [string] $Trabajo, [switch] $Registro)
 $ErrorActionPreference = 'Stop'
 $programa = Join-Path $env:LOCALAPPDATA 'FactuDeskPruebas'
 $datos = Join-Path $env:LOCALAPPDATA 'FactuDeskPruebasDatos'
@@ -28,6 +29,21 @@ function Capturar([string] $nombre) {
     [System.Drawing.Graphics]::FromImage($imagen).CopyFromScreen($pantalla.Location, [System.Drawing.Point]::Empty, $pantalla.Size)
     New-Item -ItemType Directory -Force (Join-Path $Trabajo 'capturas') | Out-Null
     $imagen.Save((Join-Path $Trabajo "capturas\$nombre.png"))
+    if (-not $Registro) { return }
+    $m = [IO.MemoryStream]::new()
+    $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+    $calidad = [System.Drawing.Imaging.EncoderParameters]::new(1)
+    $calidad.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long] 70)
+    $imagen.Save($m, $jpeg, $calidad)
+    $texto = [Convert]::ToBase64String($m.ToArray())
+    Write-Host "::group::captura $nombre"
+    for ($i = 0; $i -lt $texto.Length; $i += 4000) { Write-Host "captura-$nombre $($texto.Substring($i, [Math]::Min(4000, $texto.Length - $i)))" }
+    Write-Host '::endgroup::'
+}
+
+function Teclear([string] $teclas, [int] $pausa = 900) {
+    [System.Windows.Forms.SendKeys]::SendWait($teclas)
+    Start-Sleep -Milliseconds $pausa
 }
 
 Write-Host '── Instalar'
@@ -63,7 +79,31 @@ $p = Start-Process $exe "--autoprueba `"$a`"" -PassThru -Wait
 Get-Content (Join-Path $a 'autoprueba.txt')
 Comprobar 'todo lo instalado funciona' ($p.ExitCode -eq 0)
 $antes = Get-Content $marca
-New-Item -ItemType Directory -Force $datos | Out-Null
+
+Write-Host '── Una factura escrita con el teclado'
+if (Test-Path $datos) { Remove-Item -Recurse -Force $datos }
+Copy-Item -Recurse (Join-Path $a 'datos') $datos
+$carpetaFacturas = Join-Path $env:USERPROFILE 'Facturas de prueba'
+$app = Start-Process $exe -PassThru
+Esperar 'se abre con los datos' { $app.Refresh(); $app.MainWindowHandle -ne 0 } 60
+Start-Sleep -Seconds 5
+(New-Object -ComObject WScript.Shell).AppActivate($app.Id) | Out-Null
+Start-Sleep -Seconds 1
+Capturar 'inicio'
+Teclear '^n' 2500
+Teclear 'cli' 1500
+Capturar 'elegir-cliente'
+Teclear '{ENTER}' 2500
+Teclear 'Trabajo desde el teclado' 800
+Teclear '{TAB}2{TAB}{TAB}150' 1500
+Capturar 'editor'
+Teclear '^{ENTER}' 4000
+Capturar 'vista-previa'
+Teclear '^{ENTER}' 6000
+Capturar 'emitida'
+Comprobar 'la factura está emitida y su PDF en la carpeta' (@(Get-ChildItem -Recurse $carpetaFacturas -Filter 'F-*-0002*.pdf' -ErrorAction SilentlyContinue).Count -eq 1)
+$app.CloseMainWindow() | Out-Null
+Esperar 'se cierra bien' { $app.HasExited } 60
 'datos del usuario' | Set-Content (Join-Path $datos 'prueba.txt')
 
 Write-Host '── Actualizar desde el programa'

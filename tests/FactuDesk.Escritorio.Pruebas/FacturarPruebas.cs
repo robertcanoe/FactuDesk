@@ -111,6 +111,27 @@ public class FacturarPruebas
     }
 
     [AvaloniaFact]
+    public async Task Con_el_tabulador_se_pasa_de_una_casilla_a_la_siguiente()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente(retiene: false);
+        await e.AbrirAsync();
+        await e.TeclaAsync(Key.N, RawInputModifiers.Control);
+        e.Ventana.KeyTextInput("est");
+        await Escenario.HastaAsync(() => ((ModeloEditor)e.Pagina).RecienteElegido is not null);
+        await e.TeclaAsync(Key.Enter);
+        await Escenario.HastaAsync(() => e.Visibles<AutoCompleteBox>().Any(a => a.IsKeyboardFocusWithin));
+        e.Ventana.KeyTextInput("Trabajo desde el teclado");
+        await e.TeclaAsync(Key.Tab);
+        e.Ventana.KeyTextInput("2");
+        await e.TeclaAsync(Key.Tab);
+        await e.TeclaAsync(Key.Tab);
+        e.Ventana.KeyTextInput("150");
+        var linea = ((ModeloEditor)e.Pagina).Lineas[0];
+        Assert.Equal(("Trabajo desde el teclado", 2m, 150m), (linea.Descripcion, linea.Cantidad, linea.Precio));
+    }
+
+    [AvaloniaFact]
     public async Task Intro_en_el_precio_crea_otra_linea_y_las_cuentas_se_calculan()
     {
         await using var e = new Escenario().Estrenado();

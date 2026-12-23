@@ -46,7 +46,7 @@ internal sealed class RepositorioClientes(Sql sql) : IClientes
 
     public IReadOnlyList<ClienteResumen> Listar(FiltroClientes filtro, DateOnly hoy) => sql.Lista(
         Resumenes + """
-         WHERE (@archivados = 1 OR c.estado = 'ACTIVO')
+         WHERE (@deben = 1 OR @archivados = (c.estado <> 'ACTIVO'))
            AND (@t = '%%' OR c.nombre_busqueda LIKE @t ESCAPE '\' OR c.id_numero LIKE @n ESCAPE '\')
            AND (@deben = 0 OR coalesce(d.pendiente, 0) > 0)
          ORDER BY CASE WHEN @deben = 1 THEN -coalesce(d.pendiente, 0) ELSE 0 END, c.nombre_busqueda, c.id LIMIT @limite
@@ -117,7 +117,7 @@ internal sealed class RepositorioArticulos(Sql sql) : IArticulos
     public void SumarUso(long id) => sql.Ejecutar("UPDATE articulo SET usos = usos + 1 WHERE id = @id", ("id", id));
 
     public IReadOnlyList<Articulo> Buscar(string texto, bool archivados, int limite) => sql.Lista("""
-        SELECT * FROM articulo WHERE archivado <= @archivados AND (@t = '%%' OR nombre_busqueda LIKE @t ESCAPE '\' OR lower(descripcion) LIKE @t ESCAPE '\')
+        SELECT * FROM articulo WHERE archivado = @archivados AND (@t = '%%' OR nombre_busqueda LIKE @t ESCAPE '\' OR lower(descripcion) LIKE @t ESCAPE '\')
          ORDER BY nombre_busqueda NOT LIKE @empieza ESCAPE '\', usos DESC, nombre_busqueda LIMIT @limite
         """, Leer, ("archivados", archivados), ("t", Sql.Contiene(Normalizador.ParaBuscar(texto))), ("empieza", Sql.Contiene(Normalizador.ParaBuscar(texto))[1..]), ("limite", limite));
 

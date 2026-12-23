@@ -15,7 +15,7 @@ public sealed record FilaCliente(ClienteResumen C, DateOnly Hoy)
     public string Facturado => C.FacturadoTotal == 0 ? "—" : Formato.Euros(C.FacturadoTotal);
     public string Pendiente => C.Pendiente == 0 ? "—" : Formato.Euros(C.Pendiente);
     public string Desde => C is { Pendiente: > 0, DebeDesde: { } d } ? $"Desde el {Formato.Fecha(d)}{(C.FacturasVencidas > 0 ? $" · {Formato.Plural(C.FacturasVencidas, "vencida", "vencidas")}" : "")}" : "";
-    public Etiqueta? Vencida => C.FacturasVencidas > 0 ? new Etiqueta("", "Aviso", Tono.Mal) : null;
+    public bool EstaActivo => C.Estado == EstadoCliente.Activo;
     public string Leida => $"{Nombre}, {Nif}, pendiente {Pendiente}";
 }
 

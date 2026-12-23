@@ -24,6 +24,8 @@ public sealed record ClienteResumen
 
 public sealed record ClienteReciente(long Id, string Nombre, string? IdNumero, DateOnly? UltimaFecha, decimal? UltimoTotal);
 
+/// <param name="SoloDeudores">Todos los que deben algo, también los archivados: una deuda no se puede perder de vista.</param>
+/// <param name="Archivados">Solo los archivados y los bloqueados, en lugar de los de siempre.</param>
 public sealed record FiltroClientes(string Texto = "", bool SoloDeudores = false, bool Archivados = false, int Limite = 200);
 
 public interface IClientes

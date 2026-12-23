@@ -96,7 +96,16 @@ public class AjustesPruebas
         Assert.False(e.Clientes.QuitarOArchivar(e.Norte.Id));
         Assert.True(e.Clientes.QuitarOArchivar(e.Marta.Id));
         Assert.Equal(["Comunidad Sol 5", "Hotel Mar SA"], e.Clientes.Listar(new FiltroClientes()).Select(c => c.Nombre));
-        Assert.Equal(3, e.Clientes.Listar(new FiltroClientes(Archivados: true)).Count);
+        Assert.Equal(["Estudio Norte SL"], e.Clientes.Listar(new FiltroClientes(Archivados: true)).Select(c => c.Nombre));
+
+        // Archivado y todo, lo que debe se sigue viendo, y la suma por clientes es la de Inicio
+        e.Clientes.Recuperar(e.Norte.Id);
+        e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100")));
+        e.Emitir(e.Borrador(e.Sol, e.Linea("1", "100")));
+        e.Clientes.QuitarOArchivar(e.Norte.Id);
+        var deben = e.Clientes.Listar(new FiltroClientes(SoloDeudores: true));
+        Assert.Contains(deben, c => c.Nombre == "Estudio Norte SL");
+        Assert.Equal(e.Inicio.Resumen().Pendiente, deben.Sum(c => c.Pendiente));
         e.Clientes.Recuperar(e.Norte.Id);
         Assert.Equal(3, e.Clientes.Listar(new FiltroClientes()).Count);
     }

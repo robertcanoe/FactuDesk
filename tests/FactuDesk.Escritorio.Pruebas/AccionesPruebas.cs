@@ -296,8 +296,9 @@ public class AccionesPruebas
         await e.PulsarAsync("Archivar");
         await Escenario.HastaAsync(() => e.SeLee("Cliente archivado") && e.Pagina is ModeloClientes);
         await e.PulsarAsync("Archivados");
-        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaCliente).Count() == 1);
-        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaCliente).Single());
+        e.Captura("A4-archivados");
+        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaCliente { C.Estado: EstadoCliente.Archivado }).Any());
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaCliente { C.Nombre: "Estudio Norte SL" }).Single());
         await e.PulsarAsync("Recuperar de los archivados");
         await Escenario.HastaAsync(() => e.P.Clientes.Listar(new FiltroClientes("norte")).Count == 1);
         await e.PulsarAsync("Más acciones");
@@ -305,6 +306,6 @@ public class AccionesPruebas
         await e.PulsarAsync("Bloquear");
         await Escenario.HastaAsync(() => e.SeLee("Bloqueado: pidió que se borraran sus datos"));
         e.Captura("A3-bloqueado");
-        Assert.False(e.SePuedePulsar("Factura"));
+        Assert.Empty(e.Visibles<TextBlock>(x => x.Text is "Factura" or "Presupuesto" or "Editar")); // Ya no se le puede facturar ni cambiar
     }
 }

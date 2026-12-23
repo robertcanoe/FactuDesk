@@ -25,8 +25,12 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
     private const string NombreClave = "clave.json";
     private const string Marca = "factudesk-destino.txt";
     private const string Apartada = "anterior-";
+    private static readonly string[] Sufijos = ["", "-wal", "-shm"];
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly Lock _turno = new();
+
+    /// <summary>Cómo se crea el archivo en el destino. Las pruebas lo cambian para llenar el disco a la mitad.</summary>
+    internal Func<string, Stream> Crear { get; init; } = ruta => new FileStream(ruta, FileMode.Create, FileAccess.Write, FileShare.None);
 
     /// <summary>Prefijo de los archivos. Las copias de pruebas se distinguen a simple vista.</summary>
     private string Prefijo => edicion.NombrePrograma;
@@ -154,7 +158,7 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
 
                 if (!fuera || origen is OrigenCopia.AntesDeActualizar or OrigenCopia.AntesDeRestaurar) Llevar(null, carpeta.Copias, esLocal: true);
                 Anotar(hechas, problemas, origen, inicio, marca);
-                foreach (var donde in hechas.Select(h => Path.GetDirectoryName(h.Ruta)!).Distinct(StringComparer.OrdinalIgnoreCase)) Limpiar(donde);
+                foreach (var h in hechas) Limpiar(h.Ruta);
 
                 // Con dos USB que se turnan, que falte uno es lo normal: solo es un problema si no se ha guardado en ninguno.
                 return new ResultadoCopia(hechas, fuera ? [.. problemas.Where(p => !p.EndsWith("no está conectado.", StringComparison.Ordinal))] : problemas, !fuera);
@@ -237,47 +241,11 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
             Directory.CreateDirectory(trabajo);
             try
             {
-                var (resumen, baseNueva, clave, sobre) = Extraer(ruta, claveRecuperacion, trabajo);
+                var (dia, baseNueva, clave, sobre) = PrepararRestaurada(ruta, claveRecuperacion, trabajo, alAbrir);
                 GuardarLoActual();
-                claves.Preparar(clave, sobre);
-                bd.Poner(null);
                 var apartada = Path.Combine(carpeta.Temporal, Apartada + Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(apartada);
-                Mover(carpeta.Raiz, apartada);
-                try
-                {
-                    File.Move(baseNueva, carpeta.BaseDatos);
-                    claves.Confirmar();
-                    var abierta = new BaseDatosSqlite(carpeta.BaseDatos, clave, reloj);
-                    var dia = DateOnly.FromDateTime(resumen.Manifiesto.CreadaEn.DateTime);
-                    try
-                    {
-                        abierta.Preparar();
-                        abierta.Escribir(s =>
-                        {
-                            alAbrir(s, dia);
-                            return true;
-                        });
-                    }
-                    catch
-                    {
-                        abierta.Dispose();
-                        throw;
-                    }
-
-                    bd.Poner(abierta);
-                    BorrarCarpeta(apartada); // Ya hay una copia de lo anterior
-                    claves.RematarRestauracion(_ => true);
-                    return dia;
-                }
-                catch
-                {
-                    foreach (var archivo in Directory.EnumerateFiles(carpeta.Raiz, NombreBase + "*")) File.Delete(archivo);
-                    Mover(apartada, carpeta.Raiz);
-                    claves.Deshacer();
-                    if (File.Exists(carpeta.BaseDatos) && claves.Estado() == EstadoDatos.Disponibles) bd.Poner(new BaseDatosSqlite(carpeta.BaseDatos, claves.Abrir(), reloj));
-                    throw;
-                }
+                Cambiar(PasosDelCambio(baseNueva, clave, sobre, apartada), baseNueva, apartada);
+                return dia;
             }
             finally
             {
@@ -287,14 +255,76 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
     }
 
     /// <summary>
+    /// Deja lista, aparte, la base de datos de la copia: puesta al día y <b>ya marcada como restaurada</b>. Así, aunque se vaya la luz en el
+    /// peor momento, nunca hay en su sitio unos datos antiguos con los que se pueda emitir sin comprobar antes qué se hizo después.
+    /// </summary>
+    internal (DateOnly Dia, string Base, byte[] Clave, SobreClave Sobre) PrepararRestaurada(string ruta, string claveRecuperacion, string trabajo, Action<ISesion, DateOnly> alAbrir)
+    {
+        var (resumen, baseNueva, clave, sobre) = Extraer(ruta, claveRecuperacion, trabajo);
+        var dia = DateOnly.FromDateTime(resumen.Manifiesto.CreadaEn.DateTime);
+        using (var nueva = new BaseDatosSqlite(baseNueva, clave, reloj))
+        {
+            nueva.Preparar();
+            nueva.Escribir(s =>
+            {
+                alAbrir(s, dia);
+                return true;
+            });
+        }
+
+        // Al cerrarse queda todo en un solo archivo, que es lo único que se mueve.
+        return File.Exists(baseNueva + "-wal") ? throw new CopiaException("No hemos podido preparar los datos de la copia. Inténtalo otra vez.") : (dia, baseNueva, clave, sobre);
+    }
+
+    /// <summary>
+    /// Las operaciones elementales que ponen unos datos en lugar de otros, en orden. De cualquier punto intermedio sabe salir
+    /// <see cref="Rematar"/>: con los datos de antes o con los de la copia, enteros. Por eso la base de datos es lo primero que se aparta.
+    /// </summary>
+    internal IReadOnlyList<Action> PasosDelCambio(string baseNueva, byte[] clave, SobreClave sobre, string apartada) =>
+    [
+        () => claves.Preparar(clave, sobre),
+        () => Directory.CreateDirectory(apartada),
+        .. Sufijos.Select<string, Action>(s => () => Mover(carpeta.Raiz, apartada, s)),
+        () => Archivos.Mover(baseNueva, carpeta.BaseDatos),
+        .. claves.PasosParaConfirmar(),
+    ];
+
+    /// <summary>Da los pasos. Si alguno falla, los deshace y se sigue con los datos de antes.</summary>
+    internal void Cambiar(IEnumerable<Action> pasos, string baseNueva, string apartada)
+    {
+        bd.Poner(null);
+        try
+        {
+            foreach (var paso in pasos) paso();
+            var puesta = new BaseDatosSqlite(carpeta.BaseDatos, claves.Abrir(), reloj);
+            bd.Poner(puesta);
+            puesta.Leer(s => s.Ajustes.Leer("x"));
+        }
+        catch
+        {
+            bd.Poner(null);
+            if (!File.Exists(baseNueva)) foreach (var s in Sufijos) File.Delete(carpeta.BaseDatos + s); // Lo que hay en su sitio es lo de la copia
+            Devolver(apartada);
+            claves.Deshacer();
+            if (File.Exists(carpeta.BaseDatos) && claves.Estado() == EstadoDatos.Disponibles) bd.Poner(new BaseDatosSqlite(carpeta.BaseDatos, claves.Abrir(), reloj));
+            throw;
+        }
+
+        BorrarCarpeta(apartada); // Ya hay una copia de lo anterior
+        claves.RematarRestauracion(seCambio: true, _ => true);
+    }
+
+    /// <summary>
     /// Al abrir el programa: si una restauración se cortó a la mitad, deja los datos de antes o los de la copia, pero enteros.
     /// </summary>
     internal static void Rematar(CarpetaDatos carpeta, AlmacenClaves claves, IReloj reloj)
     {
-        var apartadas = Directory.Exists(carpeta.Temporal) ? Directory.GetDirectories(carpeta.Temporal, Apartada + "*") : [];
-        if (!File.Exists(carpeta.BaseDatos) && apartadas.FirstOrDefault(a => File.Exists(Path.Combine(a, NombreBase))) is { } apartada) Mover(apartada, carpeta.Raiz);
-        claves.RematarRestauracion(clave =>
+        var apartada = Directory.Exists(carpeta.Temporal) ? Directory.GetDirectories(carpeta.Temporal, Apartada + "*").FirstOrDefault(a => File.Exists(Path.Combine(a, NombreBase))) : null;
+        var seCambio = File.Exists(carpeta.BaseDatos) && apartada is not null;
+        if (apartada is not null && !seCambio) Devolver(apartada, carpeta);
+        claves.RematarRestauracion(seCambio, clave =>
         {
+            if (!File.Exists(carpeta.BaseDatos)) return false;
             try
             {
                 using var prueba = new BaseDatosSqlite(carpeta.BaseDatos, clave, reloj);
@@ -338,6 +368,7 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
             var instantanea = Path.Combine(trabajo, NombreBase);
             origen.CopiarEn(instantanea, clave);
             var (facturas, numeros, esquema, id) = Verificar(instantanea, clave, estricta: true);
+            var sobre = claves.SobreDe(clave, bd.HayDatos ? bd.Leer(s => s.Preferencias().ClaveRecuperacion) : null);
 
             var manifiesto = new ManifiestoCopia
             {
@@ -348,7 +379,7 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
             {
                 zip.CreateEntryFromFile(instantanea, NombreBase, CompressionLevel.NoCompression); // Está cifrada: no se puede comprimir
                 Escribir(zip, NombreManifiesto, JsonSerializer.SerializeToUtf8Bytes(manifiesto, Json));
-                Escribir(zip, NombreClave, claves.Sobre().AJson());
+                Escribir(zip, NombreClave, sobre.AJson());
                 Escribir(zip, "LEEME.txt", Encoding.UTF8.GetBytes(Leeme(manifiesto)));
             }
 
@@ -371,14 +402,14 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
         try
         {
             using (var origen = File.OpenRead(paquete))
-            using (var destino = new FileStream(temporal, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var destino = Crear(temporal))
             {
                 origen.CopyTo(destino);
-                destino.Flush(flushToDisk: true);
+                if (destino is FileStream archivo) archivo.Flush(flushToDisk: true);
             }
 
             if (Resumen(temporal) != sha) throw new CopiaException("lo que se ha guardado no es igual que lo que se envió. Puede que el disco esté fallando.");
-            File.Move(temporal, final);
+            Archivos.Mover(temporal, final);
             return final;
         }
         catch
@@ -473,16 +504,19 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
     }
 
     /// <summary>
-    /// Conserva 7 diarias, 4 semanales, 12 mensuales y todas las anuales. Solo borra copias de estos mismos datos hechas por este programa, y
-    /// nunca la más reciente.
+    /// Conserva 7 diarias, 4 semanales, 12 mensuales y todas las anuales. Solo borra copias de estos mismos datos hechas por este programa.
+    /// Nunca la que se acaba de hacer, aunque el reloj haya ido hacia atrás, ni una con más facturas que ella: sería lo único que queda de lo
+    /// que había antes de restaurar por error una copia antigua.
     /// </summary>
-    private void Limpiar(string donde)
+    private void Limpiar(string recienHecha)
     {
         try
         {
             var id = bd.Leer(s => s.Preferencias().IdDatos);
-            var mias = Listar(donde).Where(c => c.Manifiesto.IdDatos == id && NombreDeCopia().IsMatch(Path.GetFileName(c.Ruta))).ToList();
-            foreach (var sobra in ASobrar(mias.Select(c => c.Manifiesto.CreadaEn).ToList())) File.Delete(mias[sobra].Ruta);
+            var facturas = Leer(recienHecha).Manifiesto.Facturas;
+            var mias = Listar(Path.GetDirectoryName(recienHecha)!).Where(c => c.Manifiesto.IdDatos == id && NombreDeCopia().IsMatch(Path.GetFileName(c.Ruta))).ToList();
+            foreach (var sobra in ASobrar(mias.Select(c => c.Manifiesto.CreadaEn).ToList()).Select(i => mias[i]))
+                if (!sobra.Ruta.Equals(recienHecha, StringComparison.OrdinalIgnoreCase) && sobra.Manifiesto.Facturas <= facturas) File.Delete(sobra.Ruta);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -583,9 +617,17 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
         }
     }
 
-    private static void Mover(string de, string a)
+    private static void Mover(string de, string a, string sufijo)
     {
-        foreach (var archivo in Directory.EnumerateFiles(de, NombreBase + "*").ToList()) File.Move(archivo, Path.Combine(a, Path.GetFileName(archivo)));
+        if (File.Exists(Path.Combine(de, NombreBase + sufijo))) Archivos.Mover(Path.Combine(de, NombreBase + sufijo), Path.Combine(a, NombreBase + sufijo));
+    }
+
+    private void Devolver(string apartada) => Devolver(apartada, carpeta);
+
+    /// <summary>La base de datos vuelve la última: mientras no esté, se sabe que falta terminar.</summary>
+    private static void Devolver(string apartada, CarpetaDatos carpeta)
+    {
+        foreach (var s in Sufijos.Reverse()) Mover(apartada, carpeta.Raiz, s);
     }
 
     private static string Motivo(Exception e) => e switch

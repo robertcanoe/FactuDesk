@@ -34,7 +34,12 @@ public sealed class AlmacenDatos(CarpetaDatos carpeta, AlmacenClaves claves, Bas
         return claves.Estado();
     }
 
-    public void Abrir() => AbrirCon(claves.Abrir());
+    public void Abrir()
+    {
+        AbrirCon(claves.Abrir());
+        // Se fue la luz justo al crear los datos, antes de enseñar la hoja: se hace otra.
+        if (bd.Leer(s => s.Preferencias().ClaveRecuperacion) is null) CambiarRecuperacion();
+    }
 
     /// <summary>Windows no puede abrir la clave: se usa la hoja de recuperación y queda protegida otra vez para este usuario.</summary>
     public void AbrirConRecuperacion(string claveRecuperacion) => AbrirCon(claves.AbrirConRecuperacion(claveRecuperacion));

@@ -63,6 +63,27 @@ internal sealed class Equipo : IDisposable
     }
 }
 
+/// <summary>Un disco que deja de responder cuando se ha escrito una parte.</summary>
+internal sealed class DiscoQueFalla(string ruta, int cabe, int error) : MemoryStream
+{
+    private readonly FileStream _archivo = new(ruta, FileMode.Create, FileAccess.Write, FileShare.None);
+
+    public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+
+    public override void Write(ReadOnlySpan<byte> buffer)
+    {
+        if (_archivo.Length + buffer.Length > cabe) throw new IOException("a propósito", error);
+        _archivo.Write(buffer);
+        _archivo.Flush();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        _archivo.Dispose();
+        base.Dispose(disposing);
+    }
+}
+
 public class CopiasPruebas
 {
     private static string Hacer(Equipo e)
@@ -196,29 +217,117 @@ public class CopiasPruebas
         Assert.Single(e.E.Facturas.Listar(new FiltroFacturas()));
     }
 
+    /// <summary>
+    /// Se corta después de cada paso, como si se fuera la luz, y se vuelve a abrir el programa. O todo es lo de antes, o todo es lo de la copia
+    /// <b>y consta que hay que comprobar qué se hizo después</b>: sin eso se repetirían números de factura.
+    /// </summary>
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
-    public void Si_se_va_la_luz_restaurando_al_abrir_hay_unos_datos_enteros(bool yaSeHabiaCambiado)
+    [InlineData(true)] // Restaurar una copia antigua en el mismo ordenador: la clave de los datos es la misma
+    public void Si_se_va_la_luz_en_cualquier_paso_de_la_restauracion_los_datos_estan_enteros(bool mismosDatos)
     {
         using var viejo = new Equipo();
         viejo.E.Emitir(viejo.E.Borrador(viejo.E.Norte, viejo.E.Linea("1", "100")));
         var copia = Hacer(viejo);
+        using var otro = mismosDatos ? null : new Equipo();
+        var actual = otro ?? viejo;
+        for (var i = actual.E.Facturas.Listar(new FiltroFacturas()).Count; i < 3; i++) actual.E.Emitir(actual.E.Borrador(actual.E.Norte, actual.E.Linea("1", "100")));
+        var hojaActual = mismosDatos ? viejo.Almacen.CambiarRecuperacion() : actual.Hoja;
+        actual.Bd.Poner(null);
+
+        var (antes, despues) = (0, 0);
+        for (var corte = 0; ; corte++)
+        {
+            // Unos datos iguales para cada corte
+            using var carpeta = new CarpetaTemporal();
+            foreach (var archivo in Directory.GetFiles(actual.Datos.Raiz)) File.Copy(archivo, carpeta.En(Path.GetFileName(archivo)));
+            using var e = new Equipo(datos: carpeta.Ruta, estrenar: false);
+            var trabajo = Path.Combine(e.Datos.Temporal, "trabajo");
+            Directory.CreateDirectory(trabajo);
+            var (_, nueva, clave, sobre) = e.Copias.PrepararRestaurada(copia, viejo.Hoja, trabajo, (s, dia) => s.Preferencias().ConciliacionDesde = dia);
+            var pasos = e.Copias.PasosDelCambio(nueva, clave, sobre, Path.Combine(e.Datos.Temporal, "anterior-x"));
+            if (corte > pasos.Count) break;
+            foreach (var paso in pasos.Take(corte)) paso();
+
+            using var otraVez = new Equipo(datos: carpeta.Ruta, estrenar: false);
+            Assert.Equal(EstadoDatos.Disponibles, otraVez.Almacen.Revisar());
+            otraVez.Almacen.Abrir();
+            var (facturas, comprobar, hoja) = otraVez.Bd.Leer(s => (s.Facturas.Emitidas().Count, s.Preferencias().ConciliacionDesde, s.Preferencias().ClaveRecuperacion));
+            var esLoDeLaCopia = comprobar is not null;
+            Assert.Equal((esLoDeLaCopia ? 1 : 3, esLoDeLaCopia ? viejo.Hoja : hojaActual), (facturas, hoja));
+            Assert.Equal(otraVez.Claves.Abrir(), otraVez.Claves.Sobre().Abrir(hoja!)); // La hoja que se imprime es la que abre los datos
+            Assert.False(Directory.Exists(otraVez.Datos.Temporal));
+            Assert.Equal(["clave.dat", "facturacion.db", "recuperacion.json"], Directory.GetFiles(carpeta.Ruta).Select(a => Path.GetFileName(a)!).Where(a => !a.StartsWith("facturacion.db-", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+            (antes, despues) = esLoDeLaCopia ? (antes, despues + 1) : (antes + 1, despues);
+        }
+
+        Assert.True(antes > 0 && despues > 0, $"{antes} con lo de antes y {despues} con lo de la copia");
+    }
+
+    /// <summary>Lo mismo, pero el que falla es el disco y el programa sigue abierto.</summary>
+    [Fact]
+    public void Si_falla_el_disco_en_cualquier_paso_se_sigue_con_los_datos_de_antes()
+    {
+        using var viejo = new Equipo();
+        var copia = Hacer(viejo);
         using var e = new Equipo("beto");
+        for (var fallo = 0; ; fallo++)
+        {
+            var trabajo = Path.Combine(e.Datos.Temporal, $"trabajo{fallo}");
+            Directory.CreateDirectory(trabajo);
+            var (_, nueva, clave, sobre) = e.Copias.PrepararRestaurada(copia, viejo.Hoja, trabajo, (s, dia) => s.Preferencias().ConciliacionDesde = dia);
+            var apartada = Path.Combine(e.Datos.Temporal, $"anterior-{fallo}");
+            var pasos = e.Copias.PasosDelCambio(nueva, clave, sobre, apartada);
+            if (fallo > pasos.Count) break;
+            Assert.Throws<IOException>(() => e.Copias.Cambiar([.. pasos.Take(fallo), () => throw new IOException("a propósito")], nueva, apartada));
 
-        // Se reproduce el momento del corte: la clave nueva preparada y los datos apartados, con los de la copia puestos o no.
-        using (var zip = ZipFile.OpenRead(copia)) zip.GetEntry("facturacion.db")!.ExtractToFile(e.Carpeta.En("de-la-copia.db"));
-        var clave = viejo.Claves.Abrir();
-        e.Claves.Preparar(clave, viejo.Claves.Sobre());
-        e.Bd.Poner(null);
-        var apartada = Path.Combine(e.Datos.Temporal, "anterior-x");
-        Directory.CreateDirectory(apartada);
-        File.Move(e.Datos.BaseDatos, Path.Combine(apartada, "facturacion.db"));
-        if (yaSeHabiaCambiado) File.Move(e.Carpeta.En("de-la-copia.db"), e.Datos.BaseDatos);
+            e.E.Emitir(e.E.Borrador(e.E.Norte, e.E.Linea("1", "100"))); // Y se puede seguir trabajando
+            Assert.Equal(fallo + 1, e.E.Facturas.Listar(new FiltroFacturas()).Count);
+        }
 
-        Assert.Equal(EstadoDatos.Disponibles, e.Almacen.Revisar());
-        e.Almacen.Abrir();
-        Assert.Equal(yaSeHabiaCambiado ? 1 : 0, e.Bd.Leer(s => s.Facturas.Emitidas().Count));
+        e.Copias.Comprobar(Hacer(e), e.Hoja);
+    }
+
+    [Theory]
+    [InlineData(unchecked((int)0x80070070), "no queda espacio")]
+    [InlineData(unchecked((int)0x80070037), "se ha desconectado")]
+    public void Si_se_llena_el_disco_o_se_quita_el_USB_a_mitad_se_dice_y_las_copias_anteriores_siguen_bien(int error, string motivo)
+    {
+        using var q = new Equipo();
+        q.ConectarUsb();
+        var buena = Hacer(q);
+        q.E.Emitir(q.E.Borrador(q.E.Norte, q.E.Linea("1", "100")));
+        var usb = q.Usb();
+        var falla = new ServicioCopias(q.Bd, q.Claves, q.Datos, new Nubes(), q.Edicion, q.Reloj) { Crear = ruta => ruta.StartsWith(usb, StringComparison.Ordinal) ? new DiscoQueFalla(ruta, 20_000, error) : File.Create(ruta) };
+        var r = falla.Hacer(OrigenCopia.Automatica);
+
+        Assert.Contains(motivo, Assert.Single(r.Problemas), StringComparison.Ordinal);
+        Assert.True(r.SoloEnEsteDisco);
+        Assert.StartsWith(q.Datos.Copias, Assert.Single(r.Hechas).Ruta, StringComparison.Ordinal); // Mientras tanto, aquí
+        Assert.Equal(["factudesk-destino.txt", Path.GetFileName(buena)], Directory.GetFiles(usb).Select(a => Path.GetFileName(a)!).OrderByDescending(a => a, StringComparer.Ordinal)); // Ni rastro de la que quedó a medias
+        q.Copias.Comprobar(buena, q.Hoja);
+        q.Copias.Comprobar(r.Hechas[0].Ruta, q.Hoja);
+    }
+
+    /// <summary>Un corte de luz justo al cambiar de hoja dejaría en el archivo una clave que nadie ha visto. Las copias siempre se abren con la que se imprime.</summary>
+    [Fact]
+    public void Las_copias_se_abren_siempre_con_la_hoja_que_imprime_el_programa()
+    {
+        using var q = new Equipo();
+        q.Claves.CambiarRecuperacion(q.Claves.Abrir()); // Y se va la luz antes de anotarla y enseñarla
+        q.Copias.Comprobar(Hacer(q), q.Hoja);
+        Assert.Equal(q.Claves.Abrir(), q.Claves.Sobre().Abrir(q.Hoja));
+
+        File.Delete(q.Datos.Recuperacion); // Alguien lo ha borrado
+        q.Copias.Comprobar(Hacer(q), q.Hoja);
+
+        // O se va al crear los datos, antes de que exista la hoja
+        q.Bd.Escribir(s => s.Preferencias().ClaveRecuperacion = null);
+        q.Bd.Poner(null);
+        q.Almacen.Abrir();
+        var hoja = q.Bd.Leer(s => s.Preferencias().ClaveRecuperacion)!;
+        Assert.NotEqual(q.Hoja, hoja);
+        q.Copias.Comprobar(Hacer(q), hoja);
     }
 
     [Fact]
@@ -331,6 +440,36 @@ public class CopiasPruebas
         Assert.True(File.Exists(Path.Combine(e.Usb(), "FactuDesk (pruebas) 2020-01-01 1000.copia")));
         Assert.InRange(ServicioCopias.Listar(e.Usb()).Count(c => c.Ruta != ajena), 1, 3); // De tantas en el mismo día queda la última de cada día
         Assert.NotNull(usb);
+    }
+
+    [Fact]
+    public void La_copia_recien_hecha_no_se_borra_aunque_se_haya_atrasado_el_reloj()
+    {
+        using var e = new Equipo();
+        e.ConectarUsb();
+        Hacer(e);
+        e.Reloj.Ahora = e.Reloj.Ahora.AddHours(-1); // Iba adelantado y se ha puesto en hora
+        Assert.True(File.Exists(Hacer(e)));
+    }
+
+    /// <summary>Se restaura por error una copia vieja: lo único que tiene las últimas facturas es una copia hecha antes ese mismo día.</summary>
+    [Fact]
+    public void Una_copia_con_mas_facturas_que_la_ultima_no_se_borra()
+    {
+        using var e = new Equipo();
+        e.ConectarUsb();
+        var vieja = Hacer(e);
+        e.Reloj.Ahora = e.Reloj.Ahora.AddDays(1);
+        e.E.Emitir(e.E.Borrador(e.E.Norte, e.E.Linea("1", "100")));
+        e.Restaurar(vieja, e.Hoja);
+        for (var i = 0; i < 3; i++)
+        {
+            e.Reloj.Ahora = e.Reloj.Ahora.AddHours(1);
+            Hacer(e);
+        }
+
+        Assert.Equal([0, 1, 0], ServicioCopias.Listar(e.Usb()).Select(c => c.Manifiesto.Facturas)); // La última, la que tiene la factura y la vieja
+        Assert.Contains(ServicioCopias.Listar(e.Datos.Copias), c => c.Manifiesto.Facturas == 1);
     }
 
     [Fact]

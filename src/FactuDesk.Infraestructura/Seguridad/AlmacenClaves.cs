@@ -56,11 +56,12 @@ public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protecto
 {
     private const string Nueva = ".nueva";
     private const string Anterior = ".anterior";
+    private bool _preparada;
 
     public EstadoDatos Estado()
     {
         if (!File.Exists(carpeta.BaseDatos)) return EstadoDatos.SinEstrenar;
-        return Leer() is { } clave && Borrar(clave) ? EstadoDatos.Disponibles : EstadoDatos.FaltaLaClave;
+        return Leer(carpeta.Clave) is { } clave && Borrar(clave) ? EstadoDatos.Disponibles : EstadoDatos.FaltaLaClave;
     }
 
     /// <summary>Crea la clave de los datos y la de recuperación. La segunda hay que enseñarla e imprimirla: no se guarda en claro en ningún archivo.</summary>
@@ -73,7 +74,7 @@ public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protecto
         return (clave, recuperacion);
     }
 
-    public byte[] Abrir() => Leer() ?? throw new ClaveIncorrectaException("Windows no ha podido abrir la clave de tus datos. Hace falta la hoja de recuperación.");
+    public byte[] Abrir() => Leer(carpeta.Clave) ?? throw new ClaveIncorrectaException("Windows no ha podido abrir la clave de tus datos. Hace falta la hoja de recuperación.");
 
     /// <summary>Abre los datos con la hoja de recuperación y vuelve a protegerlos para este usuario de Windows.</summary>
     public byte[] AbrirConRecuperacion(string recuperacion)
@@ -96,51 +97,86 @@ public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protecto
         Archivos.EscribirDeUnaVez(carpeta.Clave, protector.Proteger(clave));
     }
 
+    /// <summary>
+    /// El sobre que va en las copias, después de comprobar que lo abre la hoja que el programa imprime. Si no, manda la hoja: un corte de luz
+    /// justo al cambiarla podría haber dejado el archivo con una clave que nadie ha visto, y las copias no las abriría nadie.
+    /// </summary>
+    public SobreClave SobreDe(byte[] clave, string? hoja)
+    {
+        var sobre = File.Exists(carpeta.Recuperacion) ? Sobre() : null;
+        if (hoja is null || !ClaveRecuperacion.EsValida(hoja)) return sobre ?? throw new FileNotFoundException("Falta el archivo «recuperacion.json» junto a los datos.");
+        try
+        {
+            if (sobre is not null && sobre.Abrir(hoja).AsSpan().SequenceEqual(clave)) return sobre;
+        }
+        catch (Exception e) when (e is ClaveIncorrectaException or InvalidDataException)
+        {
+        }
+
+        sobre = SobreClave.Cerrar(clave, hoja);
+        Archivos.EscribirDeUnaVez(carpeta.Recuperacion, sobre.AJson());
+        return sobre;
+    }
+
     // Al restaurar cambian a la vez los datos y su clave. Se prepara la clave nueva, se cambian los datos y se confirma; si el ordenador se
     // apaga en medio, al abrir se mira con cuál de las dos se abre lo que hay.
 
+    /// <summary>Deja la clave nueva al lado de la actual. Si no puede, no queda nada.</summary>
     internal void Preparar(byte[] clave, SobreClave sobre)
     {
         Directory.CreateDirectory(carpeta.Raiz);
-        Archivos.EscribirDeUnaVez(carpeta.Recuperacion + Nueva, sobre.AJson());
-        Archivos.EscribirDeUnaVez(carpeta.Clave + Nueva, protector.Proteger(clave));
-        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave]) if (File.Exists(archivo)) File.Copy(archivo, archivo + Anterior, overwrite: true);
+        try
+        {
+            foreach (var archivo in Ambos) if (File.Exists(archivo)) File.Copy(archivo, archivo + Anterior, overwrite: true);
+            Archivos.EscribirDeUnaVez(carpeta.Recuperacion + Nueva, sobre.AJson());
+            Archivos.EscribirDeUnaVez(carpeta.Clave + Nueva, protector.Proteger(clave));
+            _preparada = true;
+        }
+        catch
+        {
+            Limpiar();
+            throw;
+        }
     }
 
-    internal void Confirmar()
+    /// <summary>La de Windows es la última: mientras quede su versión nueva al lado, se sabe que falta terminar.</summary>
+    internal IEnumerable<Action> PasosParaConfirmar() => Ambos.Select<string, Action>(archivo => () =>
     {
-        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave]) if (File.Exists(archivo + Nueva)) File.Move(archivo + Nueva, archivo, overwrite: true);
-    }
+        if (File.Exists(archivo + Nueva)) Archivos.Mover(archivo + Nueva, archivo, reemplazar: true);
+    });
 
     internal void Deshacer()
     {
-        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave])
+        // Si aún tiene al lado la versión nueva, no se había cambiado.
+        foreach (var archivo in Ambos.Where(a => _preparada && !File.Exists(a + Nueva)))
         {
-            if (File.Exists(archivo + Anterior)) File.Move(archivo + Anterior, archivo, overwrite: true);
-            else if (File.Exists(archivo)) File.Delete(archivo);
-            if (File.Exists(archivo + Nueva)) File.Delete(archivo + Nueva);
+            if (File.Exists(archivo + Anterior)) Archivos.Mover(archivo + Anterior, archivo, reemplazar: true);
+            else File.Delete(archivo);
         }
+
+        Limpiar();
     }
 
-    /// <summary>Termina una restauración que se cortó. Se llama siempre al abrir el programa.</summary>
-    public void RematarRestauracion(Func<byte[], bool> abreLosDatos)
+    /// <summary>Termina una restauración, también la que se cortó: se llama siempre al abrir el programa.</summary>
+    /// <param name="seCambio">Los datos que hay en su sitio son los de la copia.</param>
+    /// <param name="abreLosDatos">Si una clave abre los datos que hay ahora.</param>
+    internal void RematarRestauracion(bool seCambio, Func<byte[], bool> abreLosDatos)
     {
-        ArgumentNullException.ThrowIfNull(abreLosDatos);
-        if (File.Exists(carpeta.Clave + Nueva) && File.Exists(carpeta.Recuperacion + Nueva))
+        if (Leer(carpeta.Clave + Nueva) is { } nueva && abreLosDatos(nueva))
         {
-            byte[]? nueva = null;
-            try
-            {
-                nueva = protector.Desproteger(File.ReadAllBytes(carpeta.Clave + Nueva));
-            }
-            catch (CryptographicException)
-            {
-            }
-
-            if (nueva is not null && File.Exists(carpeta.BaseDatos) && abreLosDatos(nueva)) Confirmar();
+            // Una copia de estos mismos datos tiene su misma clave: abre también los de antes, y entonces no hay nada que confirmar.
+            if (seCambio || Leer(carpeta.Clave) is not { } actual || !abreLosDatos(actual)) foreach (var paso in PasosParaConfirmar()) paso();
         }
 
-        foreach (var archivo in (string[])[carpeta.Recuperacion + Nueva, carpeta.Clave + Nueva, carpeta.Recuperacion + Anterior, carpeta.Clave + Anterior]) if (File.Exists(archivo)) File.Delete(archivo);
+        Limpiar();
+    }
+
+    private string[] Ambos => [carpeta.Recuperacion, carpeta.Clave];
+
+    private void Limpiar()
+    {
+        _preparada = false;
+        foreach (var archivo in Ambos.SelectMany(a => new[] { a + Nueva, a + Anterior })) File.Delete(archivo);
     }
 
     /// <summary>Clave de recuperación nueva. Las copias anteriores se siguen abriendo con la antigua.</summary>
@@ -151,12 +187,12 @@ public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protecto
         return nueva;
     }
 
-    private byte[]? Leer()
+    private byte[]? Leer(string archivo)
     {
-        if (!File.Exists(carpeta.Clave)) return null;
+        if (!File.Exists(archivo)) return null;
         try
         {
-            var clave = protector.Desproteger(File.ReadAllBytes(carpeta.Clave));
+            var clave = protector.Desproteger(File.ReadAllBytes(archivo));
             return clave.Length == BaseDatosSqlite.LongitudClave ? clave : null;
         }
         catch (CryptographicException)
@@ -233,6 +269,26 @@ public static class Archivos
             flujo.Flush(flushToDisk: true);
         }
 
-        File.Move(temporal, ruta, overwrite: true);
+        Mover(temporal, ruta, reemplazar: true);
+    }
+
+    /// <summary>
+    /// Mueve un archivo dentro del mismo disco. Un antivirus puede tener ocupado un momento lo que se acaba de escribir: se insiste durante
+    /// un segundo antes de darse por vencido.
+    /// </summary>
+    public static void Mover(string de, string a, bool reemplazar = false)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            try
+            {
+                File.Move(de, a, reemplazar);
+                return;
+            }
+            catch (Exception e) when (intento < 10 && (e is UnauthorizedAccessException || e.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021)))
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }

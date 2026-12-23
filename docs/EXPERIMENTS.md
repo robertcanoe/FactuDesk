@@ -25,7 +25,7 @@ Lo que el diseño daba por supuesto y había que comprobar, con lo que ha salido
 
 1. Rellena `productor.props` con tus datos y crea la edición de pruebas: `dotnet run herramientas/publicar.cs -- pruebas`. Con los datos inventados que lleva si no, la AEAT rechazaría el bloque del programa.
 2. Instálala, pon **tus datos reales** en el asistente y elige tu certificado. «Usar este certificado» ya hace una consulta de verdad: si dice que Hacienda te ha reconocido, la conexión funciona.
-3. Emite: una factura a una empresa real, una a un NIF que no exista, una rectificativa por diferencias, una por sustitución y una anulación. **Es el entorno de pruebas: no tiene efectos.** Aun así, no uses datos de clientes.
+3. Emite: una factura a una empresa real, una a un NIF que no exista, una rectificativa por diferencias, una por sustitución y una anulación. **Es el entorno de pruebas: no tiene efectos.** Aun así, no uses datos de clientes. El NIF que escribas en la ficha de un cliente se comprueba en el censo **de verdad**, porque la AEAT no tiene otro: es solo una consulta.
 4. Quita internet, emite, y vuelve a ponerlo.
 5. Restaura una copia de antes y comprueba que encuentra las posteriores.
 6. Lee con el móvil el QR de una factura y de una rectificativa.

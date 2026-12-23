@@ -3,7 +3,7 @@
   <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
     <ScrollViewer>
       <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,28" Width="860">
-        <Border Classes="aviso dato" IsVisible="{Binding EsDePruebas}"><TextBlock TextWrapping="Wrap" Text="Esta edición habla con el entorno de pruebas de la Agencia Tributaria. Nada de lo que se envía aquí tiene efecto." /></Border>
+        <Border Classes="aviso dato" IsVisible="{Binding EsDePruebas}"><TextBlock TextWrapping="Wrap" Text="Esta edición envía las facturas al entorno de pruebas de la Agencia Tributaria: no tienen ningún efecto. El NIF de tus clientes sí se comprueba en el censo de verdad, porque no hay otro. Es solo una consulta." /></Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="apartado" Text="Facturas comunicadas" /><Button Grid.Column="1" Content="Comunicar ahora" IsVisible="{Binding HayPendientes}" Command="{Binding ComunicarCommand}" /></Grid>

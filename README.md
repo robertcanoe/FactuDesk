@@ -31,6 +31,7 @@ Todo se queda en el ordenador. Funciona sin internet; solo se conecta para habla
 | [MANUAL](docs/MANUAL.md) | Cómo se usa, para quien factura |
 | [RECUPERACION](docs/RECUPERACION.md) | Qué hacer si se rompe el ordenador, y cómo se abre una copia sin el programa |
 | [INSTALACION](docs/INSTALACION.md) | Compilar, instalar, actualizar y pasar a facturas reales |
+| [PRUEBA_AISLADA](docs/PRUEBA_AISLADA.md) | Cómo probarlo paso a paso, con datos inventados y sin certificado, y borrarlo todo al acabar |
 | [PROTECCION_DE_DATOS](docs/PROTECCION_DE_DATOS.md) | Qué tiene que hacer quien factura con los datos de sus clientes, con modelos |
 | [PROJECT_OVERVIEW](docs/PROJECT_OVERVIEW.md) | Qué es, alcance, contradicciones resueltas y decisiones. **Para programar, empieza por aquí** |
 | [LEGAL_REQUIREMENTS](docs/LEGAL_REQUIREMENTS.md) | Qué exige la ley, qué cumple ya el programa y qué falta |
@@ -53,7 +54,7 @@ dotnet test --solution FactuDesk.slnx
 dotnet run --project src/FactuDesk.Escritorio
 ```
 
-Se compila la **edición de pruebas**: usa sus propios datos, habla solo con el entorno de pruebas de la Agencia Tributaria y marca sus facturas como «documento de prueba sin validez». La edición real no se puede compilar sin los datos de su productor, que no están aquí.
+Se compila la **edición de pruebas**: usa sus propios datos, comunica sus facturas solo al entorno de pruebas de la Agencia Tributaria y las marca como «documento de prueba sin validez». [Cómo probarla sin riesgos](docs/PRUEBA_AISLADA.md). La edición real no se puede compilar sin los datos de su productor, que no están aquí.
 
 ## Tecnología
 

@@ -8,14 +8,21 @@ Se elige **al compilar**. Un programa ya compilado no puede cambiar de una a otr
 
 | | Pruebas | Real |
 |---|---|---|
-| Agencia Tributaria | Entorno de pruebas | Producción. **Lo que se envía tiene efectos** |
-| Facturas | Con la marca «DOCUMENTO DE PRUEBA SIN VALIDEZ» | De verdad |
-| Emitir sin certificado | Sí, quedan por comunicar | No |
+| Comunicar las facturas, y su QR | Entorno de pruebas de la AEAT (`prewww1` y `prewww2.aeat.es`). Sin efectos | Producción (`www1` y `www2.agenciatributaria.gob.es`). **Lo que se envía tiene efectos** |
+| Comprobar el NIF de un cliente | **En el censo de verdad**, porque la AEAT no tiene otro para pruebas. Es una consulta: no deja nada. Sin certificado no se hace | Igual |
+| Se reconoce por | La banda de arriba, y «(pruebas)» en el nombre y los accesos directos | No lleva banda |
+| Facturas y presupuestos | Cruzados con «DOCUMENTO DE PRUEBA SIN VALIDEZ» | De verdad |
+| Emitir sin certificado | Sí: quedan por comunicar | No |
+| Emitir con un NIF que no sea el del productor | Sí | No: es de uso propio |
+| Declaración responsable | Un borrador, sin suscribir. Si no hay `productor.props`, con un productor inventado | Completa y con su fecha. Sin ella no se compila |
 | Datos | `%LOCALAPPDATA%\FactuDeskPruebasDatos` | `%LOCALAPPDATA%\FactuDeskDatos` |
 | PDF | `Facturas de prueba`, en tu carpeta de usuario | `Facturas` |
-| Para compilarla | Nada | `productor.props` con tus datos |
+| Instalador | `FactuDeskPruebas-win-Setup.exe` | `FactuDesk-win-Setup.exe` |
+| Para crearla | Nada | `productor.props` con tus datos, y todo confirmado en git |
 
-Las dos pueden estar instaladas a la vez. No comparten nada, y la copia de una no se abre en la otra.
+**Todo lo demás es el mismo código.** Compiladas las dos desde el mismo punto (23-12-2026), 253 de sus 255 archivos son idénticos. Solo cambian `FactuDesk.dll`, que lleva dentro la edición y el productor, y `FactuDesk.exe`, que lleva el nombre.
+
+Las dos pueden estar instaladas a la vez. No comparten nada, y la copia de una no se abre en la otra. **De la de pruebas no se pasa a la real:** se instala aparte y se empieza de cero.
 
 ## Qué hace falta para compilar
 
@@ -37,12 +44,13 @@ Doble clic en `…-win-Setup.exe`. No pide permisos de administrador y no hay qu
 **Windows avisará de que no conoce el programa**, porque no lleva una firma comprada. Con SmartScreen: «Más información» → «Ejecutar de todas formas». Hay otra protección, el **control inteligente de aplicaciones**, que en algunos equipos con Windows 11 recién
 instalado bloquea sin dejar elegir. Mírala antes en *Seguridad de Windows → Control de aplicaciones y navegador*. Si está activada, las opciones están en [ARCHITECTURE §14](ARCHITECTURE.md#14-instalación-firma-y-actualizaciones).
 
-**Desinstalar no borra tus datos.** Siguen en su carpeta. Para borrarlos hay que hacerlo a mano, y las facturas hay que conservarlas.
+**Desinstalar no borra tus datos.** Siguen en su carpeta. Para borrarlos hay que hacerlo a mano, y las facturas hay que conservarlas. Los de la edición de pruebas sí se pueden borrar: [cómo](PRUEBA_AISLADA.md#7-quítalo-y-bórralo-todo).
 
 ## Antes de la primera factura real
 
 **No compiles la edición real hasta tener todo esto.** El programa pasa sus pruebas técnicas, pero eso no lo hace legal por sí solo.
 
+- [ ] La [prueba en un entorno aislado](PRUEBA_AISLADA.md), hecha por ti, con la edición de pruebas y sin certificado.
 - [ ] La [reunión con el asesor](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar), con las respuestas a las dudas abiertas.
 - [ ] El **experimento E1**: el programa hablando con el entorno de pruebas de la AEAT con tu certificado, y sus respuestas revisadas. [Cómo se hace](EXPERIMENTS.md#e1--hablar-con-la-aeat-de-verdad).
 - [ ] La [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción) completa.

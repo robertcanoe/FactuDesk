@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaPrecioConIva" x:DataType="m:DialogoPrecioConIva">
+  <StackPanel Spacing="14">
+    <c:Campo Titulo="{Binding Rotulo}" Ayuda="{Binding Resultado}"><c:CampoImporte Valor="{Binding ConIva}" /></c:Campo>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Usar este precio" Command="{Binding UsarCommand}" IsDefault="True" /></StackPanel>
+  </StackPanel>
+</UserControl>

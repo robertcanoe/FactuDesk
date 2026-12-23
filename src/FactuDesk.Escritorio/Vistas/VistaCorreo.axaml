@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaCorreo" x:DataType="m:ModeloCorreo">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><Button Classes="principal" Content="Guardar los textos" Command="{Binding GuardarCommand}" /></c:Marco.Acciones>
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left" Width="860" Margin="0,0,0,28">
+        <Border Classes="tarjeta"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><StackPanel Spacing="4"><TextBlock Classes="apartado" Text="Tu cuenta" /><TextBlock Text="{Binding Texto}" TextWrapping="Wrap" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"><Button Content="Conectar mi correo" Command="{Binding ConfigurarCommand}" IsVisible="{Binding NoHay}" /><Button Content="Cambiar" Command="{Binding ConfigurarCommand}" IsVisible="{Binding Hay}" /><Button Classes="enlace" Content="Quitar" Command="{Binding QuitarCommand}" IsVisible="{Binding Hay}" /></StackPanel></Grid></Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="apartado" Text="Textos" /><Button Grid.Column="1" Classes="enlace" Content="Volver a los de siempre" Command="{Binding TextosDeFabricaCommand}" /></Grid>
+            <TextBlock Classes="suave" TextWrapping="Wrap" Text="El programa cambia {}{numero}, {importe}, {cliente} y {nombre} por los de cada documento." />
+            <c:Campo Titulo="Asunto de las facturas"><TextBox Text="{Binding AsuntoFactura}" /></c:Campo><c:Campo Titulo="Mensaje de las facturas"><TextBox Classes="parrafo" Height="130" Text="{Binding MensajeFactura}" /></c:Campo>
+            <c:Campo Titulo="Asunto de los presupuestos"><TextBox Text="{Binding AsuntoPresupuesto}" /></c:Campo><c:Campo Titulo="Mensaje de los presupuestos"><TextBox Classes="parrafo" Height="130" Text="{Binding MensajePresupuesto}" /></c:Campo>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

@@ -50,3 +50,11 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.CA1001.severity = none
 dotnet_diagnostic.CA1816.severity = none
 dotnet_diagnostic.CA1063.severity = none
+
+[*.cs]
+# Las variantes «OrDefault» sobre una lista se entienden mejor que comprobar antes si está vacía.
+dotnet_code_quality.CA1826.exclude_ordefault_methods = true
+
+[src/FactuDesk.Escritorio/**.cs]
+# Las órdenes de la interfaz devuelven Task a propósito: el resultado se ve en la pantalla.
+dotnet_diagnostic.CA1859.severity = none

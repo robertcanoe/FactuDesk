@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaVistaPrevia" x:DataType="m:ModeloVistaPrevia">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <Button Command="{Binding EditarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Atras}" /><TextBlock Text="Seguir editando" /></StackPanel></Button>
+    </c:Marco.Acciones>
+    <Grid ColumnDefinitions="*,340" ColumnSpacing="24">
+      <Border Background="{StaticResource NeutroFondo}" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,20">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Paginas}" MaxWidth="780" Margin="24" AutomationProperties.Name="Así quedará el documento">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate><Border BoxShadow="0 2 10 0 #221B2430" Background="White"><Image Source="{Binding}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+      <ScrollViewer Grid.Column="1">
+        <StackPanel Spacing="18" Margin="0,4,2,20">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="apartado" Text="Antes de seguir" />
+            <ItemsControl ItemsSource="{Binding Avisos}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:FilaAviso">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9"><ContentControl Content="{Binding Marca}" VerticalAlignment="Top" Focusable="False" /><TextBlock Grid.Column="1" Text="{Binding Texto}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,2,0,0" /></Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Border Classes="linea" />
+          <StackPanel Spacing="8">
+            <TextBlock Classes="apartado" Text="{Binding TituloConsecuencias}" />
+            <ItemsControl ItemsSource="{Binding Consecuencias}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Grid ColumnDefinitions="14,*"><TextBlock Text="·" VerticalAlignment="Top" /><TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" /></Grid></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="suave parrafo pequeno" Text="{Binding Final}" />
+          </StackPanel>
+          <Button Classes="principal" x:Name="Emitir" HorizontalAlignment="Stretch" MinHeight="44" Content="{Binding Boton}" Command="{Binding EmitirCommand}" ToolTip.Tip="Ctrl+Intro" />
+          <Button Classes="enlace" HorizontalAlignment="Center" IsVisible="{Binding NoSePuede}" Content="Volver y completarlo" Command="{Binding EditarCommand}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </c:Marco>
+</UserControl>

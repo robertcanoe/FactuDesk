@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDetallePresupuesto" x:DataType="m:ModeloDetallePresupuesto">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="principal" IsVisible="{Binding EstaAceptado}" Command="{Binding HacerFacturaCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Factura}" /><TextBlock Text="Hacer factura" /></StackPanel></Button>
+        <Button IsVisible="{Binding EstaFacturado}" Content="Ver la factura" Command="{Binding VerFacturaCommand}" />
+        <Button IsVisible="{Binding SePuedeEditar}" Command="{Binding EditarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Editar}" /><TextBlock Text="Editar" /></StackPanel></Button>
+        <Button Command="{Binding EnviarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Correo}" /><TextBlock Text="Enviar" /></StackPanel></Button>
+        <Button Command="{Binding ImprimirCommand}" ToolTip.Tip="Ctrl+P"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Imprimir}" /><TextBlock Text="Imprimir" /></StackPanel></Button>
+        <Button Command="{Binding GuardarPdfCommand}" Content="Guardar PDF" />
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="18" Margin="0,-6,0,14">
+        <Button Classes="enlace" Margin="-6,0,0,0" Content="{Binding Cliente}" Command="{Binding VerClienteCommand}" ToolTip.Tip="Ver su ficha" /><TextBlock Classes="suave" Text="{Binding Entregado}" /><ContentControl Content="{Binding Estado}" Focusable="False" />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,360" ColumnSpacing="24">
+        <Border Background="{StaticResource NeutroFondo}" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,20">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Paginas}" MaxWidth="780" Margin="24" AutomationProperties.Name="PDF entregado">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate><Border BoxShadow="0 2 10 0 #221B2430" Background="White"><Image Source="{Binding}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+          <StackPanel Spacing="18" Margin="0,0,2,20">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="fuerte" Text="Total a pagar" /><TextBlock Grid.Column="1" Classes="importe fuerte" Text="{Binding Total}" /></Grid>
+                <StackPanel IsVisible="{Binding EstaEsperando}" Spacing="8">
+                  <TextBlock Classes="suave" Text="¿Qué ha dicho tu cliente?" />
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><Button HorizontalAlignment="Stretch" Command="{Binding AceptarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Hecho}" Foreground="{StaticResource Bien}" /><TextBlock Text="Aceptado" /></StackPanel></Button><Button Grid.Column="1" HorizontalAlignment="Stretch" Content="Rechazado" Command="{Binding RechazarCommand}" /></Grid>
+                </StackPanel>
+                <Button Classes="enlace" HorizontalAlignment="Left" Margin="-6,0" IsVisible="{Binding EstaAceptado}" Content="Volver a «esperando respuesta»" Command="{Binding ReabrirCommand}" />
+                <Button Classes="enlace" HorizontalAlignment="Left" Margin="-6,0" IsVisible="{Binding EstaRechazado}" Content="Volver a «esperando respuesta»" Command="{Binding ReabrirCommand}" />
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="apartado" Text="Historial" />
+              <ItemsControl ItemsSource="{Binding Historial}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="m:Hito"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><ContentControl Content="{Binding Marca}" VerticalAlignment="Top" Focusable="False" /><StackPanel Grid.Column="1"><TextBlock Text="{Binding Texto}" TextWrapping="Wrap" /><TextBlock Classes="pequeno suave" Text="{Binding Cuando}" /></StackPanel></Grid></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

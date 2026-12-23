@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System" xmlns:da="using:FactuDesk.Dominio.Articulos" xmlns:di="using:FactuDesk.Dominio.Impuestos" xmlns:ds="using:FactuDesk.Dominio.Series"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaEditor" x:DataType="m:ModeloEditor">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <Panel>
+        <Button IsVisible="{Binding EligiendoCliente}" Content="Cancelar" Command="{Binding CancelarCommand}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !EligiendoCliente}">
+          <TextBlock Classes="suave pequeno" Margin="0,0,6,0" Text="{Binding Guardado}" AutomationProperties.LiveSetting="Polite" />
+          <Button Classes="enlace" Content="Descartar" IsVisible="{Binding SePuedeDescartar}" Command="{Binding DescartarCommand}" />
+          <Button Content="Guardar borrador" IsVisible="{Binding SeEmite}" Command="{Binding GuardarBorradorCommand}" />
+          <Button Classes="principal" Content="{Binding Rotulo}" IsVisible="{Binding SeEmite}" Command="{Binding VistaPreviaCommand}" ToolTip.Tip="Ctrl+Intro" />
+          <Button Content="Cancelar" IsVisible="{Binding EsEnPapel}" Command="{Binding CancelarCommand}" />
+          <Button Classes="principal" Content="Guardar esta factura" IsVisible="{Binding EsEnPapel}" Command="{Binding GuardarEnPapelCommand}" />
+        </StackPanel>
+      </Panel>
+    </c:Marco.Acciones>
+    <Panel>
+      <!-- 1. Para quién -->
+      <Grid IsVisible="{Binding EligiendoCliente}" RowDefinitions="Auto,Auto,Auto,*" MaxWidth="820" HorizontalAlignment="Left" Width="820">
+        <TextBlock Classes="apartado" Text="{Binding PreguntaCliente}" Margin="0,0,0,12" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBox x:Name="BuscarCliente" Classes="buscar" PlaceholderText="Escribe el nombre o el NIF…" Text="{Binding TextoCliente}" AutomationProperties.Name="{Binding PreguntaCliente}" KeyDown="AlPulsarEnBuscar">
+            <TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent>
+          </TextBox>
+          <Button Grid.Column="1" Command="{Binding ClienteNuevoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Cliente nuevo" /></StackPanel></Button>
+        </Grid>
+        <TextBlock Grid.Row="2" Classes="suave" Margin="0,20,0,6" Text="Tus últimos clientes" IsVisible="{Binding !TextoCliente.Length}" />
+        <Border Grid.Row="3" Classes="tarjeta" Padding="0" VerticalAlignment="Top" Margin="0,8,0,20">
+          <Panel>
+            <TextBlock Classes="suave" Margin="18" IsVisible="{Binding SinClientes}" Text="Aún no tienes clientes. Pulsa «Cliente nuevo» y lo guardamos para la próxima vez." TextWrapping="Wrap" />
+            <TextBlock Classes="suave" Margin="18" IsVisible="{Binding NoSeEncuentra}" Text="No lo encontramos. Pulsa «Cliente nuevo» para añadirlo con ese nombre." TextWrapping="Wrap" />
+            <ListBox x:Name="ListaClientes" Classes="tabla" ItemsSource="{Binding Recientes}" SelectedItem="{Binding RecienteElegido}" c:Fila.Abrir="{Binding ElegirClienteCommand}" AutomationProperties.Name="Clientes" IsVisible="{Binding !!Recientes.Count}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:FilaClienteReciente">
+                  <Grid ColumnDefinitions="*,260,120" ColumnSpacing="12" Background="Transparent"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Classes="suave" Text="{Binding Detalle}" /><TextBlock Grid.Column="2" Classes="importe" Text="{Binding Total}" /></Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaClienteReciente"><Setter Property="AutomationProperties.Name" Value="{Binding Nombre}" /></Style></ListBox.Styles>
+            </ListBox>
+          </Panel>
+        </Border>
+      </Grid>
+
+      <!-- 2. El trabajo -->
+      <ScrollViewer IsVisible="{Binding !EligiendoCliente}">
+        <StackPanel Spacing="16" Margin="0,0,0,24">
+          <Border Classes="aviso dato" IsVisible="{Binding !!Rectifica}"><TextBlock Text="{Binding Rectifica}" TextWrapping="Wrap" /></Border>
+          <ItemsControl ItemsSource="{Binding Avisos}" IsVisible="{Binding !!Avisos.Count}">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Border Classes="aviso" Margin="0,0,0,6"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="tarjeta">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource AcentoClaro}"><c:Icono Dibujo="{StaticResource Icono.Persona}" Foreground="{StaticResource Acento}" HorizontalAlignment="Center" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="apartado" Text="{Binding Cliente.Nombre}" TextTrimming="CharacterEllipsis" MaxWidth="380" />
+                    <Button Classes="enlace" Content="Cambiar" IsVisible="{Binding !EsAbono}" Command="{Binding OtroClienteCommand}" AutomationProperties.Name="Cambiar de cliente" />
+                    <Button Classes="enlace" Content="Editar ficha" Command="{Binding EditarClienteCommand}" />
+                  </StackPanel>
+                  <TextBlock Classes="suave" Text="{Binding DatosDelCliente}" />
+                  <TextBlock Classes="pequeno" Foreground="{StaticResource Ojo}" IsVisible="{Binding FaltaNif}" Text="Sin su NIF no podrás emitir la factura. Pídeselo y ponlo en «Editar ficha»." />
+                </StackPanel>
+              </Grid>
+              <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding PreguntaFecha}">
+                <TextBlock Classes="campo" Text="¿Cuándo se hizo el trabajo?" ToolTip.Tip="La fecha de la factura será la del día en que la emitas. Si el trabajo fue antes, indícalo aquí." />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <RadioButton GroupName="cuando" Content="Hoy" IsChecked="{Binding TrabajoHoy}" />
+                  <RadioButton GroupName="cuando" Content="Otro día" IsChecked="{Binding TrabajoOtroDia}" />
+                  <CalendarDatePicker Width="150" IsVisible="{Binding TrabajoOtroDia}" SelectedDate="{Binding FechaTrabajo, Converter={x:Static c:ConversorFecha.Unico}}" AutomationProperties.Name="Día en que se hizo el trabajo" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" IsVisible="{Binding EsEnPapel}">
+                <c:Campo Titulo="Fecha que pone en la factura"><CalendarDatePicker Width="170" SelectedDate="{Binding FechaPapel, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+                <c:Campo Titulo="PDF del cliente" Ayuda="{Binding NombrePdf}"><Button Content="Elegir…" Command="{Binding ElegirPdfCommand}" /></c:Campo>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <c:Campo Titulo="Título del presupuesto" IsVisible="{Binding EsPresupuesto}"><TextBox PlaceholderText="Reforma del baño, por ejemplo. Puedes dejarlo en blanco" Text="{Binding TituloPresupuesto}" /></c:Campo>
+          <c:Campo Titulo="¿Qué se corrige?" IsVisible="{Binding EsRectificativa}" Ayuda="Sale en la factura."><TextBox Text="{Binding Motivo}" /></c:Campo>
+
+          <Border Classes="tarjeta" Padding="0,6,0,12">
+            <StackPanel>
+              <Border Classes="cabeceraTabla" Padding="16,6,8,6">
+                <Grid ColumnDefinitions="*,Auto,36" ColumnSpacing="8">
+                  <TextBlock Text="Concepto" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Width="80" Classes="importe" Text="Cantidad" /><TextBlock Width="84" Text="Unidad" /><TextBlock Width="100" Classes="importe" Text="Precio" /><TextBlock Width="64" Classes="importe" Text="Dto. %" IsVisible="{Binding VerDescuento}" /><TextBlock Width="116" Text="IVA" /><TextBlock Width="104" Classes="importe" Text="Importe" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <ItemsControl x:Name="ListaLineas" ItemsSource="{Binding Lineas}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:LineaEditor">
+                    <Grid ColumnDefinitions="*,Auto,36" ColumnSpacing="8" Margin="16,6,8,0">
+                      <AutoCompleteBox x:Name="Concepto" Classes="concepto" IsVisible="{Binding !Larga}" Text="{Binding Descripcion}" AsyncPopulator="{Binding Sugerencias}" MinimumPrefixLength="2" MinimumPopulateDelay="0:0:0.15" FilterMode="None" MaxDropDownHeight="280" PlaceholderText="Qué has hecho" AutomationProperties.Name="Concepto" ValueMemberBinding="{Binding Nombre, DataType=da:Articulo}" DropDownClosed="AlElegirArticulo">
+                        <AutoCompleteBox.ItemTemplate>
+                          <DataTemplate x:DataType="da:Articulo"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Classes="suave" Text="{Binding Precio, StringFormat='{}{0:N2} €'}" /></Grid></DataTemplate>
+                        </AutoCompleteBox.ItemTemplate>
+                      </AutoCompleteBox>
+                      <TextBox x:Name="Largo" Classes="parrafo" IsVisible="{Binding Larga}" Text="{Binding Descripcion}" MaxHeight="180" PlaceholderText="Explica lo que haga falta" AutomationProperties.Name="Concepto" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" IsVisible="{Binding EsConcepto}">
+                        <c:CampoImporte Width="80" Valor="{Binding Cantidad}" Decimales="4" EsDinero="False" AutomationProperties.Name="Cantidad" KeyDown="AlPulsarIntro" />
+                        <ComboBox Width="84" ItemsSource="{Binding Unidades}" SelectedItem="{Binding Unidad}" AutomationProperties.Name="Unidad"><ComboBox.ItemTemplate><DataTemplate x:DataType="da:Unidad"><TextBlock Text="{Binding Abreviatura}" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                        <c:CampoImporte Width="100" Valor="{Binding Precio}" Decimales="4" AutomationProperties.Name="Precio sin IVA" ToolTip.Tip="Sin IVA" KeyDown="AlPulsarIntro" />
+                        <c:CampoImporte Width="64" Valor="{Binding Descuento}" EsDinero="False" AutomationProperties.Name="Descuento en tanto por ciento" KeyDown="AlPulsarIntro" IsVisible="{Binding $parent[UserControl].((m:ModeloEditor)DataContext).VerDescuento}" />
+                        <ComboBox Width="116" ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" AutomationProperties.Name="IVA">
+                          <ComboBox.ItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Etiqueta}" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Width="104" Classes="importe" Text="{Binding Importe}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" IsVisible="{Binding EsSuplido}">
+                        <TextBlock Classes="suave" Text="Pagado por cuenta del cliente" /><c:CampoImporte Width="104" Valor="{Binding Suplido}" AutomationProperties.Name="Importe pagado" KeyDown="AlPulsarIntro" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Classes="icono" VerticalAlignment="Top" Margin="0,2,0,0" Click="AlPulsarMenu" AutomationProperties.Name="Más acciones de esta línea" ToolTip.Tip="Más acciones"><c:Icono Dibujo="{StaticResource Icono.Menu}" /></Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,10,0,0">
+                <Button Classes="enlace" x:Name="Anadir" Click="AlAnadir"><StackPanel Orientation="Horizontal" Spacing="6"><c:Icono Dibujo="{StaticResource Icono.Mas}" Width="16" Height="16" /><TextBlock Text="Añadir línea" /></StackPanel></Button>
+                <Button Classes="enlace" Command="{Binding DeMisArticulosCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Icono Dibujo="{StaticResource Icono.Producto}" Width="16" Height="16" /><TextBlock Text="Elegir de mis productos y servicios" /></StackPanel></Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Grid ColumnDefinitions="*,380" ColumnSpacing="20">
+            <StackPanel Spacing="14">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                <c:Campo Titulo="Forma de pago" IsVisible="{Binding !EsPresupuesto}"><ComboBox ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}"><ComboBox.ItemTemplate><DataTemplate x:DataType="ds:FormaPago"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
+                <c:Campo Grid.Column="1" Titulo="{Binding RotuloVence}" Ayuda="{Binding TextoVence}"><CalendarDatePicker SelectedDate="{Binding Vence, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+              </Grid>
+              <c:Campo Titulo="Observaciones" Ayuda="Sale en el documento."><TextBox Classes="parrafo" MinHeight="60" Text="{Binding Observaciones}" /></c:Campo>
+              <Expander Header="Más opciones" IsExpanded="{Binding MasOpciones}" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="14">
+                  <WrapPanel ItemSpacing="14" LineSpacing="12">
+                    <c:Campo Titulo="Retención de IRPF"><ComboBox Width="170" ItemsSource="{Binding Retenciones}" SelectedItem="{Binding Retencion}" /></c:Campo>
+                    <c:Campo Titulo="Numeración" IsVisible="{Binding HayVariasSeries}"><ComboBox Width="170" ItemsSource="{Binding Series}" SelectedItem="{Binding Serie}"><ComboBox.ItemTemplate><DataTemplate x:DataType="ds:Serie"><TextBlock Text="{Binding Codigo}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
+                    <CheckBox VerticalAlignment="Bottom" Content="Poner descuentos por línea" IsChecked="{Binding VerDescuento}" />
+                  </WrapPanel>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="Añadir un suplido" Command="{Binding AnadirSuplidoCommand}" ToolTip.Tip="Algo que has pagado por cuenta del cliente, con la factura a su nombre: no lleva IVA" />
+                    <Button Content="Añadir una línea de texto" Command="{Binding AnadirTextoCommand}" ToolTip.Tip="Un título o una explicación, sin importe" />
+                  </WrapPanel>
+                  <c:Campo Titulo="Nota interna" Ayuda="Solo la ves tú. No sale en el documento."><TextBox Classes="parrafo" MinHeight="52" Text="{Binding NotaInterna}" /></c:Campo>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+            <Border Grid.Column="1" Classes="tarjeta" VerticalAlignment="Top" AutomationProperties.LiveSetting="Polite">
+              <ItemsControl ItemsSource="{Binding Totales}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="9" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:FilaTotal">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <TextBlock Classes.fuerte="{Binding Fuerte}" Classes.apartado="{Binding Destacada}" Text="{Binding Texto}" /><TextBlock Grid.Column="1" Classes="importe" Classes.fuerte="{Binding Fuerte}" Classes.apartado="{Binding Destacada}" Text="{Binding Importe}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </Panel>
+  </c:Marco>
+</UserControl>

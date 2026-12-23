@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaCuentaCorreo" x:DataType="m:DialogoCuentaCorreo">
+  <StackPanel Spacing="14">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="14"><c:Campo Titulo="Tu correo" Error="{Binding Errores[RemitenteEmail]}"><TextBox Text="{Binding Email}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Nombre que verá tu cliente"><TextBox Text="{Binding Nombre}" /></c:Campo></Grid>
+    <c:Campo Titulo="Proveedor"><ComboBox ItemsSource="{x:Static m:DialogoCuentaCorreo.Proveedores}" SelectedItem="{Binding Proveedor}" /></c:Campo>
+    <Border Classes="aviso dato"><TextBlock Text="{Binding Proveedor.Pasos}" TextWrapping="Wrap" LineHeight="20" /></Border>
+    <StackPanel Spacing="14" IsVisible="{Binding SePuede}">
+      <StackPanel Spacing="14" IsVisible="{Binding EsOtro}">
+        <Grid ColumnDefinitions="*,110" ColumnSpacing="14"><c:Campo Titulo="Servidor de correo saliente" Error="{Binding Errores[Servidor]}"><TextBox Text="{Binding Servidor}" PlaceholderText="smtp.tudominio.es" /></c:Campo><c:Campo Grid.Column="1" Titulo="Puerto" Error="{Binding Errores[Puerto]}"><c:CampoImporte Valor="{Binding Puerto}" Decimales="0" EsDinero="False" /></c:Campo></Grid>
+        <c:Campo Titulo="Usuario"><TextBox Text="{Binding Usuario}" /></c:Campo>
+        <CheckBox Content="Empezar sin cifrar y cifrar después (STARTTLS, puerto 587)" IsChecked="{Binding Starttls}" />
+      </StackPanel>
+      <c:Campo Titulo="Contraseña" Error="{Binding Errores[Contrasena]}" Ayuda="La guarda Windows, cifrada. Ni sale en las copias ni se puede ver."><TextBox PasswordChar="●" Text="{Binding Contrasena}" /></c:Campo>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Probar y guardar" Command="{Binding GuardarCommand}" IsVisible="{Binding SePuede}" IsDefault="True" /></StackPanel>
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+  </StackPanel>
+</UserControl>

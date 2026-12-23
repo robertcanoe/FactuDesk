@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaConciliacion" x:DataType="m:ModeloConciliacion">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left" Width="860" Margin="0,0,0,28">
+        <TextBlock Classes="parrafo"><Run Text="Has recuperado una copia del " /><Run Text="{Binding Fecha}" FontWeight="SemiBold" /><Run Text=". Antes de seguir facturando hay que saber qué hiciste después, para no repetir ningún número." /></TextBlock>
+        <Border Classes="tarjeta" IsVisible="{Binding EnBuscar}"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="1. Preguntar a Hacienda" /><TextBlock Classes="parrafo" Text="Hacienda guarda las facturas que le has comunicado. Vamos a traer las que falten." /><Border Classes="aviso" IsVisible="{Binding SinCertificado}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock TextWrapping="Wrap" Text="En este ordenador falta elegir tu certificado digital." /><Button Grid.Column="1" Content="Elegirlo" Command="{Binding ElegirCertificadoCommand}" /></Grid></Border><Button Classes="principal" HorizontalAlignment="Left" Content="Buscar mis facturas" IsEnabled="{Binding !SinCertificado}" Command="{Binding BuscarCommand}" /><ProgressBar Maximum="100" Value="{Binding Progreso}" IsVisible="{Binding Ocupado}" /></StackPanel></Border>
+        <Border Classes="tarjeta" IsVisible="{Binding EnRevisar}">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="apartado" Text="2. Revisar lo encontrado" /><TextBlock Text="{Binding TextoHalladas}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Halladas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaHallada"><Border BorderBrush="{StaticResource Linea}" BorderThickness="0,0,0,1" Padding="0,8"><Grid ColumnDefinitions="130,*,Auto,120" ColumnSpacing="12"><TextBlock Classes="fuerte" Text="{Binding Numero}" /><TextBlock Grid.Column="1" Text="{Binding Detalle}" TextTrimming="CharacterEllipsis" /><CheckBox Grid.Column="2" Content="{Binding TextoRetencion}" IsVisible="{Binding PreguntaRetencion}" IsChecked="{Binding LlevaRetencion}" /><TextBlock Grid.Column="3" Classes="importe" Text="{Binding Total}" /></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <ItemsControl ItemsSource="{Binding PorRevisar}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Border Classes="aviso" Margin="0,0,0,6"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Hacienda no sabe si llevaban retención. Márcalo tú: cambia lo que te deben." IsVisible="{Binding !!Halladas.Count}" />
+            <Button Classes="principal" HorizontalAlignment="Left" Content="Seguir" Command="{Binding IncorporarCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta" IsVisible="{Binding EnUltimas}">
+          <StackPanel Spacing="14">
+            <TextBlock Classes="apartado" Text="3. ¿Hiciste alguna más?" /><TextBlock Classes="parrafo" Text="Puede que hicieras alguna que no llegó a Hacienda, por ejemplo sin internet. Mira en tus correos enviados, en la carpeta Facturas o pregunta a tus últimos clientes." />
+            <ItemsControl ItemsSource="{Binding Ultimas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaUltima"><Grid ColumnDefinitions="*,100,Auto" ColumnSpacing="12" Margin="0,6"><TextBlock Text="{Binding Pregunta}" TextWrapping="Wrap" /><c:CampoImporte Grid.Column="1" Valor="{Binding Declarado}" Decimales="0" EsDinero="False" AutomationProperties.Name="Último número" /><Button Grid.Column="2" Content="{Binding TextoFalta}" IsVisible="{Binding Falta}" Command="{Binding $parent[UserControl].((m:ModeloConciliacion)DataContext).EscribirFaltanteCommand}" CommandParameter="{Binding}" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <Button Classes="principal" HorizontalAlignment="Left" Content="Es correcto: volver a facturar" Command="{Binding TerminarCommand}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

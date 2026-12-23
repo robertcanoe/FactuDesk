@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaAsistente" x:DataType="m:ModeloAsistente">
+  <DockPanel Margin="0">
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Papel}" BorderBrush="{StaticResource Linea}" BorderThickness="0,1,0,0" Padding="40,14" IsVisible="{Binding HaySiguiente}">
+      <Grid ColumnDefinitions="Auto,*,Auto"><Button Content="Atrás" Command="{Binding AtrasCommand}" IsVisible="{Binding SePuedeVolver}" /><TextBlock Grid.Column="1" Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoPaso}" /><Button Grid.Column="2" Classes="principal" MinWidth="140" Content="{Binding TextoSiguiente}" Command="{Binding SiguienteCommand}" /></Grid>
+    </Border>
+    <ScrollViewer x:Name="Desplazable">
+      <StackPanel MaxWidth="1120" Margin="40,30,40,30" Spacing="18">
+        <TextBlock Classes="titulo" FontSize="26" Text="{Binding TituloPaso}" AutomationProperties.HeadingLevel="1" />
+        <Border Classes="aviso grave" IsVisible="{Binding !!Error}" AutomationProperties.LiveSetting="Assertive"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Mal}" /></Border>
+
+        <StackPanel IsVisible="{Binding EnBienvenida}" Spacing="18" MaxWidth="760" HorizontalAlignment="Left">
+          <TextBlock Classes="parrafo" FontSize="15" LineHeight="23" Text="Haz tus facturas en un minuto, sin saber de facturación ni de informática. Te haremos unas preguntas para dejarlo todo puesto. Puedes cerrar cuando quieras y seguir otro día." />
+          <Button Classes="opcion" Command="{Binding EmpezarDeCeroCommand}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><c:Icono Dibujo="{StaticResource Icono.Factura}" Foreground="{StaticResource Acento}" Width="26" Height="26" /><StackPanel Grid.Column="1" Spacing="3"><TextBlock Classes="apartado" Text="Empezar de cero" /><TextBlock Classes="suave" Text="Es la primera vez que uso el programa." /></StackPanel></Grid></Button>
+          <Button Classes="opcion" Command="{Binding RecuperarCopiaCommand}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><c:Icono Dibujo="{StaticResource Icono.Restaurar}" Foreground="{StaticResource Acento}" Width="26" Height="26" /><StackPanel Grid.Column="1" Spacing="3"><TextBlock Classes="apartado" Text="Recuperar mis datos de una copia" /><TextBlock Classes="suave" TextWrapping="Wrap" Text="He cambiado de ordenador, o el otro se ha roto. Tengo la copia y la hoja de recuperación." /></StackPanel></Grid></Button>
+        </StackPanel>
+
+        <Grid IsVisible="{Binding EnDatos}" ColumnDefinitions="3*,2*" ColumnSpacing="24">
+          <Border Classes="tarjeta" Padding="22" VerticalAlignment="Top"><v:FormularioEmisor DataContext="{Binding Datos}" /></Border>
+          <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top"><TextBlock Classes="suave" Text="Así quedarán tus facturas" /><Border BoxShadow="0 2 10 0 #221B2430" Background="White"><Image Source="{Binding Muestra}" RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="Ejemplo de factura con tus datos" /></Border></StackPanel>
+        </Grid>
+
+        <Border IsVisible="{Binding EnImpuestos}" Classes="tarjeta" Padding="22" MaxWidth="820" HorizontalAlignment="Left"><v:FormularioPerfil DataContext="{Binding Perfil}" /></Border>
+
+        <Border IsVisible="{Binding EnNumeracion}" Classes="tarjeta" Padding="22" MaxWidth="720" Width="720" HorizontalAlignment="Left">
+          <StackPanel Spacing="16">
+            <TextBlock Classes="fuerte" Text="¿Ya has hecho facturas este año con otro programa o a mano?" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="18"><RadioButton GroupName="ya" Content="No, esta será la primera" IsChecked="{Binding NoHaFacturado}" /><RadioButton GroupName="ya" Content="Sí" IsChecked="{Binding YaHaFacturado}" /></StackPanel>
+            <c:Campo Titulo="¿Qué número llevaba la última?" Ayuda="Solo el número, sin letras ni el año. Las que ya hiciste se quedan donde están." IsVisible="{Binding YaHaFacturado}" Error="{Binding Errores[ultimaDeEsteAnio]}"><c:CampoImporte Width="140" HorizontalAlignment="Left" Valor="{Binding UltimoNumero}" Decimales="0" EsDinero="False" /></c:Campo>
+            <Border Classes="aviso bien"><TextBlock Classes="apartado" Text="{Binding ProximaFactura}" TextWrapping="Wrap" /></Border>
+            <CheckBox Content="Quiero cambiar la letra del principio" IsChecked="{Binding CambiarPrefijo}" />
+            <c:Campo Titulo="Letras" IsVisible="{Binding CambiarPrefijo}" Error="{Binding Errores[prefijo]}" Ayuda="No uses las que ya usabas en el otro programa: así no se repetirá ningún número."><TextBox Width="140" HorizontalAlignment="Left" MaxLength="10" Text="{Binding Prefijo}" /></c:Campo>
+          </StackPanel>
+        </Border>
+
+        <StackPanel IsVisible="{Binding EnHacienda}" Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Width="820">
+          <Border Classes="tarjeta" Padding="22"><StackPanel Spacing="12"><TextBlock Classes="parrafo" Text="Cada factura que emitas se comunicará a la Agencia Tributaria en el momento. Se llama VERI*FACTU. Tú no tienes que hacer nada: la factura llevará un código QR y tu cliente podrá comprobar que está declarada." /><TextBlock Classes="parrafo" Text="Para que Hacienda sepa que eres tú hace falta tu certificado digital, el mismo que usas para presentar impuestos." /><v:PanelCertificado DataContext="{Binding Certificado}" /></StackPanel></Border>
+          <TextBlock Classes="suave parrafo" Text="{Binding TextoSinCertificado}" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding EnCopias}" Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Width="820">
+          <TextBlock Classes="parrafo" Text="Tus facturas se guardan solo en este ordenador, y la ley te obliga a conservarlas. Hacen falta dos cosas para no perderlas nunca." />
+          <Border Classes="tarjeta" Padding="22"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="1. Un USB para las copias" /><TextBlock Classes="parrafo" Text="Conéctalo y elígelo. Cada vez que cierres el programa se hará una copia, cifrada. Mejor si son dos y uno está siempre fuera de casa." /><ItemsControl ItemsSource="{Binding Destinos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaDestino"><StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4"><c:Icono Dibujo="{StaticResource Icono.Correcto}" Foreground="{StaticResource Bien}" /><TextBlock Classes="fuerte" Text="{Binding Nombre}" /><TextBlock Classes="suave" Text="Copia hecha y comprobada" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button HorizontalAlignment="Left" Command="{Binding ElegirDestinoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Usb}" /><TextBlock Text="Elegir el USB o la carpeta" /></StackPanel></Button></StackPanel></Border>
+          <Border Classes="tarjeta" Padding="22"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="2. Tu hoja de recuperación" /><v:PanelHojas DataContext="{Binding Hojas}" /></StackPanel></Border>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding EnListo}" Spacing="20" MaxWidth="720" HorizontalAlignment="Left">
+          <TextBlock Classes="parrafo" FontSize="15" LineHeight="23" Text="Ya está todo puesto. Si dudas en cualquier pantalla, pulsa F1. Todo lo que has elegido se puede cambiar en Configuración." />
+          <StackPanel Orientation="Horizontal" Spacing="10"><Button Classes="principal" MinHeight="44" Padding="20,10" Content="Crear mi primera factura" Command="{Binding PrimeraFacturaCommand}" /><Button MinHeight="44" Content="Ir al inicio" Command="{Binding TerminarCommand}" /></StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

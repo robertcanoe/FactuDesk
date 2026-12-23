@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.PanelCertificado" x:DataType="m:SelectorCertificado">
+  <StackPanel Spacing="12">
+    <Border Classes="tarjeta" Padding="0" IsVisible="{Binding !!Certificados.Count}">
+      <ListBox Classes="tabla" ItemsSource="{Binding Certificados}" SelectedItem="{Binding Elegido}" MaxHeight="260" AutomationProperties.Name="Certificados de este ordenador">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaCertificado"><Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,8"><c:Icono Dibujo="{StaticResource Icono.Sello}" Foreground="{StaticResource Acento}" /><StackPanel Grid.Column="1"><TextBlock Classes="fuerte" Text="{Binding Titular}" TextTrimming="CharacterEllipsis" /><TextBlock Classes="suave pequeno" Text="{Binding Detalle}" TextTrimming="CharacterEllipsis" /></StackPanel><TextBlock Grid.Column="2" Classes="pequeno" Foreground="{StaticResource Ojo}" Text="{Binding Aviso}" /></Grid></DataTemplate></ListBox.ItemTemplate>
+        <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaCertificado"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+      </ListBox>
+    </Border>
+    <Border Classes="aviso" IsVisible="{Binding NoHay}"><TextBlock TextWrapping="Wrap" Text="No hay ningún certificado digital instalado en este ordenador. Es gratis y se pide por internet." /></Border>
+    <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Content="Usar este certificado" Command="{Binding UsarCommand}" IsVisible="{Binding !!Certificados.Count}" /><Button Content="Volver a buscar" Command="{Binding VolverALeerCommand}" /><Button Classes="enlace" Content="Cómo conseguirlo" Command="{Binding ComoConseguirloCommand}" /></WrapPanel>
+    <Border Classes="aviso" Classes.bien="{Binding Correcto}" IsVisible="{Binding !!Resultado.Length}" AutomationProperties.LiveSetting="Polite"><TextBlock Text="{Binding Resultado}" TextWrapping="Wrap" /></Border>
+  </StackPanel>
+</UserControl>

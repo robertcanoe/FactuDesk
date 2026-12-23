@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaPrincipal" x:DataType="m:ModeloPrincipal">
+  <Grid ColumnDefinitions="224,*">
+    <Border Background="{StaticResource Papel}" BorderBrush="{StaticResource Linea}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,18,12,12">
+        <TextBlock DockPanel.Dock="Top" Classes="apartado" Margin="12,0,8,16" Text="{Binding Negocio}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Negocio}" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="2">
+          <Button Classes="plano" Padding="10,8" Command="{Binding VerHaciendaCommand}" ToolTip.Tip="Ver el detalle" AutomationProperties.Name="{Binding Hacienda.Texto, StringFormat='Estado con Hacienda: {0}', FallbackValue=Hacienda}">
+            <ContentControl Content="{Binding Hacienda}" IsHitTestVisible="False" Focusable="False" />
+          </Button>
+          <Button Classes="plano" Padding="12,8" IsVisible="{Binding SePuedeBloquear}" Command="{Binding $parent[Window].((m:ModeloVentana)DataContext).BloquearCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <c:Icono Dibujo="{StaticResource Icono.Candado}" Foreground="{StaticResource Suave}" Width="16" Height="16" />
+              <TextBlock Classes="suave" Text="Bloquear" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <ListBox Classes="menu" ItemsSource="{Binding Menu}" SelectedItem="{Binding Elegida, Mode=OneWay}" SelectionMode="AlwaysSelected" c:Fila.Abrir="{Binding IrCommand}" AutomationProperties.Name="Secciones">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:EntradaMenu">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <c:Icono Dibujo="{Binding Dibujo}" />
+                <TextBlock Text="{Binding Texto}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem" x:DataType="m:EntradaMenu">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Texto}" />
+            </Style>
+          </ListBox.Styles>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <ContentControl Grid.Column="1" Content="{Binding Pagina}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+  </Grid>
+</UserControl>

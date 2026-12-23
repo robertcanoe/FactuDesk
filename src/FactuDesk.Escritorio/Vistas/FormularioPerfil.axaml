@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:a="using:FactuDesk.Aplicacion.Configuracion" xmlns:di="using:FactuDesk.Dominio.Impuestos"
+             x:Class="FactuDesk.Escritorio.Vistas.FormularioPerfil" x:DataType="m:EditorPerfil">
+  <StackPanel Spacing="20">
+    <c:Campo Titulo="¿A qué te dedicas?" Ayuda="{Binding TextoEpigrafe}">
+      <AutoCompleteBox Text="{Binding TextoActividad}" SelectedItem="{Binding Actividad}" AsyncPopulator="{x:Static m:EditorPerfil.Sugerencias}" FilterMode="None" MinimumPrefixLength="3" MinimumPopulateDelay="0:0:0.2" ValueMemberBinding="{Binding Descripcion, DataType=a:Epigrafe}" PlaceholderText="Escribe tu oficio: fontanero, diseño, clases…" MaxDropDownHeight="300">
+        <AutoCompleteBox.ItemTemplate><DataTemplate x:DataType="a:Epigrafe"><StackPanel><TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" /><TextBlock Classes="suave pequeno" Text="{Binding Clase}" /></StackPanel></DataTemplate></AutoCompleteBox.ItemTemplate>
+      </AutoCompleteBox>
+    </c:Campo>
+    <StackPanel Spacing="6">
+      <TextBlock Classes="fuerte" Text="¿Las empresas a las que facturas te retienen IRPF?" />
+      <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Es una parte de tu factura que el cliente no te paga a ti, sino a Hacienda, a cuenta de tu renta." />
+      <ListBox Classes="opciones columna" ItemsSource="{x:Static m:EditorPerfil.Retenciones}" SelectedItem="{Binding Retencion}" AutomationProperties.Name="Retención de IRPF" />
+      <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding PreguntaInicio}" Margin="0,6,0,0"><c:Campo Titulo="¿En qué año empezaste?" Error="{Binding Errores[AnioInicio]}"><c:AnioEscrito Width="110" HorizontalAlignment="Left" Valor="{Binding AnioInicio}" /></c:Campo><CheckBox VerticalAlignment="Bottom" Content="El año anterior no tuve ninguna actividad profesional" IsChecked="{Binding SinActividadPrevia}" /></StackPanel>
+      <CheckBox Content="No lo sé: apúntalo para mi asesor" IsChecked="{Binding NoSeRetencion}" />
+      <TextBlock Classes="fuerte" Foreground="{StaticResource Dato}" Text="{Binding Resultado}" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel Spacing="6">
+      <TextBlock Classes="fuerte" Text="¿Tu asesor te ha dicho que estás en un régimen especial de IVA?" />
+      <ListBox Classes="opciones columna" ItemsSource="{x:Static m:EditorPerfil.Regimenes}" SelectedItem="{Binding Regimen}" SelectionMode="AlwaysSelected" AutomationProperties.Name="Régimen de IVA" />
+      <Border Classes="aviso grave" IsVisible="{Binding NoCubierto}"><TextBlock TextWrapping="Wrap" Text="Esta versión no está preparada para ese régimen y no te dejará emitir facturas: comunicarlas mal a Hacienda sería peor. Pregunta a tu asesor qué programa te conviene." /></Border>
+      <CheckBox Content="No lo sé: apúntalo para mi asesor" IsChecked="{Binding NoSeRegimen}" />
+    </StackPanel>
+    <StackPanel Spacing="6">
+      <c:Campo Titulo="¿Qué IVA usas casi siempre?" Ayuda="En cada factura lo puedes cambiar."><ComboBox MaxWidth="420" HorizontalAlignment="Left" ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Habitual}"><ComboBox.ItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
+      <CheckBox Content="No lo sé: apúntalo para mi asesor" IsChecked="{Binding NoSeIva}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -7,6 +7,11 @@ using System.Xml.Linq;
 
 namespace FactuDesk.Fiscal.Verifactu.Pruebas;
 
+internal static class LecturaXml
+{
+    public static string? Valor(this XElement x, string ruta) => ruta.Split('/').Aggregate((XElement?)x, (n, paso) => n?.Element(Espacios.Informacion + paso))?.Value;
+}
+
 /// <summary>
 /// Imita, para las pruebas, las reglas publicadas de la AEAT. **No es la AEAT**: pasar estas pruebas no demuestra que el servicio real
 /// acepte los registros. Lo que recibe y lo que contesta se valida contra los esquemas oficiales.

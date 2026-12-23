@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaEmitida" x:DataType="m:DialogoEmitida">
+  <StackPanel Spacing="18">
+    <Border Classes="aviso bien"><Grid ColumnDefinitions="Auto,*"><c:Icono Dibujo="{StaticResource Icono.Correcto}" Foreground="{StaticResource Bien}" Width="22" Height="22" Margin="0,2,12,2" /><TextBlock Grid.Column="1" Classes="fuerte" Text="{Binding Resumen}" TextWrapping="Wrap" /></Grid></Border>
+    <StackPanel Spacing="6"><TextBlock Text="{Binding Carpeta}" TextWrapping="Wrap" /><TextBlock Classes="suave" Text="{Binding Hacienda}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" /></StackPanel>
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
+      <Button Command="{Binding ImprimirCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Imprimir}" /><TextBlock Text="Imprimir" /></StackPanel></Button>
+      <Button Grid.Column="1" Command="{Binding EnviarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Correo}" /><TextBlock Text="Enviar por correo" /></StackPanel></Button>
+      <Button Grid.Column="2" Command="{Binding AbrirPdfCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Abrir}" /><TextBlock Text="Abrir PDF" /></StackPanel></Button>
+      <Button Grid.Column="4" Classes="principal" Content="Cerrar" Command="{Binding ListoCommand}" />
+    </Grid>
+  </StackPanel>
+</UserControl>

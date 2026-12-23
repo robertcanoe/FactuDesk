@@ -2,12 +2,14 @@
   <Folder Name="/src/">
     <Project Path="src/FactuDesk.Aplicacion/FactuDesk.Aplicacion.csproj" />
     <Project Path="src/FactuDesk.Dominio/FactuDesk.Dominio.csproj" />
+    <Project Path="src/FactuDesk.Escritorio/FactuDesk.Escritorio.csproj" />
     <Project Path="src/FactuDesk.Fiscal.Verifactu/FactuDesk.Fiscal.Verifactu.csproj" />
     <Project Path="src/FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FactuDesk.Aplicacion.Pruebas/FactuDesk.Aplicacion.Pruebas.csproj" />
     <Project Path="tests/FactuDesk.Dominio.Pruebas/FactuDesk.Dominio.Pruebas.csproj" />
+    <Project Path="tests/FactuDesk.Escritorio.Pruebas/FactuDesk.Escritorio.Pruebas.csproj" />
     <Project Path="tests/FactuDesk.Fiscal.Pruebas/FactuDesk.Fiscal.Pruebas.csproj" />
     <Project Path="tests/FactuDesk.Infraestructura.Pruebas/FactuDesk.Infraestructura.Pruebas.csproj" />
   </Folder>

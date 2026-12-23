@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaImpuestos" x:DataType="m:ModeloImpuestos">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><Button Classes="principal" Content="Guardar" Command="{Binding GuardarCommand}" /></c:Marco.Acciones>
+    <ScrollViewer>
+      <Grid ColumnDefinitions="3*,2*" ColumnSpacing="18" Margin="0,0,0,28">
+        <Border Classes="tarjeta" Padding="22" VerticalAlignment="Top"><v:FormularioPerfil DataContext="{Binding Perfil}" /></Border>
+        <Border Grid.Column="1" Classes="tarjeta" Padding="22" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="apartado" Text="Tipos de IVA que quieres ver" />
+            <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Son los que Hacienda admite. Esconde los que no uses y elegirás más rápido." />
+            <ItemsControl ItemsSource="{Binding Tratamientos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaTratamiento"><CheckBox IsChecked="{Binding Visible}" ToolTip.Tip="{Binding Detalle}"><TextBlock Text="{Binding Nombre}" TextWrapping="Wrap" /></CheckBox></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

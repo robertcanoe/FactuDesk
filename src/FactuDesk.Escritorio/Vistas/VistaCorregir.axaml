@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaCorregir" x:DataType="m:DialogoCorregir">
+  <StackPanel Spacing="16">
+    <ListBox Classes="opciones columna" ItemsSource="{x:Static m:DialogoCorregir.Motivos}" SelectedItem="{Binding Motivo}" AutomationProperties.Name="Qué ha pasado" />
+    <Border Classes="aviso grave" IsVisible="{Binding NoSePuede}"><TextBlock Text="{Binding PorQueNo}" TextWrapping="Wrap" /></Border>
+    <TextBlock Classes="parrafo" IsVisible="{Binding !NoSePuede}" Text="{Binding Consecuencia}" />
+    <Border Classes="aviso dato" IsVisible="{Binding EsCliente}"><TextBlock Text="Corrige antes los datos en la ficha del cliente, si aún no lo has hecho: la factura nueva los toma de ahí." TextWrapping="Wrap" /></Border>
+    <c:Campo Titulo="Explícalo en pocas palabras" IsVisible="{Binding PideMotivo}"><TextBox Text="{Binding Explicacion}" MaxLength="200" PlaceholderText="Devuelve dos piezas, por ejemplo" /></c:Campo>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="{Binding Boton}" Command="{Binding ContinuarCommand}" IsVisible="{Binding !EsPeligro}" /><Button Classes="peligro" Content="{Binding Boton}" Command="{Binding ContinuarCommand}" IsVisible="{Binding EsPeligro}" /></StackPanel>
+  </StackPanel>
+</UserControl>

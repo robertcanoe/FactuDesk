@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaHacienda" x:DataType="m:ModeloHacienda">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,28" Width="860">
+        <Border Classes="aviso dato" IsVisible="{Binding EsDePruebas}"><TextBlock TextWrapping="Wrap" Text="Esta edición habla con el entorno de pruebas de la Agencia Tributaria. Nada de lo que se envía aquí tiene efecto." /></Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="apartado" Text="Facturas comunicadas" /><Button Grid.Column="1" Content="Comunicar ahora" IsVisible="{Binding HayPendientes}" Command="{Binding ComunicarCommand}" /></Grid>
+            <TextBlock Classes="parrafo" Text="{Binding TextoPendientes}" /><TextBlock Classes="suave" Text="{Binding TextoUltima}" />
+            <Border Classes="aviso" IsVisible="{Binding HayProblema}"><StackPanel Spacing="4"><TextBlock Classes="fuerte" Text="{Binding ProblemaTitulo}" TextWrapping="Wrap" /><TextBlock Text="{Binding ProblemaTexto}" TextWrapping="Wrap" /></StackPanel></Border>
+            <ItemsControl ItemsSource="{Binding PorResolver}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaPorResolver"><Button Classes="plano" Padding="10,8" CornerRadius="6" Command="{Binding $parent[UserControl].((m:ModeloHacienda)DataContext).AbrirCommand}" CommandParameter="{Binding}"><Grid ColumnDefinitions="Auto,240,*,Auto" ColumnSpacing="12"><ContentControl Content="{Binding Marca}" Focusable="False" /><TextBlock Grid.Column="1" Classes="fuerte" Text="{Binding Texto}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Problema}" TextTrimming="CharacterEllipsis" /><c:Icono Grid.Column="3" Dibujo="{StaticResource Icono.Derecha}" Foreground="{StaticResource Suave}" /></Grid></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="Tu certificado digital" /><TextBlock Classes="suave parrafo" Text="Sirve para que Hacienda sepa que eres tú. El programa solo lo usa: no lo copia ni lo guarda en ningún sitio." /><v:PanelCertificado DataContext="{Binding Certificado}" /></StackPanel></Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

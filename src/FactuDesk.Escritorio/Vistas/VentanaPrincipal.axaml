@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+        x:Class="FactuDesk.Escritorio.Vistas.VentanaPrincipal" x:DataType="m:ModeloVentana" Title="{Binding Titulo}" Icon="/Recursos/factudesk.ico" Width="1280" Height="800" MinWidth="800" MinHeight="520" WindowStartupLocation="CenterScreen" Background="{StaticResource Fondo}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{StaticResource Ojo}" Padding="12,3" IsVisible="{Binding EsDePruebas}">
+      <TextBlock HorizontalAlignment="Center" Foreground="White" FontSize="13" FontWeight="Medium" Text="Edición de pruebas: nada de lo que hagas aquí tiene validez" />
+    </Border>
+    <Panel>
+      <!-- Si la ventana es más pequeña que el mínimo cómodo, el contenido se desplaza: nada queda fuera de alcance -->
+      <ScrollViewer x:Name="Desplazable" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="Contenido" Content="{Binding Pantalla}" HorizontalAlignment="Left" VerticalAlignment="Top" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+      </ScrollViewer>
+
+      <Border x:Name="Velo" Background="#661B2430" IsVisible="{Binding HayDialogo}" />
+      <Panel x:Name="Capa" IsVisible="{Binding HayDialogo}" KeyboardNavigation.TabNavigation="Cycle">
+        <Border DataContext="{Binding Dialogo}" x:DataType="m:Dialogo" x:Name="Caja" Background="{StaticResource Papel}" CornerRadius="12" BoxShadow="0 12 40 0 #401B2430" ClipToBounds="True" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="{Binding Ancho, FallbackValue=560}" AutomationProperties.AccessibilityView="Control" AutomationProperties.Name="{Binding Titulo}">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="24,18,14,6">
+              <TextBlock Classes="apartado" FontSize="18" Text="{Binding Titulo}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+              <Button Grid.Column="1" Classes="icono" x:Name="Cerrar" Command="{Binding CerrarCommand}" IsEnabled="{Binding !Ocupado}" AutomationProperties.Name="Cerrar" ToolTip.Tip="Cerrar (Esc)">
+                <c:Icono Dibujo="{StaticResource Icono.Cerrar}" />
+              </Button>
+            </Grid>
+            <Border DockPanel.Dock="Top" Classes="aviso grave" Margin="24,6,24,2" IsVisible="{Binding !!Error}" AutomationProperties.LiveSetting="Assertive">
+              <Grid ColumnDefinitions="Auto,*">
+                <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Mal}" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Mal}" />
+              </Grid>
+            </Border>
+            <ContentControl x:Name="Cuerpo" Content="{Binding}" Margin="24,8,24,22" />
+          </DockPanel>
+        </Border>
+      </Panel>
+
+      <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,26" Background="{StaticResource Tinta}" CornerRadius="9" Padding="16,9" MaxWidth="700" BoxShadow="0 6 20 0 #331B2430" IsVisible="{Binding !!Aviso}" AutomationProperties.LiveSetting="Polite">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <c:Icono Dibujo="{StaticResource Icono.Correcto}" Foreground="#8FE0B0" IsVisible="{Binding !AvisoEsProblema}" />
+          <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="#FFD27A" IsVisible="{Binding AvisoEsProblema}" />
+          <TextBlock Text="{Binding Aviso}" Foreground="White" TextWrapping="Wrap" MaxWidth="560" />
+          <Button Classes="icono" Padding="4" MinHeight="24" MinWidth="24" Command="{Binding QuitarAvisoCommand}" AutomationProperties.Name="Quitar el aviso">
+            <c:Icono Dibujo="{StaticResource Icono.Cerrar}" Foreground="White" Width="14" Height="14" />
+          </Button>
+        </StackPanel>
+      </Border>
+    </Panel>
+  </DockPanel>
+</Window>

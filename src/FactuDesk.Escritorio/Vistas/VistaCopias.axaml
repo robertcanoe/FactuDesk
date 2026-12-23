@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaCopias" x:DataType="m:ModeloCopias">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Hacerla en otro sitio…" Command="{Binding HacerEnCommand}" /><Button Classes="principal" Content="Hacer copia ahora" Command="{Binding HacerAhoraCommand}" /></StackPanel></c:Marco.Acciones>
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left" Width="860" Margin="0,0,0,28">
+        <ItemsControl ItemsSource="{Binding Problemas}" IsVisible="{Binding !!Problemas.Count}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Border Classes="aviso" Margin="0,0,0,6"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="apartado" Text="Dónde se guardan" /><TextBlock Text="{Binding Ultima}" TextWrapping="Wrap" />
+            <Border Classes="aviso" IsVisible="{Binding SinDestinos}"><TextBlock TextWrapping="Wrap" Text="Añade un USB o un disco. Mientras tanto las copias se quedan en este ordenador, y si se rompe las pierdes también." /></Border>
+            <ItemsControl ItemsSource="{Binding Destinos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaDestino"><Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,5"><c:Icono Dibujo="{StaticResource Icono.Usb}" Foreground="{StaticResource Acento}" /><StackPanel Grid.Column="1"><TextBlock Classes="fuerte" Text="{Binding Nombre}" /><TextBlock Classes="suave pequeno" Text="{Binding Ruta}" TextTrimming="PathSegmentEllipsis" /></StackPanel><TextBlock Grid.Column="2" Classes="suave" Text="{Binding Situacion}" /><Button Grid.Column="3" Classes="enlace" Content="Quitar" Command="{Binding $parent[UserControl].((m:ModeloCopias)DataContext).QuitarCommand}" CommandParameter="{Binding}" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <Button HorizontalAlignment="Left" Command="{Binding AnadirCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Añadir un USB o una carpeta" /></StackPanel></Button>
+            <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Lo mejor: dos USB que se turnan, con uno siempre fuera de casa. Las copias van cifradas." />
+            <c:Campo Titulo="¿Cada cuánto?"><ComboBox MaxWidth="340" HorizontalAlignment="Left" Width="340" ItemsSource="{x:Static m:ModeloCopias.Frecuencias}" SelectedItem="{Binding Frecuencia}" /></c:Campo>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="Tu hoja de recuperación" /><v:PanelHojas DataContext="{Binding Hojas}" /><Button Classes="enlace" HorizontalAlignment="Left" Margin="-6,0" Content="He perdido una hoja, o la ha visto alguien: hacer una nueva" Command="{Binding HojaNuevaCommand}" /></StackPanel></Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12"><TextBlock Classes="apartado" Text="Recuperar" /><TextBlock Classes="suave parrafo" Text="«Comprobar una copia» la abre con tu hoja y te dice si está bien, sin cambiar nada. Hazlo de vez en cuando." /><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Comprobar una copia…" Command="{Binding EnsayarCommand}" /><Button Content="Recuperar mis datos de una copia…" Command="{Binding RestaurarCommand}" /></StackPanel></StackPanel>
+        </Border>
+        <Border Classes="tarjeta"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="Llevarte tus datos" /><TextBlock Classes="suave parrafo" Text="Todo lo que hay en el programa, en PDF, Excel y otros formatos que abre cualquiera. No va cifrado y no sustituye a la copia de seguridad." /><Button HorizontalAlignment="Left" Content="Exportar todo…" Command="{Binding ExportarCommand}" /></StackPanel></Border>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

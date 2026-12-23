@@ -32,8 +32,6 @@ internal static class Montaje
 
     public static XElement Xml(this RegistroFacturacion r) => EsquemasAeat.LeerSeguro(r.Xml).Root!;
 
-    public static string? Valor(this XElement x, string ruta) => ruta.Split('/').Aggregate((XElement?)x, (n, paso) => n?.Element(Espacios.Informacion + paso))?.Value;
-
     /// <summary>Como si la AEAT hubiera contestado al último registro de la factura.</summary>
     public static void Responder(this Entorno e, long factura, ResultadoRegistro resultado, int? codigo = null) => e.Bd.Escribir(s =>
     {

@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:k="using:FactuDesk.Aplicacion.Contratos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaFacturas" x:DataType="m:ModeloFacturas">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Classes="buscar" Width="300" PlaceholderText="Buscar número, cliente, concepto…" Text="{Binding Texto}" AutomationProperties.Name="Buscar facturas" ToolTip.Tip="Ctrl+B">
+          <TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent>
+        </TextBox>
+        <Button Classes="principal" Command="{Binding NuevaCommand}" ToolTip.Tip="Ctrl+N"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Nueva factura" /></StackPanel></Button>
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnTodas}" Content="Todas" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnPendientes}" Content="{Binding TextoPendientes}" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnVencidas}" Content="{Binding TextoVencidas}" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnCobradas}" Content="Cobradas" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnBorradores}" Content="{Binding TextoBorradores}" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnDescartadas}" Content="Descartadas" />
+        </StackPanel>
+        <ToggleButton Grid.Column="1" Margin="0,0,10,0" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="suave" Text="Año" />
+          <ComboBox Width="104" ItemsSource="{Binding Anios}" SelectedItem="{Binding Anio}" AutomationProperties.Name="Año" />
+        </StackPanel>
+      </Grid>
+      <Border DockPanel.Dock="Top" Classes="tarjeta" Padding="16,12" Margin="0,0,0,12" IsVisible="{Binding MasFiltros}">
+        <WrapPanel ItemSpacing="16" LineSpacing="10">
+          <c:Campo Titulo="Desde"><CalendarDatePicker Width="140" SelectedDate="{Binding Desde, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+          <c:Campo Titulo="Hasta"><CalendarDatePicker Width="140" SelectedDate="{Binding Hasta, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+          <c:Campo Titulo="Importe desde"><c:CampoImporte Width="120" Valor="{Binding Minimo}" /></c:Campo>
+          <c:Campo Titulo="Importe hasta"><c:CampoImporte Width="120" Valor="{Binding Maximo}" /></c:Campo>
+          <Button Classes="enlace" VerticalAlignment="Bottom" Margin="0,0,0,4" Content="Quitar los filtros" Command="{Binding QuitarFiltrosCommand}" />
+        </WrapPanel>
+      </Border>
+      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="4,10,0,18" IsVisible="{Binding !Vacia}">
+        <TextBlock Classes="suave" Text="{Binding Pie}" />
+        <TextBlock Grid.Column="1" Classes="fuerte importe" Margin="0,0,18,0" Text="{Binding Suma}" />
+        <Button Grid.Column="2" Command="{Binding ExportarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Excel}" /><TextBlock Text="Exportar" /></StackPanel></Button>
+      </Grid>
+      <Border Classes="tarjeta" Padding="0">
+        <Panel>
+          <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoVacia}" />
+            <Button Classes="principal" HorizontalAlignment="Center" Content="Crear la primera" IsVisible="{Binding NoHayNinguna}" Command="{Binding NuevaCommand}" />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding !Vacia}">
+            <Border DockPanel.Dock="Top" Classes="cabeceraTabla">
+              <Grid ColumnDefinitions="124,92,*,112,124,132,36" ColumnSpacing="10">
+                <Button Classes="cabecera" Command="{Binding OrdenarCommand}" CommandParameter="{x:Static k:OrdenFacturas.Numero}"><TextBlock><Run Text="Número" /><Run Text="{Binding FlechaNumero}" /></TextBlock></Button>
+                <Button Grid.Column="1" Classes="cabecera" Command="{Binding OrdenarCommand}" CommandParameter="{x:Static k:OrdenFacturas.Fecha}"><TextBlock><Run Text="Fecha" /><Run Text="{Binding FlechaFecha}" /></TextBlock></Button>
+                <Button Grid.Column="2" Classes="cabecera" Command="{Binding OrdenarCommand}" CommandParameter="{x:Static k:OrdenFacturas.Cliente}"><TextBlock><Run Text="Cliente" /><Run Text="{Binding FlechaCliente}" /></TextBlock></Button>
+                <Button Grid.Column="3" Classes="cabecera derecha" Command="{Binding OrdenarCommand}" CommandParameter="{x:Static k:OrdenFacturas.Total}"><TextBlock><Run Text="Total" /><Run Text="{Binding FlechaTotal}" /></TextBlock></Button>
+                <TextBlock Grid.Column="4" Text="Cobro" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="5" Text="Hacienda" Margin="8,0,0,0" />
+              </Grid>
+            </Border>
+            <ListBox Classes="tabla" ItemsSource="{Binding Filas}" SelectedItem="{Binding Seleccionada}" c:Fila.Abrir="{Binding AbrirCommand}" AutomationProperties.Name="Facturas">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:FilaFactura">
+                  <Grid ColumnDefinitions="124,92,*,112,124,132,36" ColumnSpacing="10" Background="Transparent">
+                    <TextBlock Classes.suave="{Binding EsBorrador}" Text="{Binding Numero}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Fecha}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Cliente}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="3" Classes="importe" Text="{Binding Total}" />
+                    <ContentControl Grid.Column="4" Content="{Binding Estado}" Focusable="False" />
+                    <ContentControl Grid.Column="5" Content="{Binding Hacienda}" Focusable="False" />
+                    <Button Grid.Column="6" Classes="icono" Click="AlPulsarMenu" AutomationProperties.Name="Más acciones" ToolTip.Tip="Más acciones"><c:Icono Dibujo="{StaticResource Icono.Menu}" /></Button>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaFactura"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+            </ListBox>
+          </DockPanel>
+        </Panel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

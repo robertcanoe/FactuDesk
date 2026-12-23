@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaFichaCliente" x:DataType="m:ModeloFichaCliente">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones>
+      <Panel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding EstaActivo}">
+          <Button Command="{Binding EditarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Editar}" /><TextBlock Text="Editar" /></StackPanel></Button>
+          <Button Command="{Binding NuevoPresupuestoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Presupuesto" /></StackPanel></Button>
+          <Button Classes="principal" Command="{Binding NuevaFacturaCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Factura" /></StackPanel></Button>
+          <Button Classes="icono" Click="AlPulsarMenu" AutomationProperties.Name="Más acciones" ToolTip.Tip="Más acciones"><c:Icono Dibujo="{StaticResource Icono.Menu}" /></Button>
+        </StackPanel>
+        <Button IsVisible="{Binding EstaArchivado}" Content="Recuperar de los archivados" Command="{Binding RecuperarCommand}" />
+      </Panel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Classes="suave" Margin="0,-6,0,14" Text="{Binding Linea}" TextWrapping="Wrap" />
+      <Border DockPanel.Dock="Top" Classes="aviso" Margin="0,0,0,14" IsVisible="{Binding EstaBloqueado}"><TextBlock Text="Bloqueado: pidió que se borraran sus datos. Solo se conserva lo que obliga la ley." TextWrapping="Wrap" /></Border>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*" ColumnSpacing="14" Margin="0,0,0,16">
+        <Border Classes="tarjeta" Padding="18,14"><StackPanel Spacing="3"><TextBlock Classes="suave" Text="{Binding TituloAnio}" /><TextBlock Classes="apartado importe" HorizontalAlignment="Left" Text="{Binding FacturadoAnio}" /></StackPanel></Border>
+        <Border Grid.Column="1" Classes="tarjeta" Padding="18,14"><StackPanel Spacing="3"><TextBlock Classes="suave" Text="Facturado en total" /><TextBlock Classes="apartado importe" HorizontalAlignment="Left" Text="{Binding FacturadoTotal}" /></StackPanel></Border>
+        <Border Grid.Column="2" Classes="tarjeta" Padding="18,14"><StackPanel Spacing="3"><TextBlock Classes="suave" Text="Pendiente" /><TextBlock Classes="apartado importe" HorizontalAlignment="Left" Text="{Binding Pendiente}" /></StackPanel></Border>
+      </Grid>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+        <RadioButton Classes="filtro" GroupName="ficha" IsChecked="{Binding VerFacturas}" Content="Facturas" /><RadioButton Classes="filtro" GroupName="ficha" IsChecked="{Binding VerPresupuestos}" Content="Presupuestos" /><RadioButton Classes="filtro" GroupName="ficha" IsChecked="{Binding VerDatos}" Content="Datos" />
+      </StackPanel>
+      <Border Classes="tarjeta" Padding="0" Margin="0,0,0,20" VerticalAlignment="Top">
+        <Panel>
+          <Panel IsVisible="{Binding VerFacturas}">
+            <TextBlock Classes="suave" Margin="20" IsVisible="{Binding SinFacturas}" Text="Aún no le has hecho ninguna factura." />
+            <ListBox Classes="tabla" ItemsSource="{Binding Facturas}" c:Fila.Abrir="{Binding AbrirFacturaCommand}" IsVisible="{Binding !SinFacturas}" AutomationProperties.Name="Facturas de este cliente">
+              <ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaFactura"><Grid ColumnDefinitions="130,100,120,*" ColumnSpacing="14" Background="Transparent"><TextBlock Text="{Binding Numero}" /><TextBlock Grid.Column="1" Text="{Binding Fecha}" /><TextBlock Grid.Column="2" Classes="importe" Text="{Binding Total}" /><ContentControl Grid.Column="3" Content="{Binding Estado}" Focusable="False" /></Grid></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaFactura"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+            </ListBox>
+          </Panel>
+          <Panel IsVisible="{Binding VerPresupuestos}">
+            <TextBlock Classes="suave" Margin="20" IsVisible="{Binding SinPresupuestos}" Text="Aún no le has hecho ningún presupuesto." />
+            <ListBox Classes="tabla" ItemsSource="{Binding Presupuestos}" c:Fila.Abrir="{Binding AbrirPresupuestoCommand}" IsVisible="{Binding !SinPresupuestos}" AutomationProperties.Name="Presupuestos de este cliente">
+              <ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaPresupuesto"><Grid ColumnDefinitions="130,100,120,*" ColumnSpacing="14" Background="Transparent"><TextBlock Text="{Binding Numero}" /><TextBlock Grid.Column="1" Text="{Binding Fecha}" /><TextBlock Grid.Column="2" Classes="importe" Text="{Binding Total}" /><ContentControl Grid.Column="3" Content="{Binding Estado}" Focusable="False" /></Grid></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaPresupuesto"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+            </ListBox>
+          </Panel>
+          <ItemsControl IsVisible="{Binding VerDatos}" ItemsSource="{Binding Datos}" Margin="20,14">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="m:Dato"><Grid ColumnDefinitions="130,*" Margin="0,6"><TextBlock Classes="suave" VerticalAlignment="Top" Text="{Binding Nombre}" /><SelectableTextBlock Grid.Column="1" Text="{Binding Valor}" TextWrapping="Wrap" /></Grid></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

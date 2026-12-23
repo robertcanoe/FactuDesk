@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../Comun/*.cs" LinkBase="Comun" />
+    <Compile Include="../FactuDesk.Fiscal.Pruebas/ServidorAeatDePrueba.cs" LinkBase="Comun" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FactuDesk.Escritorio/FactuDesk.Escritorio.csproj" />
+  </ItemGroup>
+</Project>

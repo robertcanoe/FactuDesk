@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:i="using:FactuDesk.Aplicacion.Inicio"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaInicio" x:DataType="m:ModeloInicio">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <Button Classes="principal" Command="{Binding NuevaFacturaCommand}" ToolTip.Tip="Ctrl+N">
+        <StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Nueva factura" /></StackPanel>
+      </Button>
+    </c:Marco.Acciones>
+    <ScrollViewer>
+      <StackPanel Spacing="16" Margin="0,0,0,24">
+        <ItemsControl ItemsSource="{Binding Avisos}" IsVisible="{Binding !!Avisos.Count}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="i:AvisoInicio">
+              <Border Classes="aviso" Classes.grave="{Binding Grave}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Ojo}" Margin="0,0,12,0" IsVisible="{Binding !Grave}" />
+                  <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Mal}" Margin="0,0,12,0" IsVisible="{Binding Grave}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Texto}" TextWrapping="Wrap" />
+                  <Button Grid.Column="2" Margin="16,0,0,0" Content="{Binding Boton}" Command="{Binding $parent[UserControl].((m:ModeloInicio)DataContext).AtenderCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="enlace" Margin="0,-10,0,0" Content="{Binding TextoMasAvisos}" IsVisible="{Binding HayMasAvisos}" Command="{Binding VerMasAvisosCommand}" />
+
+        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+          <Button Classes="plano" Command="{Binding VerInformesCommand}">
+            <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="{Binding TituloAnio}" /><TextBlock Classes="cifra" Text="{Binding FacturadoAnio}" /><TextBlock Classes="suave pequeno" Text="{Binding FacturasAnio}" /></StackPanel></Border>
+          </Button>
+          <Button Grid.Column="1" Classes="plano" Command="{Binding VerInformesCommand}">
+            <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="{Binding TituloMes}" /><TextBlock Classes="cifra" Text="{Binding FacturadoMes}" /><TextBlock Classes="suave pequeno" Text="{Binding FacturasMes}" /></StackPanel></Border>
+          </Button>
+          <Button Grid.Column="2" Classes="plano" Command="{Binding VerPendientesCommand}">
+            <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="Pendiente de cobro" /><TextBlock Classes="cifra" Text="{Binding Pendiente}" /><TextBlock Classes="suave pequeno" Text="{Binding Pendientes}" /></StackPanel></Border>
+          </Button>
+          <Button Grid.Column="3" Classes="plano" Command="{Binding VerCobradasCommand}">
+            <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="{Binding TituloCobrado}" /><TextBlock Classes="cifra" Text="{Binding Cobrado}" /><TextBlock Classes="suave pequeno" Text="{Binding Cobros}" /></StackPanel></Border>
+          </Button>
+        </Grid>
+        <TextBlock Classes="suave pequeno" Margin="2,-8,0,0" Text="Facturado: importes sin IVA. Pendiente y cobrado: lo que paga el cliente." />
+
+        <Grid ColumnDefinitions="5*,6*" ColumnSpacing="14">
+          <Border Classes="tarjeta">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="apartado" Text="Facturación por meses" Margin="0,0,0,16" />
+              <Grid RowDefinitions="*,Auto,Auto" AutomationProperties.Name="{Binding Leyenda}">
+                <ItemsControl x:Name="Grafico" ItemsSource="{Binding Barras}" Height="232" VerticalAlignment="Bottom">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:BarraMes">
+                      <!-- Todo el alto responde al ratón, no solo la barra -->
+                      <Button Classes="barra" ToolTip.Tip="{Binding Texto}" ToolTip.ShowDelay="0" AutomationProperties.Name="{Binding Texto}">
+                        <Border Height="{Binding AltoVisible}" Width="20" CornerRadius="4,4,0,0" Background="{StaticResource Acento}" VerticalAlignment="Bottom" HorizontalAlignment="Center" />
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Grid.Row="1" Classes="linea" />
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding Barras}" Margin="0,6,0,0">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:BarraMes"><TextBlock Classes="pequeno suave" Classes.fuerte="{Binding EsActual}" HorizontalAlignment="Center" Text="{Binding Inicial}" /></DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </DockPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="tarjeta" Padding="6,18,6,10">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="apartado" Text="Últimas facturas" Margin="12,0,0,8" />
+              <Button DockPanel.Dock="Bottom" Classes="enlace" Margin="6,4,0,0" HorizontalAlignment="Left" Command="{Binding VerTodasCommand}" IsVisible="{Binding !SinFacturas}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Ver todas" /><c:Icono Dibujo="{StaticResource Icono.Adelante}" Width="15" Height="15" /></StackPanel>
+              </Button>
+              <Panel>
+                <StackPanel IsVisible="{Binding SinFacturas}" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,24">
+                  <TextBlock Classes="suave" HorizontalAlignment="Center" Text="Aún no tienes facturas." />
+                  <Button HorizontalAlignment="Center" Content="Crear la primera" Command="{Binding NuevaFacturaCommand}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Ultimas}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:FilaFactura">
+                      <Button Classes="plano" Padding="12,7" CornerRadius="6" Command="{Binding $parent[UserControl].((m:ModeloInicio)DataContext).AbrirFacturaCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Leida}">
+                        <Grid ColumnDefinitions="104,*,96,112" ColumnSpacing="8">
+                          <TextBlock Text="{Binding Numero}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Cliente}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Classes="importe" Text="{Binding Total}" />
+                          <ContentControl Grid.Column="3" Content="{Binding Estado}" Focusable="False" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Panel>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

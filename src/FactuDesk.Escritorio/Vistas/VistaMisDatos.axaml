@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaMisDatos" x:DataType="m:ModeloMisDatos">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><Button Classes="principal" Content="Guardar" Command="{Binding GuardarCommand}" /></c:Marco.Acciones>
+    <ScrollViewer><StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,28"><TextBlock Classes="suave" Text="Se usarán en las próximas facturas. Las ya emitidas no cambian." /><Border Classes="tarjeta" Padding="22"><v:FormularioEmisor DataContext="{Binding Datos}" /></Border></StackPanel></ScrollViewer>
+  </c:Marco>
+</UserControl>

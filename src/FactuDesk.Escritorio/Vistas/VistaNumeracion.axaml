@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaNumeracion" x:DataType="m:ModeloNumeracion">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><Button Command="{Binding NuevaCommand}" IsVisible="{Binding !Creando}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Otra numeración" /></StackPanel></Button></c:Marco.Acciones>
+    <ScrollViewer>
+      <StackPanel Spacing="16" Margin="0,0,0,28">
+        <TextBlock Classes="suave parrafo" Text="El número lo pone el programa al emitir, seguido y sin huecos. Cada año empieza de nuevo. Una numeración ya usada no se puede cambiar: si necesitas otra, créala." />
+        <Border Classes="tarjeta" IsVisible="{Binding Creando}">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="220,170,130,*" ColumnSpacing="14"><c:Campo Titulo="Para"><ComboBox ItemsSource="{x:Static m:ModeloNumeracion.Usos}" SelectedItem="{Binding Uso}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Letras" Error="{Binding Errores[prefijo]}"><TextBox Text="{Binding Prefijo}" MaxLength="10" PlaceholderText="F2" /></c:Campo><c:Campo Grid.Column="2" Titulo="Empezar en el" Error="{Binding Errores[primerNumero]}"><c:CampoImporte Valor="{Binding Primero}" Decimales="0" EsDinero="False" /></c:Campo><TextBlock Grid.Column="3" Classes="suave" VerticalAlignment="Bottom" Margin="0,0,0,9" Text="{Binding Muestra}" /></Grid>
+            <Button Classes="principal" HorizontalAlignment="Right" Content="Crear" Command="{Binding CrearCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta" Padding="0">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="cabeceraTabla" Padding="18,8"><Grid ColumnDefinitions="220,150,170,110,*" ColumnSpacing="12"><TextBlock Text="Para" /><TextBlock Grid.Column="1" Text="Numeración" /><TextBlock Grid.Column="2" Text="El siguiente será" /></Grid></Border>
+            <ItemsControl ItemsSource="{Binding Series}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaSerie"><Border BorderBrush="{StaticResource Linea}" BorderThickness="0,0,0,1" Padding="18,6" MinHeight="46"><Grid ColumnDefinitions="220,150,170,110,*" ColumnSpacing="12"><TextBlock Text="{Binding Uso}" /><TextBlock Grid.Column="1" Classes="fuerte" Text="{Binding Nombre}" /><TextBlock Grid.Column="2" Text="{Binding Siguiente}" /><TextBlock Grid.Column="3" Classes="suave" Text="{Binding Situacion}" /><StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right"><Button Classes="enlace" Content="Usar como habitual" IsVisible="{Binding SePuedeMarcar}" Command="{Binding $parent[UserControl].((m:ModeloNumeracion)DataContext).MarcarCommand}" CommandParameter="{Binding}" /><Button Classes="enlace" Content="Retirar" IsVisible="{Binding SePuedeRetirar}" Command="{Binding $parent[UserControl].((m:ModeloNumeracion)DataContext).RetirarCommand}" CommandParameter="{Binding}" /><Button Classes="enlace" Content="Volver a usar" IsVisible="{Binding SePuedeRecuperar}" Command="{Binding $parent[UserControl].((m:ModeloNumeracion)DataContext).RecuperarCommand}" CommandParameter="{Binding}" /></StackPanel></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

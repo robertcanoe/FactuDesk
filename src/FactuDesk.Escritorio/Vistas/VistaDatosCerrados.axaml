@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDatosCerrados" x:DataType="m:ModeloDatosCerrados">
+  <Border Classes="tarjeta" Padding="32" Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="16">
+      <StackPanel Orientation="Horizontal" Spacing="12"><c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Ojo}" Width="26" Height="26" /><TextBlock Classes="titulo" Text="{Binding Titulo}" AutomationProperties.HeadingLevel="1" /></StackPanel>
+      <TextBlock Classes="parrafo" Text="{Binding Texto}" />
+      <Border Classes="aviso grave" IsVisible="{Binding !!Error}" AutomationProperties.LiveSetting="Assertive"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Mal}" /></Border>
+      <StackPanel Spacing="10" IsVisible="{Binding FaltaLaClave}"><c:Campo Titulo="Tu clave de recuperación" Ayuda="{Binding AyudaClave}"><TextBox FontFamily="Consolas, monospace" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" Text="{Binding Clave}" /></c:Campo><Button Classes="principal" HorizontalAlignment="Left" Content="Abrir mis datos" Command="{Binding AbrirConClaveCommand}" IsDefault="True" /></StackPanel>
+      <Border Classes="linea" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Content="Recuperar una copia de seguridad…" Command="{Binding RestaurarCommand}" /><Button Content="Probar otra vez" Command="{Binding ProbarOtraVezCommand}" /><Button Classes="enlace" Content="Guardar un informe de errores" Command="{Binding GuardarInformeCommand}" /></WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,481 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- Colores con contraste comprobado: docs/UX_UI_PLAN.md §3. El tema oscuro, si llega, solo cambia estas líneas. -->
+      <SolidColorBrush x:Key="Tinta" Color="#1B2430" />
+      <SolidColorBrush x:Key="Suave" Color="#55606E" />
+      <SolidColorBrush x:Key="Fondo" Color="#F5F7F9" />
+      <SolidColorBrush x:Key="Papel" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Linea" Color="#E1E6EB" />
+      <SolidColorBrush x:Key="BordeCampo" Color="#7B8794" />
+      <SolidColorBrush x:Key="Acento" Color="#1F5FA6" />
+      <SolidColorBrush x:Key="AcentoFuerte" Color="#184B84" />
+      <SolidColorBrush x:Key="AcentoClaro" Color="#E7F0FA" />
+      <SolidColorBrush x:Key="Bien" Color="#1C6E40" />
+      <SolidColorBrush x:Key="BienFondo" Color="#E6F4EC" />
+      <SolidColorBrush x:Key="Dato" Color="#1A528F" />
+      <SolidColorBrush x:Key="DatoFondo" Color="#E7F0FA" />
+      <SolidColorBrush x:Key="Ojo" Color="#7A4F00" />
+      <SolidColorBrush x:Key="OjoFondo" Color="#FFF3D6" />
+      <SolidColorBrush x:Key="Mal" Color="#A4231B" />
+      <SolidColorBrush x:Key="MalFondo" Color="#FCEBE9" />
+      <SolidColorBrush x:Key="Neutro" Color="#4B5563" />
+      <SolidColorBrush x:Key="NeutroFondo" Color="#ECEFF3" />
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <x:Double x:Key="ControlContentThemeFontSize">14</x:Double>
+      <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#66717F" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#66717F" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#66717F" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#7B8794" />
+      <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#7B8794" />
+      <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="#FFFFFF" />
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Window, UserControl">
+    <Setter Property="FontFamily" Value="fonts:Inter#Inter, $Default" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+  </Style>
+
+  <!-- Textos -->
+  <Style Selector="TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.titulo">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.apartado">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.cifra">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFeatures" Value="tnum" />
+  </Style>
+  <Style Selector="TextBlock.fuerte">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.suave">
+    <Setter Property="Foreground" Value="{StaticResource Suave}" />
+  </Style>
+  <Style Selector="TextBlock.pequeno">
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="TextBlock.parrafo">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineHeight" Value="20" />
+  </Style>
+  <Style Selector="TextBlock.importe">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="FontFeatures" Value="tnum" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{StaticResource Mal}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.campo">
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Margin" Value="0,0,0,5" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <!-- Botones -->
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="Background" Value="{StaticResource Papel}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Fondo}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+  </Style>
+  <Style Selector="Button.principal">
+    <Setter Property="Background" Value="{StaticResource Acento}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoFuerte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AcentoFuerte}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource NeutroFondo}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Linea}" />
+    <Setter Property="Foreground" Value="#6B7480" />
+  </Style>
+  <Style Selector="Button.peligro">
+    <Setter Property="Background" Value="{StaticResource Mal}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Mal}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.peligro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#861B14" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.enlace">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource Acento}" />
+    <Setter Property="Padding" Value="6,4" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="Button.enlace:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+    <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
+  </Style>
+  <Style Selector="Button.enlace:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.icono">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="Foreground" Value="{StaticResource Suave}" />
+  </Style>
+  <Style Selector="Button.icono:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource NeutroFondo}" />
+  </Style>
+  <!-- Fila o tarjeta que se pulsa entera -->
+  <Style Selector="Button.plano">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.plano:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#EDF2F7" />
+  </Style>
+  <!-- Las dos opciones grandes del asistente -->
+  <Style Selector="Button.opcion">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="22,18" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderBrush" Value="{StaticResource Linea}" />
+  </Style>
+  <!-- Columna de un gráfico: responde en todo su alto -->
+  <Style Selector="Button.barra">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Bottom" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="Button.cabecera">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{StaticResource Suave}" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button.cabecera.derecha">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="HorizontalContentAlignment" Value="Right" />
+  </Style>
+
+  <Style Selector="ToggleButton">
+    <Setter Property="Background" Value="{StaticResource Papel}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Fondo}" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+  </Style>
+  <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+    <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
+  </Style>
+  <Style Selector="ToggleButton.enlace">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Acento}" />
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+
+  <!-- El foco del teclado se ve siempre -->
+  <Style Selector=":is(Button):focus-visible">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{StaticResource Tinta}" BorderThickness="2" CornerRadius="7" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Navegación lateral -->
+  <Style Selector="ListBox.menu">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="ListBox.menu ListBoxItem">
+    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.menu ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource NeutroFondo}" />
+  </Style>
+  <Style Selector="ListBox.menu ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+    <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
+  </Style>
+  <Style Selector="ListBox.menu ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Tablas -->
+  <Style Selector="ListBox.tabla">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBox.tabla ListBoxItem">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="BorderBrush" Value="{StaticResource Linea}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.tabla ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F1F5F9" />
+  </Style>
+  <Style Selector="ListBox.tabla ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+    <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+  </Style>
+  <Style Selector="ListBox.lectura ListBoxItem">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+
+  <!-- Elegir una de varias: en fila o en columna -->
+  <Style Selector="ListBox.opciones">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBox.opciones ListBoxItem">
+    <Setter Property="Padding" Value="12,7" />
+    <Setter Property="Margin" Value="0,0,8,6" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.opciones.columna ListBoxItem">
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="Padding" Value="14,9" />
+  </Style>
+  <Style Selector="ListBox.opciones ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Fondo}" />
+  </Style>
+  <Style Selector="ListBox.opciones ListBoxItem:selected">
+    <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ListBox.opciones ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+    <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
+  </Style>
+  <Style Selector="Border.cabeceraTabla">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="12,2" />
+    <Setter Property="BorderBrush" Value="{StaticResource Linea}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.cabeceraTabla TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Suave}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Superficies -->
+  <Style Selector="Border.tarjeta">
+    <Setter Property="Background" Value="{StaticResource Papel}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Linea}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="18" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.aviso">
+    <Setter Property="Background" Value="{StaticResource OjoFondo}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,8" />
+  </Style>
+  <Style Selector="Border.aviso.grave">
+    <Setter Property="Background" Value="{StaticResource MalFondo}" />
+  </Style>
+  <Style Selector="Border.aviso.bien">
+    <Setter Property="Background" Value="{StaticResource BienFondo}" />
+  </Style>
+  <Style Selector="Border.aviso.dato">
+    <Setter Property="Background" Value="{StaticResource DatoFondo}" />
+  </Style>
+  <Style Selector="Border.linea">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{StaticResource Linea}" />
+  </Style>
+
+  <!-- Filtros en línea: ( Todas )  Pendientes 3 … -->
+  <Style Selector="RadioButton.filtro">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="Marco" CornerRadius="17" Padding="{TemplateBinding Padding}" Background="Transparent">
+          <ContentPresenter x:Name="Contenido" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{StaticResource Suave}" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.filtro:pointerover /template/ Border#Marco">
+    <Setter Property="Background" Value="{StaticResource NeutroFondo}" />
+  </Style>
+  <Style Selector="RadioButton.filtro:checked /template/ Border#Marco">
+    <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
+  </Style>
+  <Style Selector="RadioButton.filtro:checked /template/ ContentPresenter#Contenido">
+    <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
+    <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="RadioButton.filtro:focus-visible">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{StaticResource Tinta}" BorderThickness="2" CornerRadius="18" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Campos -->
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Foreground" Value="#66717F" />
+  </Style>
+  <Style Selector="TextBox.parrafo">
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+  </Style>
+  <Style Selector="ComboBox, CalendarDatePicker">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="TextBox.numero">
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="FontFeatures" Value="tnum" />
+  </Style>
+  <Style Selector="TextBox.numero.mal /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource Mal}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="CalendarDatePicker">
+    <Setter Property="SelectedDateFormat" Value="Custom" />
+    <Setter Property="CustomDateFormatString" Value="dd/MM/yyyy" />
+  </Style>
+  <Style Selector="RadioButton, CheckBox">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="8,4,0,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="c|Icono">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Rótulo encima, control, y debajo la ayuda o el error -->
+  <Style Selector="c|Campo">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <TextBlock Classes="campo" Text="{TemplateBinding Titulo}" />
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+          <TextBlock Classes="pequeno suave" Margin="0,4,0,0" TextWrapping="Wrap" Text="{TemplateBinding Ayuda}" IsVisible="{Binding !!Ayuda, RelativeSource={RelativeSource TemplatedParent}}" />
+          <TextBlock Classes="pequeno error" Margin="0,4,0,0" Text="{TemplateBinding Error}" IsVisible="{Binding !!Error, RelativeSource={RelativeSource TemplatedParent}}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Lo común a todas las pantallas: título, botones, el problema que haya y el contenido -->
+  <Style Selector="c|Marco">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel Margin="28,20,28,0">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" MinHeight="40" Margin="0,0,0,14">
+            <Button Classes="icono" Margin="-8,0,4,0" Command="{TemplateBinding Volver}" IsVisible="{TemplateBinding SePuedeVolver}" AutomationProperties.Name="Volver" ToolTip.Tip="Volver (Esc)">
+              <c:Icono Dibujo="{StaticResource Icono.Atras}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="titulo" Text="{TemplateBinding Titulo}" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
+            <ContentPresenter Grid.Column="2" Content="{TemplateBinding Acciones}" VerticalAlignment="Center" />
+          </Grid>
+          <Border DockPanel.Dock="Top" Classes="aviso grave" Margin="0,0,0,14" IsVisible="{Binding !!Error, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.LiveSetting="Assertive">
+            <Grid ColumnDefinitions="Auto,*">
+              <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Mal}" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="1" Text="{TemplateBinding Error}" TextWrapping="Wrap" Foreground="{StaticResource Mal}" />
+            </Grid>
+          </Border>
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="MenuItem">
+    <Setter Property="MinHeight" Value="34" />
+  </Style>
+  <Style Selector="ToolTip">
+    <Setter Property="MaxWidth" Value="320" />
+  </Style>
+</Styles>

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System" xmlns:ds="using:FactuDesk.Dominio.Series"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaCobro" x:DataType="m:DialogoCobro">
+  <StackPanel Spacing="16">
+    <TextBlock Classes="apartado" Text="{Binding TextoPendiente}" />
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="14"><c:Campo Titulo="Importe" Error="{Binding Errores[Importe]}"><c:CampoImporte Valor="{Binding Importe}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Fecha" Error="{Binding Errores[Fecha]}"><CalendarDatePicker SelectedDate="{Binding Fecha, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo></Grid>
+    <StackPanel>
+      <TextBlock Classes="campo" Text="Cómo" />
+      <ListBox Classes="opciones" ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}" SelectionMode="AlwaysSelected" AutomationProperties.Name="Cómo se ha pagado">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemTemplate><DataTemplate x:DataType="ds:FormaPago"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </StackPanel>
+    <c:Campo Titulo="Nota (opcional)"><TextBox Text="{Binding Nota}" /></c:Campo>
+    <ItemsControl ItemsSource="{Binding Preguntas}" IsVisible="{Binding !!Preguntas.Count}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Border Classes="aviso" Margin="0,0,0,6"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    <TextBlock Classes="fuerte" Text="{Binding Resultado}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="{Binding Boton}" Command="{Binding RegistrarCommand}" IsDefault="True" /></StackPanel>
+  </StackPanel>
+</UserControl>

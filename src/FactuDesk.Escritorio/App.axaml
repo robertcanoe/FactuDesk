@@ -1,0 +1,30 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:v="using:FactuDesk.Escritorio.Vistas"
+             x:Class="FactuDesk.Escritorio.App" RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Recursos/Iconos.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#1F5FA6" ErrorText="#A4231B" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="/Recursos/Estilos.axaml" />
+  </Application.Styles>
+  <Application.DataTemplates>
+    <!-- Una etiqueta de estado: icono y palabra. Sin palabra, solo el icono. -->
+    <DataTemplate x:DataType="m:Etiqueta">
+      <Border Background="{Binding Fondo}" CornerRadius="11" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="5">
+          <c:Icono Dibujo="{Binding Dibujo}" Foreground="{Binding Tinta}" Width="14" Height="14" />
+          <TextBlock Text="{Binding Texto}" Foreground="{Binding Tinta}" FontSize="13" FontWeight="Medium" IsVisible="{Binding !!Texto.Length}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <v:SelectorVistas />
+  </Application.DataTemplates>
+</Application>

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaHistorial" x:DataType="m:ModeloHistorial">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <Border Classes="tarjeta" Padding="0" Margin="0,0,0,20">
+      <DockPanel>
+        <Button DockPanel.Dock="Bottom" Classes="enlace" HorizontalAlignment="Center" Margin="0,8" Content="Ver más" IsVisible="{Binding HayMas}" Command="{Binding VerMasCommand}" />
+        <ListBox Classes="tabla lectura" ItemsSource="{Binding Eventos}" AutomationProperties.Name="Historial"><ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaEvento"><Grid ColumnDefinitions="160,*"><TextBlock Classes="suave" Text="{Binding Cuando}" /><TextBlock Grid.Column="1" Text="{Binding Texto}" TextTrimming="CharacterEllipsis" /></Grid></DataTemplate></ListBox.ItemTemplate><ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaEvento"><Setter Property="AutomationProperties.Name" Value="{Binding Texto}" /></Style></ListBox.Styles></ListBox>
+      </DockPanel>
+    </Border>
+  </c:Marco>
+</UserControl>

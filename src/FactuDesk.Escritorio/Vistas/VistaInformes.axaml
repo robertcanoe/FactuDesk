@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System" xmlns:i="using:FactuDesk.Aplicacion.Informes"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaInformes" x:DataType="m:ModeloInformes">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding TienePeriodo}"><TextBlock Classes="suave" Text="Periodo" /><ComboBox Width="240" ItemsSource="{Binding Periodos}" SelectedItem="{Binding Periodo}" AutomationProperties.Name="Periodo"><ComboBox.ItemTemplate><DataTemplate x:DataType="i:Periodo"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+        <RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnVentas}" Content="Ventas" /><RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnPorCliente}" Content="Por cliente" /><RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnIva}" Content="IVA" />
+        <RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnRetenciones}" Content="Retenciones" /><RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnCobros}" Content="Cobrado" /><RadioButton Classes="filtro" GroupName="informe" IsChecked="{Binding EnPendiente}" Content="Pendiente" />
+      </WrapPanel>
+      <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,14,0,20">
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Command="{Binding ExcelCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Excel}" /><TextBlock Text="Exportar a Excel" /></StackPanel></Button><Button Content="CSV" Command="{Binding CsvCommand}" />
+          <Button IsVisible="{Binding TienePeriodo}" Command="{Binding LibroCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Libro}" /><TextBlock Text="Libro de facturas para Hacienda o tu asesor" /></StackPanel></Button>
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Notas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><TextBlock Classes="suave pequeno" Text="{Binding}" TextWrapping="Wrap" Margin="0,1" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel>
+      <Border Classes="tarjeta" Padding="0,14,0,8" VerticalAlignment="Top">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="apartado" Margin="18,0,18,10" Text="{Binding TituloInforme}" />
+          <Panel>
+            <TextBlock Classes="suave" Margin="18,10,18,16" IsVisible="{Binding Vacio}" Text="No hay nada en este periodo." />
+            <DockPanel IsVisible="{Binding !Vacio}">
+              <c:FilaDeTabla DockPanel.Dock="Top" Celdas="{Binding Cabecera}" EsCabecera="True" />
+              <c:FilaDeTabla DockPanel.Dock="Bottom" Celdas="{Binding Totales}" EsTotal="True" IsVisible="{Binding HayTotales}" />
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Filas}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaInforme"><c:FilaDeTabla Celdas="{Binding Celdas}" /></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Panel>
+        </DockPanel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

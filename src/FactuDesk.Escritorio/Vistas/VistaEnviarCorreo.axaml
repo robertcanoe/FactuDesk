@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaEnviarCorreo" x:DataType="m:DialogoCorreo">
+  <StackPanel Spacing="14">
+    <Border Classes="aviso" IsVisible="{Binding PreguntaConsentimiento}">
+      <StackPanel Spacing="6"><TextBlock Text="{Binding TextoConsentimiento}" TextWrapping="Wrap" /><StackPanel Orientation="Horizontal" Spacing="12"><CheckBox Content="Ya lo ha aceptado" IsChecked="{Binding Acepta}" /><Button Classes="enlace" Content="Pedírselo" Command="{Binding PedirPermisoCommand}" /></StackPanel></StackPanel>
+    </Border>
+    <c:Campo Titulo="Para" Error="{Binding Errores[para]}"><TextBox Text="{Binding Para}" /></c:Campo>
+    <c:Campo Titulo="Asunto" Error="{Binding Errores[asunto]}"><TextBox Text="{Binding Asunto}" /></c:Campo>
+    <c:Campo Titulo="Mensaje"><TextBox Classes="parrafo" Height="150" Text="{Binding Mensaje}" /></c:Campo>
+    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !PidiendoPermiso}"><c:Icono Dibujo="{StaticResource Icono.Factura}" Foreground="{StaticResource Suave}" /><TextBlock Classes="suave" Text="{Binding Adjunto}" /></StackPanel>
+    <Border Classes="aviso dato" IsVisible="{Binding SinCuenta}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="Aún no has conectado tu correo. Conéctalo una vez y las enviarás desde aquí, o usa tu programa de siempre." TextWrapping="Wrap" /><Button Grid.Column="1" Content="Conectar mi correo" Command="{Binding ConfigurarCommand}" /></Grid></Border>
+    <Grid ColumnDefinitions="*,Auto"><Button Classes="enlace" Margin="-6,0,0,0" HorizontalAlignment="Left" Content="Abrir en mi programa de correo" Command="{Binding EnMiProgramaCommand}" IsVisible="{Binding !PidiendoPermiso}" /><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Enviar" Command="{Binding EnviarCommand}" IsEnabled="{Binding HayCuenta}" IsVisible="{Binding !PidiendoPermiso}" /><Button Classes="principal" Content="Preparar el correo" Command="{Binding EnviarCommand}" IsVisible="{Binding PidiendoPermiso}" /></StackPanel></Grid>
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+  </StackPanel>
+</UserControl>

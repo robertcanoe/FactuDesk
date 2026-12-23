@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaConfiguracion" x:DataType="m:ModeloConfiguracion">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <ScrollViewer>
+      <Border Classes="tarjeta" Padding="0" VerticalAlignment="Top" Margin="0,0,0,24" MaxWidth="940" HorizontalAlignment="Left" Width="940">
+        <ListBox Classes="tabla" ItemsSource="{Binding Filas}" c:Fila.Abrir="{Binding AbrirCommand}" AutomationProperties.Name="Configuración">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:FilaConfiguracion">
+              <Grid ColumnDefinitions="Auto,200,*,Auto" ColumnSpacing="14" Background="Transparent" MinHeight="54">
+                <c:Icono Dibujo="{Binding Dibujo}" Foreground="{StaticResource Acento}" />
+                <TextBlock Grid.Column="1" Classes="fuerte" Text="{Binding Nombre}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Ojo}" Width="16" Height="16" IsVisible="{Binding Ojo}" /><TextBlock Classes="suave" Text="{Binding Situacion}" TextTrimming="CharacterEllipsis" MaxWidth="600" /></StackPanel>
+                <c:Icono Grid.Column="3" Dibujo="{StaticResource Icono.Derecha}" Foreground="{StaticResource Suave}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+          <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaConfiguracion"><Setter Property="AutomationProperties.Name" Value="{Binding Nombre}" /><Setter Property="AutomationProperties.HelpText" Value="{Binding Situacion}" /></Style></ListBox.Styles>
+        </ListBox>
+      </Border>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

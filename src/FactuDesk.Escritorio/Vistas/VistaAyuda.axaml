@@ -1,0 +1,9 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:e="using:FactuDesk.Escritorio" xmlns:s="using:System"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaAyuda" x:DataType="m:DialogoAyuda">
+  <DockPanel>
+    <Expander DockPanel.Dock="Bottom" Header="Otros temas" HorizontalAlignment="Stretch" Margin="0,16,0,0">
+      <ScrollViewer MaxHeight="260"><ItemsControl ItemsSource="{x:Static m:DialogoAyuda.Otros}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="e:TemaAyuda"><Button Classes="enlace" HorizontalAlignment="Left" Content="{Binding Titulo}" Command="{Binding $parent[UserControl].((m:DialogoAyuda)DataContext).VerCommand}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+    </Expander>
+    <ScrollViewer><ItemsControl ItemsSource="{Binding Tema.Parrafos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" LineHeight="22" Margin="0,0,14,12" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+  </DockPanel>
+</UserControl>

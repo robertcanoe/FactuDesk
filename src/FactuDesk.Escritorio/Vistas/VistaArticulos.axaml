@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaArticulos" x:DataType="m:ModeloArticulos">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Classes="buscar" Width="280" PlaceholderText="Buscar…" Text="{Binding Texto}" AutomationProperties.Name="Buscar productos y servicios" ToolTip.Tip="Ctrl+B"><TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent></TextBox>
+        <Button Classes="principal" Command="{Binding NuevoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Añadir" /></StackPanel></Button>
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10"><TextBlock Classes="suave" Text="Cambiar un precio no afecta a las facturas ni a los presupuestos ya hechos." TextWrapping="Wrap" /><CheckBox Grid.Column="1" Content="Ver los archivados" IsChecked="{Binding Archivados}" /></Grid>
+      <TextBlock DockPanel.Dock="Bottom" Classes="suave" Margin="4,12,0,20" Text="{Binding Pie}" IsVisible="{Binding !Vacia}" />
+      <Border Classes="tarjeta" Padding="0">
+        <Panel>
+          <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoVacia}" />
+            <Button Classes="principal" HorizontalAlignment="Center" Content="Añadir el primero" IsVisible="{Binding NoHayNinguno}" Command="{Binding NuevoCommand}" />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding !Vacia}">
+            <Border DockPanel.Dock="Top" Classes="cabeceraTabla"><Grid ColumnDefinitions="*,140,130,130,36" ColumnSpacing="14"><TextBlock Text="Nombre" /><TextBlock Grid.Column="1" Classes="importe" Text="Precio sin IVA" /><TextBlock Grid.Column="2" Text="IVA" /><TextBlock Grid.Column="3" Text="Unidad" /></Grid></Border>
+            <ListBox Classes="tabla" ItemsSource="{Binding Filas}" c:Fila.Abrir="{Binding AbrirCommand}" AutomationProperties.Name="Productos y servicios">
+              <ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaArticulo"><Grid ColumnDefinitions="*,140,130,130,36" ColumnSpacing="14" Background="Transparent"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Classes="importe" Text="{Binding Precio}" /><TextBlock Grid.Column="2" Text="{Binding Iva}" /><TextBlock Grid.Column="3" Text="{Binding Unidad}" /><Button Grid.Column="4" Classes="icono" Click="AlPulsarMenu" AutomationProperties.Name="Más acciones"><c:Icono Dibujo="{StaticResource Icono.Menu}" /></Button></Grid></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaArticulo"><Setter Property="AutomationProperties.Name" Value="{Binding Nombre}" /></Style></ListBox.Styles>
+            </ListBox>
+          </DockPanel>
+        </Panel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

@@ -2,6 +2,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../recursos/aeat/*.xsd" LogicalName="aeat/%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="FactuDesk.Fiscal.Pruebas" />
+    <InternalsVisibleTo Include="FactuDesk.Escritorio.Pruebas" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../FactuDesk.Aplicacion/FactuDesk.Aplicacion.csproj" />

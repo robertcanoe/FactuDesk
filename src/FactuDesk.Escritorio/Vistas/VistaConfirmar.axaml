@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaConfirmar" x:DataType="m:DialogoConfirmar">
+  <StackPanel Spacing="16">
+    <TextBlock Classes="parrafo" Text="{Binding Texto}" />
+    <c:Campo Titulo="{Binding Pide}" IsVisible="{Binding !!Pide}"><TextBox Text="{Binding Escrito}" /></c:Campo>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="{Binding Si}" Command="{Binding AceptarCommand}" IsVisible="{Binding !Peligro}" /><Button Classes="peligro" Content="{Binding Si}" Command="{Binding AceptarCommand}" IsVisible="{Binding Peligro}" /></StackPanel>
+  </StackPanel>
+</UserControl>

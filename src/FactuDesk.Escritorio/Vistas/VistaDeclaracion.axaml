@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:d="using:FactuDesk.Aplicacion.Documentos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDeclaracion" x:DataType="m:DialogoDeclaracion">
+  <DockPanel MaxHeight="620">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,16,0,0"><Button Content="Imprimir" Command="{Binding ImprimirCommand}" /><Button Content="Guardar en PDF" Command="{Binding GuardarPdfCommand}" /><Button Classes="principal" Content="Cerrar" Command="{Binding CerrarCommand}" /></StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="12" Margin="0,0,16,0">
+        <TextBlock Classes="fuerte" Text="{Binding Cabecera}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Apartados}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="d:BloqueHoja"><StackPanel Margin="0,0,0,10" Spacing="3"><TextBlock Classes="fuerte pequeno" Text="{Binding Titulo}" TextWrapping="Wrap" IsVisible="{Binding !!Titulo}" /><SelectableTextBlock Text="{Binding Texto}" TextWrapping="Wrap" LineHeight="20" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

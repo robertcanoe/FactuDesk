@@ -1,0 +1,9 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaImprimir" x:DataType="m:DialogoImprimir">
+  <StackPanel Spacing="16">
+    <TextBlock Classes="parrafo" IsVisible="{Binding NoHayImpresoras}" Text="No hay ninguna impresora instalada en este ordenador. Puedes guardar el PDF y llevarlo a imprimir a otro sitio." />
+    <Grid ColumnDefinitions="*,90" ColumnSpacing="14" IsVisible="{Binding HayImpresoras}"><c:Campo Titulo="Impresora"><ComboBox ItemsSource="{Binding Impresoras}" SelectedItem="{Binding Impresora}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Copias"><c:CampoImporte Valor="{Binding Ejemplares}" Decimales="0" EsDinero="False" /></c:Campo></Grid>
+    <TextBlock Classes="suave pequeno" IsVisible="{Binding HayImpresoras}" Text="Se imprime a tamaño real, para que el código QR se pueda leer." TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Imprimir" Command="{Binding ImprimirCommand}" IsDefault="True" IsVisible="{Binding HayImpresoras}" /></StackPanel>
+  </StackPanel>
+</UserControl>

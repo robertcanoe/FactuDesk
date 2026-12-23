@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaSeguridad" x:DataType="m:ModeloSeguridad">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left" Width="760" Margin="0,0,0,28">
+        <Border Classes="aviso bien"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><c:Icono Dibujo="{StaticResource Icono.Escudo}" Foreground="{StaticResource Bien}" /><TextBlock Grid.Column="1" TextWrapping="Wrap" Text="Tus datos y tus copias están cifrados. Quien se lleve el ordenador o el USB no puede leerlos." /></Grid></Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="14">
+            <TextBlock Classes="apartado" Text="PIN para entrar" />
+            <TextBlock Classes="suave parrafo" Text="Es opcional. Evita que alguien que se siente en tu ordenador vea tus facturas. Ponlo si lo usa más gente." />
+            <StackPanel Spacing="14" IsVisible="{Binding NoTienePin}"><Grid ColumnDefinitions="200,200,Auto" ColumnSpacing="14"><c:Campo Titulo="PIN" Error="{Binding Errores[pin]}" Ayuda="Seis cifras o más."><TextBox PasswordChar="●" Text="{Binding Pin}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Escríbelo otra vez"><TextBox PasswordChar="●" Text="{Binding Repetido}" /></c:Campo><Button Grid.Column="2" Classes="principal" VerticalAlignment="Top" Margin="0,24,0,0" Content="Activar" Command="{Binding PonerPinCommand}" /></Grid></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding TienePin}"><c:Campo Titulo="Bloquear después de"><ComboBox Width="170" ItemsSource="{x:Static m:ModeloSeguridad.Esperas}" SelectedItem="{Binding Espera}" /></c:Campo><Button VerticalAlignment="Bottom" Content="Quitar el PIN" Command="{Binding QuitarPinCommand}" /></StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta"><StackPanel Spacing="12"><TextBlock Classes="apartado" Text="Comprobar mis datos" /><TextBlock Classes="suave parrafo" Text="Repasa todas tus facturas, sus PDF y lo comunicado a Hacienda, y comprueba que nadie haya cambiado nada por fuera del programa." /><Button HorizontalAlignment="Left" Content="Comprobar ahora" Command="{Binding ComprobarCommand}" /><TextBlock Classes="fuerte" Text="{Binding Resultado}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" /><ItemsControl ItemsSource="{Binding Problemas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><TextBlock Classes="error" Text="{Binding}" Margin="0,2" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

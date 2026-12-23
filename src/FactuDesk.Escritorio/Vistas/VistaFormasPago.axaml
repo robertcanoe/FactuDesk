@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaFormasPago" x:DataType="m:ModeloFormasPago">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Añadir otra" Command="{Binding AnadirCommand}" /><Button Classes="principal" Content="Guardar" Command="{Binding GuardarCommand}" /></StackPanel></c:Marco.Acciones>
+    <ScrollViewer>
+      <StackPanel Spacing="16" Margin="0,0,0,28">
+        <Border Classes="tarjeta" Padding="18,12">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,*,110,130,90,90" ColumnSpacing="12"><TextBlock Classes="campo" Text="Nombre" /><TextBlock Grid.Column="1" Classes="campo" Text="Lo que pone en la factura" /><TextBlock Grid.Column="2" Classes="campo" Text="Días de plazo" /><TextBlock Grid.Column="3" Classes="campo" Text="Poner el IBAN" /><TextBlock Grid.Column="4" Classes="campo" Text="En uso" /><TextBlock Grid.Column="5" Classes="campo" Text="Habitual" /></Grid>
+            <ItemsControl ItemsSource="{Binding Formas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaFormaPago"><Grid ColumnDefinitions="*,*,110,130,90,90" ColumnSpacing="12" Margin="0,4"><TextBox Text="{Binding Nombre}" AutomationProperties.Name="Nombre" /><TextBox Grid.Column="1" Text="{Binding TextoFactura}" AutomationProperties.Name="Lo que pone en la factura" /><c:CampoImporte Grid.Column="2" Valor="{Binding Dias}" Decimales="0" EsDinero="False" AutomationProperties.Name="Días de plazo" /><CheckBox Grid.Column="3" HorizontalAlignment="Center" IsChecked="{Binding MuestraIban}" AutomationProperties.Name="Poner el IBAN" /><CheckBox Grid.Column="4" HorizontalAlignment="Center" IsChecked="{Binding Activa}" AutomationProperties.Name="En uso" /><RadioButton Grid.Column="5" HorizontalAlignment="Center" GroupName="habitual" IsChecked="{Binding Habitual}" AutomationProperties.Name="Habitual" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta"><c:Campo Titulo="¿Cuántos días valen tus presupuestos?"><c:CampoImporte Width="110" HorizontalAlignment="Left" Valor="{Binding DiasPresupuesto}" Decimales="0" EsDinero="False" /></c:Campo></Border>
+      </StackPanel>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

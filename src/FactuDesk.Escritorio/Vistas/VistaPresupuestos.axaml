@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaPresupuestos" x:DataType="m:ModeloPresupuestos">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Classes="buscar" Width="280" PlaceholderText="Buscar número, cliente, concepto…" Text="{Binding Texto}" AutomationProperties.Name="Buscar presupuestos" ToolTip.Tip="Ctrl+B"><TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent></TextBox>
+        <Button Classes="principal" Command="{Binding NuevoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Nuevo presupuesto" /></StackPanel></Button>
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+        <RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnTodos}" Content="Todos" /><RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnEsperando}" Content="{Binding TextoEsperando}" /><RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnAceptados}" Content="{Binding TextoAceptados}" />
+        <RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnFacturados}" Content="Facturados" /><RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnRechazados}" Content="Rechazados" /><RadioButton Classes="filtro" GroupName="presupuestos" IsChecked="{Binding EnBorradores}" Content="{Binding TextoBorradores}" />
+      </StackPanel>
+      <Border Classes="tarjeta" Padding="0" Margin="0,0,0,20">
+        <Panel>
+          <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+            <TextBlock Classes="suave parrafo" TextAlignment="Center" Text="{Binding TextoVacia}" />
+            <Button Classes="principal" HorizontalAlignment="Center" Content="Hacer el primero" IsVisible="{Binding NoHayNinguno}" Command="{Binding NuevoCommand}" />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding !Vacia}">
+            <Border DockPanel.Dock="Top" Classes="cabeceraTabla"><Grid ColumnDefinitions="124,92,2*,2*,112,230,126" ColumnSpacing="10"><TextBlock Text="Número" /><TextBlock Grid.Column="1" Text="Fecha" /><TextBlock Grid.Column="2" Text="Cliente" /><TextBlock Grid.Column="3" Text="Título" /><TextBlock Grid.Column="4" Classes="importe" Text="Total" /><TextBlock Grid.Column="5" Margin="8,0,0,0" Text="Situación" /></Grid></Border>
+            <ListBox Classes="tabla" ItemsSource="{Binding Filas}" c:Fila.Abrir="{Binding AbrirCommand}" AutomationProperties.Name="Presupuestos">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:FilaPresupuesto">
+                  <Grid ColumnDefinitions="124,92,2*,2*,112,230,126" ColumnSpacing="10" Background="Transparent">
+                    <TextBlock Text="{Binding Numero}" /><TextBlock Grid.Column="1" Text="{Binding Fecha}" /><TextBlock Grid.Column="2" Text="{Binding Cliente}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="3" Classes="suave" Text="{Binding TituloCorto}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="4" Classes="importe" Text="{Binding Total}" /><ContentControl Grid.Column="5" Content="{Binding Estado}" Focusable="False" />
+                    <Button Grid.Column="6" MinHeight="32" Padding="10,4" HorizontalAlignment="Right" Content="Hacer factura" IsVisible="{Binding SePuedeFacturar}" Command="{Binding $parent[UserControl].((m:ModeloPresupuestos)DataContext).HacerFacturaCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaPresupuesto"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+            </ListBox>
+          </DockPanel>
+        </Panel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

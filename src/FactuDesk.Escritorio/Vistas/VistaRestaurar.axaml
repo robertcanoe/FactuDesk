@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaRestaurar" x:DataType="m:DialogoRestaurar">
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="8">
+      <TextBlock Classes="fuerte" Text="1. Elige la copia" />
+      <StackPanel Orientation="Horizontal" Spacing="10"><Button Command="{Binding ElegirCarpetaCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Usb}" /><TextBlock Text="Buscar en un USB o carpeta" /></StackPanel></Button><Button Content="Elegir un archivo" Command="{Binding ElegirArchivoCommand}" /></StackPanel>
+      <Border Classes="tarjeta" Padding="0" IsVisible="{Binding HayLista}">
+        <ListBox Classes="tabla" MaxHeight="190" ItemsSource="{Binding Copias}" SelectedItem="{Binding Elegida}" AutomationProperties.Name="Copias encontradas">
+          <ListBox.ItemTemplate><DataTemplate x:DataType="m:FilaCopia"><Grid ColumnDefinitions="140,*" ColumnSpacing="12"><TextBlock Classes="fuerte" Text="{Binding Fecha}" /><TextBlock Grid.Column="1" Classes="suave" Text="{Binding Detalle}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detalle}" /></Grid></DataTemplate></ListBox.ItemTemplate>
+          <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaCopia"><Setter Property="AutomationProperties.Name" Value="{Binding Fecha}" /></Style></ListBox.Styles>
+        </ListBox>
+      </Border>
+    </StackPanel>
+    <StackPanel Spacing="6" IsVisible="{Binding HayElegida}"><TextBlock Classes="fuerte" Text="2. Escribe tu clave de recuperación" /><TextBox Text="{Binding Clave}" FontFamily="Consolas, monospace" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" AutomationProperties.Name="Clave de recuperación" /><TextBlock Classes="suave pequeno" Text="{Binding AyudaClave}" /></StackPanel>
+    <StackPanel Spacing="8" IsVisible="{Binding PideConfirmar}">
+      <Border Classes="aviso"><TextBlock Text="Tus datos de ahora se sustituyen por los de la copia. Antes se guarda una copia de los actuales, por si te arrepientes." TextWrapping="Wrap" /></Border>
+      <c:Campo Titulo="Para confirmar, escribe RESTAURAR"><TextBox Text="{Binding Confirmacion}" /></c:Campo>
+    </StackPanel>
+    <Border Classes="aviso bien" IsVisible="{Binding !!Correcto.Length}"><TextBlock Text="{Binding Correcto}" TextWrapping="Wrap" /></Border>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cerrar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="{Binding Boton}" Command="{Binding SeguirCommand}" /></StackPanel>
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+  </StackPanel>
+</UserControl>

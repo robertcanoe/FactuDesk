@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.FormularioEmisor" x:DataType="m:EditorEmisor">
+  <StackPanel Spacing="14">
+    <Grid ColumnDefinitions="*,170" ColumnSpacing="14"><c:Campo Titulo="Nombre y apellidos" Ayuda="Como consta en Hacienda." Error="{Binding Errores[NombreFiscal]}"><TextBox Text="{Binding NombreFiscal}" /></c:Campo><c:Campo Grid.Column="1" Titulo="NIF" Error="{Binding Errores[Nif]}"><StackPanel><TextBox Text="{Binding Nif}" MaxLength="14" /><TextBlock Classes="pequeno error" Margin="0,4,0,0" IsVisible="{Binding NifMal}" Text="No es correcto. Revisa la letra." /></StackPanel></c:Campo></Grid>
+    <c:Campo Titulo="Nombre comercial (opcional)" Error="{Binding Errores[NombreComercial]}"><TextBox Text="{Binding NombreComercial}" /></c:Campo>
+    <c:Campo Titulo="Dirección" Error="{Binding Errores[Direccion]}"><TextBox Text="{Binding Direccion}" /></c:Campo>
+    <Grid ColumnDefinitions="120,*,*" ColumnSpacing="14"><c:Campo Titulo="Código postal" Error="{Binding Errores[CodigoPostal]}"><TextBox Text="{Binding CodigoPostal}" MaxLength="5" /></c:Campo><c:Campo Grid.Column="1" Titulo="Localidad" Error="{Binding Errores[Localidad]}"><TextBox Text="{Binding Localidad}" /></c:Campo><c:Campo Grid.Column="2" Titulo="Provincia" Error="{Binding Errores[Provincia]}"><ComboBox ItemsSource="{x:Static m:EditorEmisor.Provincias}" SelectedItem="{Binding Provincia}" /></c:Campo></Grid>
+    <Border Classes="aviso grave" IsVisible="{Binding !!NoCubierto}"><TextBlock Text="{Binding NoCubierto}" TextWrapping="Wrap" /></Border>
+    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14"><c:Campo Titulo="Teléfono" Error="{Binding Errores[Telefono]}"><TextBox Text="{Binding Telefono}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Correo" Error="{Binding Errores[Email]}"><TextBox Text="{Binding Email}" /></c:Campo><c:Campo Grid.Column="2" Titulo="Web (opcional)"><TextBox Text="{Binding Web}" /></c:Campo></Grid>
+    <c:Campo Titulo="IBAN" Ayuda="Para que te paguen por transferencia. Saldrá en tus facturas." Error="{Binding Errores[Iban]}"><StackPanel><TextBox Text="{Binding Iban}" MaxLength="42" /><TextBlock Classes="pequeno error" Margin="0,4,0,0" IsVisible="{Binding IbanMal}" Text="Este IBAN no es correcto. Revisa los números." /></StackPanel></c:Campo>
+    <c:Campo Titulo="Logotipo (opcional)" Error="{Binding Errores[Logo]}">
+      <StackPanel Orientation="Horizontal" Spacing="12"><Border Classes="tarjeta" Padding="8" IsVisible="{Binding HayLogo}"><Image Source="{Binding VistaLogo}" Height="48" MaxWidth="200" /></Border><Button Content="Elegir imagen…" Command="{Binding ElegirLogoCommand}" /><Button Classes="enlace" Content="Quitar" IsVisible="{Binding HayLogo}" Command="{Binding QuitarLogoCommand}" /></StackPanel>
+    </c:Campo>
+    <StackPanel>
+      <TextBlock Classes="campo" Text="¿Atiendes a tus clientes en un local abierto al público?" />
+      <StackPanel Orientation="Horizontal" Spacing="18"><RadioButton GroupName="local" Content="Sí" IsChecked="{Binding TieneLocal}" /><RadioButton GroupName="local" Content="No" IsChecked="{Binding NoTieneLocal}" /></StackPanel>
+      <TextBlock Classes="suave pequeno" Text="Si no lo tienes, en Andalucía los presupuestos y facturas deben informar al pie de las hojas de quejas. El programa pone el texto." TextWrapping="Wrap" />
+    </StackPanel>
+    <c:Campo Titulo="Texto al pie de tus documentos" Ayuda="Lo propone el programa. Puedes cambiarlo."><StackPanel><TextBox Classes="parrafo" MinHeight="92" FontSize="13" Text="{Binding TextoPie}" /><Button Classes="enlace" Margin="-6,2,0,0" HorizontalAlignment="Left" Content="Volver al texto recomendado" Command="{Binding PieRecomendadoCommand}" /></StackPanel></c:Campo>
+  </StackPanel>
+</UserControl>

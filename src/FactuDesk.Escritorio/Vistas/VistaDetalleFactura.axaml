@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDetalleFactura" x:DataType="m:ModeloDetalleFactura">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="principal" IsVisible="{Binding SePuedeCobrar}" Command="{Binding CobrarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Cobro}" /><TextBlock Text="{Binding TextoCobro}" /></StackPanel></Button>
+        <Button Command="{Binding EnviarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Correo}" /><TextBlock Text="Enviar" /></StackPanel></Button>
+        <Button Command="{Binding ImprimirCommand}" ToolTip.Tip="Ctrl+P"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Imprimir}" /><TextBlock Text="Imprimir" /></StackPanel></Button>
+        <Button Classes="icono" Click="AlPulsarMenu" AutomationProperties.Name="Más acciones" ToolTip.Tip="Más acciones"><c:Icono Dibujo="{StaticResource Icono.Menu}" /></Button>
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="18" Margin="0,-6,0,14">
+        <Button Classes="enlace" Margin="-6,0,0,0" Content="{Binding Cliente}" Command="{Binding VerClienteCommand}" ToolTip.Tip="Ver su ficha" />
+        <TextBlock Classes="suave" Text="{Binding Emitida}" />
+        <ContentControl Content="{Binding Estado}" Focusable="False" />
+        <TextBlock Classes="suave" Text="{Binding Vencimiento}" />
+      </StackPanel>
+
+      <Border DockPanel.Dock="Top" Classes="aviso" Margin="0,0,0,14" IsVisible="{Binding HayProblema}">
+        <Grid ColumnDefinitions="Auto,*">
+          <c:Icono Dibujo="{StaticResource Icono.Aviso}" Foreground="{StaticResource Ojo}" VerticalAlignment="Top" Margin="0,3,12,0" />
+          <StackPanel Grid.Column="1" Spacing="6">
+            <TextBlock Classes="fuerte" Text="{Binding Problema.Problema.Titulo}" TextWrapping="Wrap" />
+            <TextBlock Classes="parrafo" Text="{Binding Problema.Problema.Explicacion}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,2">
+              <ItemsControl ItemsSource="{Binding Salidas}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="m:Salida"><Button Content="{Binding Texto}" Command="{Binding $parent[UserControl].((m:ModeloDetalleFactura)DataContext).ResolverCommand}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ToggleButton Classes="enlace" Content="Detalle técnico" IsChecked="{Binding VerDetalleTecnico}" />
+            </StackPanel>
+            <SelectableTextBlock Classes="pequeno suave" IsVisible="{Binding VerDetalleTecnico}" Text="{Binding Problema.Problema.Detalle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid ColumnDefinitions="*,360" ColumnSpacing="24">
+        <Border Background="{StaticResource NeutroFondo}" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,20">
+          <Panel>
+            <ScrollViewer IsVisible="{Binding !SinPdf}">
+              <ItemsControl ItemsSource="{Binding Paginas}" MaxWidth="780" Margin="24" AutomationProperties.Name="PDF original">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate><Border BoxShadow="0 2 10 0 #221B2430" Background="White"><Image Source="{Binding}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Classes="suave parrafo" MaxWidth="420" TextAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding SinPdf}" Text="El PDF de esta factura no está en el programa: se recuperó después de restaurar una copia. Tu cliente tiene el suyo." />
+          </Panel>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+          <StackPanel Spacing="18" Margin="0,0,2,20">
+            <Border Classes="tarjeta">
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+                <TextBlock Classes="apartado" Grid.ColumnSpan="2" Text="Cobro" Margin="0,0,0,4" />
+                <TextBlock Grid.Row="1" Text="Total a pagar" /><TextBlock Grid.Row="1" Grid.Column="1" Classes="importe" Text="{Binding TotalPagar}" />
+                <TextBlock Grid.Row="2" Text="Cobrado" /><TextBlock Grid.Row="2" Grid.Column="1" Classes="importe" Text="{Binding Cobrado}" />
+                <TextBlock Grid.Row="3" Classes="fuerte" Text="Pendiente" /><TextBlock Grid.Row="3" Grid.Column="1" Classes="importe fuerte" Text="{Binding Pendiente}" />
+              </Grid>
+            </Border>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="apartado" Text="Historial" />
+              <ItemsControl ItemsSource="{Binding Historial}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:Hito">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <ContentControl Content="{Binding Marca}" VerticalAlignment="Top" Focusable="False" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" IsVisible="{Binding !EsEnlace}" />
+                        <Button Classes="enlace" Padding="0" MinHeight="22" HorizontalAlignment="Left" IsVisible="{Binding EsEnlace}" Command="{Binding $parent[UserControl].((m:ModeloDetalleFactura)DataContext).VerOtraCommand}" CommandParameter="{Binding}"><TextBlock Text="{Binding Texto}" TextWrapping="Wrap" /></Button>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Classes="pequeno suave" Text="{Binding Cuando}" />
+                          <Button Classes="enlace" Padding="4,0" MinHeight="20" FontSize="13" Content="Anular" IsVisible="{Binding SePuedeAnular}" Command="{Binding $parent[UserControl].((m:ModeloDetalleFactura)DataContext).AnularCobroCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Anular este cobro" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <c:Campo Titulo="Nota interna" Ayuda="Solo la ves tú. No sale en la factura."><TextBox Classes="parrafo" MinHeight="64" Text="{Binding Nota}" LostFocus="AlDejarNota" /></c:Campo>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

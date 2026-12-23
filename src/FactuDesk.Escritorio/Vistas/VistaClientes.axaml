@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaClientes" x:DataType="m:ModeloClientes">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
+    <c:Marco.Acciones>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Classes="buscar" Width="280" PlaceholderText="Buscar nombre, NIF, correo…" Text="{Binding Texto}" AutomationProperties.Name="Buscar clientes" ToolTip.Tip="Ctrl+B"><TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent></TextBox>
+        <Button Command="{Binding ImportarCommand}" Content="Importar…" />
+        <Button Classes="principal" Command="{Binding NuevoCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Cliente nuevo" /></StackPanel></Button>
+      </StackPanel>
+    </c:Marco.Acciones>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+        <RadioButton Classes="filtro" GroupName="clientes" IsChecked="{Binding Todos}" Content="Todos" />
+        <RadioButton Classes="filtro" GroupName="clientes" IsChecked="{Binding SoloDeudores}" Content="Me deben dinero" />
+        <RadioButton Classes="filtro" GroupName="clientes" IsChecked="{Binding Archivados}" Content="Archivados" />
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Bottom" Classes="suave" Margin="4,12,0,20" Text="{Binding Pie}" IsVisible="{Binding !Vacia}" />
+      <Border Classes="tarjeta" Padding="0">
+        <Panel>
+          <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoVacia}" />
+            <Button Classes="principal" HorizontalAlignment="Center" Content="Añadir el primero" IsVisible="{Binding NoHayNinguno}" Command="{Binding NuevoCommand}" />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding !Vacia}">
+            <Border DockPanel.Dock="Top" Classes="cabeceraTabla"><Grid ColumnDefinitions="*,120,130,130,230,36" ColumnSpacing="10"><TextBlock Text="Nombre" /><TextBlock Grid.Column="1" Text="NIF" /><TextBlock Grid.Column="2" Classes="importe" Text="Facturado" ToolTip.Tip="Sin IVA" /><TextBlock Grid.Column="3" Classes="importe" Text="Pendiente" /></Grid></Border>
+            <ListBox Classes="tabla" ItemsSource="{Binding Filas}" c:Fila.Abrir="{Binding AbrirCommand}" AutomationProperties.Name="Clientes">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:FilaCliente">
+                  <Grid ColumnDefinitions="*,120,130,130,230,36" ColumnSpacing="10" Background="Transparent">
+                    <TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Classes="suave" Text="{Binding Nif}" /><TextBlock Grid.Column="2" Classes="importe" Text="{Binding Facturado}" /><TextBlock Grid.Column="3" Classes="importe" Text="{Binding Pendiente}" /><TextBlock Grid.Column="4" Classes="suave pequeno" Text="{Binding Desde}" />
+                    <Button Grid.Column="5" Classes="icono" Command="{Binding $parent[UserControl].((m:ModeloClientes)DataContext).FacturaCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Hacerle una factura" ToolTip.Tip="Hacerle una factura"><c:Icono Dibujo="{StaticResource Icono.Factura}" /></Button>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="m:FilaCliente"><Setter Property="AutomationProperties.Name" Value="{Binding Leida}" /></Style></ListBox.Styles>
+            </ListBox>
+          </DockPanel>
+        </Panel>
+      </Border>
+    </DockPanel>
+  </c:Marco>
+</UserControl>

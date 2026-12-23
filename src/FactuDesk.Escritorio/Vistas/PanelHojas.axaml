@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.PanelHojas" x:DataType="m:HojasRecuperacion">
+  <StackPanel Spacing="12">
+    <TextBlock Classes="parrafo" Text="Es una hoja con una clave. Sin ella, si se rompe este ordenador, las copias no se pueden abrir: nadie más la tiene, y nadie puede recuperarla. Se imprimen dos: una para casa y otra para guardar en otro sitio." />
+    <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Command="{Binding ImprimirCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Imprimir}" /><TextBlock Text="Imprimir las dos hojas" /></StackPanel></Button><Button Content="No tengo impresora" ToolTip.Tip="Guardarlas en un USB para imprimirlas en otro sitio" Command="{Binding GuardarCommand}" /><Button Classes="enlace" Content="Ya las tengo: comprobarlo" Command="{Binding PreguntarCommand}" /></WrapPanel>
+    <Border Classes="tarjeta" IsVisible="{Binding Comprobando}">
+      <StackPanel Spacing="12"><TextBlock Text="Coge una de las hojas y escribe estos dos grupos. Así sabemos que la tienes y que se lee bien." TextWrapping="Wrap" /><Grid ColumnDefinitions="*,*" ColumnSpacing="14"><c:Campo Titulo="{Binding Pregunta1}"><TextBox Text="{Binding Respuesta1}" MaxLength="7" FontFamily="Consolas, monospace" /></c:Campo><c:Campo Grid.Column="1" Titulo="{Binding Pregunta2}"><TextBox Text="{Binding Respuesta2}" MaxLength="7" FontFamily="Consolas, monospace" /></c:Campo></Grid><Button Classes="principal" HorizontalAlignment="Right" Content="Comprobar" Command="{Binding ComprobarCommand}" /></StackPanel>
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Comprobada}"><c:Icono Dibujo="{StaticResource Icono.Correcto}" Foreground="{StaticResource Bien}" /><TextBlock Foreground="{StaticResource Bien}" Text="Hoja guardada y comprobada" /></StackPanel>
+  </StackPanel>
+</UserControl>

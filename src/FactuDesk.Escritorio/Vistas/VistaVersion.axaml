@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:e="using:FactuDesk.Escritorio"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaVersion" x:DataType="m:ModeloVersion">
+  <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
+    <ScrollViewer>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="18" Margin="0,0,0,28">
+        <Border Classes="tarjeta" VerticalAlignment="Top"><StackPanel Spacing="6"><TextBlock Classes="apartado" Text="Ayuda" Margin="0,0,0,4" /><TextBlock Classes="suave pequeno" Text="Pulsa F1 en cualquier pantalla para ver la suya." /><ItemsControl ItemsSource="{x:Static m:ModeloVersion.Temas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="e:TemaAyuda"><Button Classes="enlace" HorizontalAlignment="Left" Margin="-6,0" Content="{Binding Titulo}" Command="{Binding $parent[UserControl].((m:ModeloVersion)DataContext).AbrirTemaCommand}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+        <StackPanel Grid.Column="1" Spacing="16">
+          <Border Classes="tarjeta"><StackPanel Spacing="10"><TextBlock Classes="apartado" Text="{Binding Version}" /><Button HorizontalAlignment="Left" Content="Instalar una versión nueva…" Command="{Binding BuscarVersionCommand}" /><TextBlock Text="{Binding TextoVersionNueva}" TextWrapping="Wrap" IsVisible="{Binding !!TextoVersionNueva.Length}" /><Button Classes="principal" HorizontalAlignment="Left" Content="Hacer la copia e instalarla" IsVisible="{Binding !!VersionNueva}" Command="{Binding InstalarVersionCommand}" /></StackPanel></Border>
+          <Border Classes="tarjeta"><StackPanel Spacing="10"><TextBlock Classes="apartado" Text="Declaración responsable" /><TextBlock Classes="suave" Text="{Binding TextoDeclaracion}" TextWrapping="Wrap" /><Button HorizontalAlignment="Left" Content="Verla" Command="{Binding VerDeclaracionCommand}" /></StackPanel></Border>
+          <Border Classes="tarjeta"><StackPanel Spacing="10"><TextBlock Classes="apartado" Text="Si algo falla" /><TextBlock Classes="suave" TextWrapping="Wrap" Text="Guarda un informe para poder arreglarlo. Dice qué ha fallado y dónde. No lleva nombres, NIF, importes ni facturas." /><Button HorizontalAlignment="Left" Content="Guardar un informe de errores…" Command="{Binding GuardarInformeCommand}" /></StackPanel></Border>
+          <Expander Header="Programas de otras personas que van dentro" HorizontalAlignment="Stretch"><ItemsControl ItemsSource="{x:Static m:ModeloVersion.Componentes}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:Componente"><Grid ColumnDefinitions="190,*" Margin="0,3"><TextBlock Text="{Binding Nombre}" /><TextBlock Grid.Column="1" Classes="suave pequeno" Text="{Binding Licencia}" TextWrapping="Wrap" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </c:Marco>
+</UserControl>

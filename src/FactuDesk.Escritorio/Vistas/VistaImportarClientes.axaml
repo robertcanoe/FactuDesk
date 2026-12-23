@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:s="using:System"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaImportarClientes" x:DataType="m:DialogoImportarClientes">
+  <StackPanel Spacing="14">
+    <TextBlock Classes="parrafo" Text="Elige una hoja de Excel o un CSV con una fila por cliente. La primera fila tiene que decir qué es cada columna: Nombre, NIF, Dirección, Código postal, Localidad, Correo, Teléfono…" />
+    <Button Content="Elegir archivo…" Command="{Binding ElegirCommand}" HorizontalAlignment="Left" />
+    <TextBlock Classes="fuerte" Text="{Binding Resumen}" IsVisible="{Binding !!Resumen.Length}" />
+    <Border Classes="tarjeta" Padding="14,10" IsVisible="{Binding Hay}"><ItemsControl ItemsSource="{Binding Muestra}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><TextBlock Text="{Binding}" Margin="0,3" TextTrimming="CharacterEllipsis" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Border>
+    <ItemsControl ItemsSource="{Binding Avisos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><TextBlock Classes="pequeno suave" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Añadirlos" Command="{Binding ImportarCommand}" /></StackPanel>
+  </StackPanel>
+</UserControl>

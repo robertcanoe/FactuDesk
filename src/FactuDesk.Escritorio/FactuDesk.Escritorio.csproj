@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Datos de quien produce el programa. El archivo está fuera de git: el repositorio es público (docs/INSTALACION.md). -->
+  <Import Project="$(MSBuildThisFileDirectory)../../productor.props" Condition="Exists('$(MSBuildThisFileDirectory)../../productor.props')" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>FactuDesk</AssemblyName>
+    <RootNamespace>FactuDesk.Escritorio</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Recursos/factudesk.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AssemblyTitle Condition="'$(EntornoAeat)' == 'Produccion'">FactuDesk</AssemblyTitle>
+    <AssemblyTitle Condition="'$(EntornoAeat)' != 'Produccion'">FactuDesk (pruebas)</AssemblyTitle>
+    <!-- Un solo idioma y sin depurador gráfico: menos archivos que instalar -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Recursos/factudesk.ico" />
+    <AssemblyMetadata Include="EntornoAeat" Value="$(EntornoAeat)" />
+    <AssemblyMetadata Include="Productor.NombreRazon" Value="$(ProductorNombreRazon)" />
+    <AssemblyMetadata Include="Productor.Nif" Value="$(ProductorNif)" />
+    <AssemblyMetadata Include="Productor.Direccion" Value="$(ProductorDireccion)" />
+    <AssemblyMetadata Include="Productor.Localidad" Value="$(ProductorLocalidad)" />
+    <AssemblyMetadata Include="Productor.IdSistema" Value="$(ProductorIdSistema)" />
+    <AssemblyMetadata Include="Productor.FechaDeclaracion" Value="$(ProductorFechaDeclaracion)" />
+    <AssemblyMetadata Include="Productor.LugarDeclaracion" Value="$(ProductorLugarDeclaracion)" />
+    <InternalsVisibleTo Include="FactuDesk.Escritorio.Pruebas" />
+    <None Include="../../LICENCIAS.txt" Link="LICENCIAS.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NetCoreRoot)ThirdPartyNotices.txt" Link="LICENCIAS-dotnet.txt" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(NetCoreRoot)ThirdPartyNotices.txt')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FactuDesk.Fiscal.Verifactu/FactuDesk.Fiscal.Verifactu.csproj" />
+    <ProjectReference Include="../FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
+  </ItemGroup>
+
+  <!-- La edición real no se puede compilar sin saber quién responde del programa -->
+  <Target Name="ComprobarProductor" BeforeTargets="CoreCompile">
+    <Error Condition="'$(EntornoAeat)' != 'Pruebas' And '$(EntornoAeat)' != 'Produccion'" Text="EntornoAeat tiene que ser Pruebas o Produccion." />
+    <Error Condition="'$(EntornoAeat)' == 'Produccion' And ('$(ProductorNombreRazon)' == '' Or '$(ProductorNif)' == '' Or '$(ProductorDireccion)' == '' Or '$(ProductorLocalidad)' == '' Or '$(ProductorIdSistema)' == '' Or '$(ProductorFechaDeclaracion)' == '' Or '$(ProductorLugarDeclaracion)' == '')"
+           Text="Falta productor.props, o algún dato en él. La edición real lleva dentro la declaración responsable y no se puede compilar sin ella. Copia productor.ejemplo.props y rellénalo." />
+  </Target>
+</Project>

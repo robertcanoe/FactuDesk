@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDialogoCliente" x:DataType="m:DialogoCliente">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,16,0,0"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Guardar" Command="{Binding GuardarCommand}" IsDefault="True" /></StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="14" Margin="0,0,14,4">
+        <StackPanel>
+          <TextBlock Classes="campo" Text="¿Qué es tu cliente?" />
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"><RadioButton GroupName="tipo" Content="Empresa o autónomo" IsChecked="{Binding EsEmpresa}" /><RadioButton Grid.Column="1" GroupName="tipo" Content="Particular" IsChecked="{Binding EsParticular}" /><RadioButton Grid.Row="1" GroupName="tipo" Content="Comunidad o asociación" IsChecked="{Binding EsEntidad}" /><RadioButton Grid.Row="1" Grid.Column="1" GroupName="tipo" Content="Administración" IsChecked="{Binding EsAdministracion}" /></Grid>
+        </StackPanel>
+        <c:Campo Titulo="Nombre o razón social" Error="{Binding Errores[Nombre]}"><TextBox Text="{Binding Nombre}" /></c:Campo>
+        <CheckBox Content="Es de otro país" IsChecked="{Binding DeFuera}" />
+        <c:Campo Titulo="Documento" IsVisible="{Binding DeFuera}"><ComboBox ItemsSource="{x:Static m:DialogoCliente.IdTipos}" SelectedItem="{Binding IdTipo}" /></c:Campo>
+        <StackPanel>
+          <c:Campo Titulo="{Binding RotuloNif}" Error="{Binding Errores[IdNumero]}"><TextBox Text="{Binding IdNumero}" MaxLength="24" /></c:Campo>
+          <TextBlock Classes="pequeno" Classes.error="{Binding NifMal}" Classes.suave="{Binding !NifMal}" Margin="0,4,0,0" Text="{Binding AyudaNif}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <Button Classes="enlace" Margin="-6,2,0,0" HorizontalAlignment="Left" Content="Usar el nombre que tiene Hacienda" IsVisible="{Binding !!NombreEnElCenso}" Command="{Binding UsarNombreDelCensoCommand}" />
+        </StackPanel>
+        <c:Campo Titulo="Dirección" Error="{Binding Errores[Direccion]}"><TextBox Text="{Binding Direccion}" /></c:Campo>
+        <Grid ColumnDefinitions="110,*" ColumnSpacing="12"><c:Campo Titulo="Código postal" Error="{Binding Errores[CodigoPostal]}"><TextBox Text="{Binding CodigoPostal}" MaxLength="10" /></c:Campo><c:Campo Grid.Column="1" Titulo="Localidad"><TextBox Text="{Binding Localidad}" /></c:Campo></Grid>
+        <c:Campo Titulo="Provincia" IsVisible="{Binding !DeFuera}"><AutoCompleteBox ItemsSource="{x:Static m:DialogoCliente.Provincias}" Text="{Binding Provincia}" FilterMode="StartsWithOrdinal" MinimumPrefixLength="1" /></c:Campo>
+        <c:Campo Titulo="País" IsVisible="{Binding DeFuera}" Error="{Binding Errores[Pais]}"><ComboBox ItemsSource="{x:Static m:DialogoCliente.Paises}" SelectedItem="{Binding Pais}" /></c:Campo>
+        <CheckBox Content="Este cliente me retiene IRPF" IsVisible="{Binding PuedeRetener}" IsChecked="{Binding LlevaRetencion}" />
+        <Border Classes="linea" />
+        <c:Campo Titulo="Correo" Error="{Binding Errores[Email]}"><TextBox Text="{Binding Email}" /></c:Campo>
+        <CheckBox IsChecked="{Binding AceptaCorreo}" IsVisible="{Binding !!Email.Length}"><TextBlock Text="{Binding TextoAcepta}" TextWrapping="Wrap" /></CheckBox>
+        <c:Campo Titulo="Teléfono"><TextBox Text="{Binding Telefono}" /></c:Campo>
+        <Expander Header="Más datos" IsExpanded="{Binding MasDatos}" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="14">
+            <c:Campo Titulo="IVA" Ayuda="Solo si con este cliente es siempre distinto del que usas."><ComboBox ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" /></c:Campo>
+            <Grid ColumnDefinitions="*,130" ColumnSpacing="12"><c:Campo Titulo="Forma de pago"><ComboBox ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Días para pagar" Error="{Binding Errores[DiasVencimiento]}"><c:CampoImporte Valor="{Binding DiasVencimiento}" Decimales="0" EsDinero="False" /></c:Campo></Grid>
+            <c:Campo Titulo="Notas" Ayuda="Solo las ves tú."><TextBox Classes="parrafo" MinHeight="60" Text="{Binding Observaciones}" /></c:Campo>
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

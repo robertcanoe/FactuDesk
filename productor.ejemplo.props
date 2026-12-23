@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Copia este archivo como «productor.props» y rellénalo con tus datos. «productor.props» está excluido de git: no lo subas nunca.
+    Con ellos se escribe la declaración responsable que el programa lleva dentro (RD 1007/2023, artículo 13).
+  -->
+  <PropertyGroup>
+    <ProductorNombreRazon></ProductorNombreRazon>
+    <ProductorNif></ProductorNif>
+    <ProductorDireccion></ProductorDireccion>
+    <!-- Municipio, provincia y país -->
+    <ProductorLocalidad></ProductorLocalidad>
+    <!-- Dos caracteres, de la A a la Z o del 0 al 9, distintos para cada programa que hagas. Por ejemplo, 01 -->
+    <ProductorIdSistema>01</ProductorIdSistema>
+    <!-- Día en que suscribes la declaración de esta versión (AAAA-MM-DD) y localidad -->
+    <ProductorFechaDeclaracion></ProductorFechaDeclaracion>
+    <ProductorLugarDeclaracion></ProductorLugarDeclaracion>
+  </PropertyGroup>
+</Project>

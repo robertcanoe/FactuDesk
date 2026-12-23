@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaBloqueo" x:DataType="m:ModeloBloqueo">
+  <Border Classes="tarjeta" Padding="36" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="16">
+      <c:Icono Dibujo="{StaticResource Icono.Candado}" Foreground="{StaticResource Acento}" Width="30" Height="30" HorizontalAlignment="Center" />
+      <TextBlock Classes="titulo" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Negocio}" AutomationProperties.HeadingLevel="1" />
+      <Border Classes="aviso grave" IsVisible="{Binding !!Error}" AutomationProperties.LiveSetting="Assertive"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Mal}" /></Border>
+      <StackPanel Spacing="12" IsVisible="{Binding !Olvidado}"><TextBox x:Name="Pin" PasswordChar="●" HorizontalContentAlignment="Center" FontSize="18" Text="{Binding Pin}" PlaceholderText="PIN" AutomationProperties.Name="PIN" /><Button Classes="principal" HorizontalAlignment="Stretch" Content="Entrar" Command="{Binding EntrarCommand}" IsDefault="True" /><Button Classes="enlace" HorizontalAlignment="Center" Content="He olvidado mi PIN" Command="{Binding HeOlvidadoCommand}" /></StackPanel>
+      <StackPanel Spacing="12" IsVisible="{Binding Olvidado}"><c:Campo Titulo="Escribe la clave de tu hoja de recuperación"><TextBox FontFamily="Consolas, monospace" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" Text="{Binding Clave}" /></c:Campo><Button Classes="principal" HorizontalAlignment="Stretch" Content="Entrar" Command="{Binding EntrarConClaveCommand}" /></StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

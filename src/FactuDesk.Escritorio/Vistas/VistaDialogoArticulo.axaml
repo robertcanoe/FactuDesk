@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:FactuDesk.Escritorio.Controles" xmlns:m="using:FactuDesk.Escritorio.Modelos" xmlns:da="using:FactuDesk.Dominio.Articulos" xmlns:di="using:FactuDesk.Dominio.Impuestos"
+             x:Class="FactuDesk.Escritorio.Vistas.VistaDialogoArticulo" x:DataType="m:DialogoArticulo">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,16,0,0"><Button Content="Cancelar" Command="{Binding CerrarCommand}" /><Button Classes="principal" Content="Guardar" Command="{Binding GuardarCommand}" IsDefault="True" /></StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="14" Margin="0,0,14,4">
+        <c:Campo Titulo="Nombre" Error="{Binding Errores[Nombre]}" Ayuda="Para encontrarlo. Si no pones descripción, es también lo que sale en la factura."><TextBox Text="{Binding Nombre}" /></c:Campo>
+        <c:Campo Titulo="Descripción para la factura (opcional)"><TextBox Classes="parrafo" MinHeight="70" Text="{Binding Descripcion}" /></c:Campo>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12"><c:Campo Titulo="Precio sin IVA" Error="{Binding Errores[Precio]}" Ayuda="{Binding ConImpuestos}"><c:CampoImporte Valor="{Binding Precio}" Decimales="4" /></c:Campo><c:Campo Grid.Column="1" Titulo="Unidad"><ComboBox ItemsSource="{Binding Unidades}" SelectedItem="{Binding Unidad}"><ComboBox.ItemTemplate><DataTemplate x:DataType="da:Unidad"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo></Grid>
+        <Button Classes="enlace" Margin="-6,-8,0,0" HorizontalAlignment="Left" Content="Tengo el precio con IVA" Command="{Binding ConIvaCommand}" />
+        <c:Campo Titulo="IVA"><ComboBox ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}"><ComboBox.ItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
+        <CheckBox IsChecked="{Binding LlevaRetencion}"><TextBlock Text="Lleva retención, si el cliente retiene. Los servicios sí; vender un producto, normalmente no." TextWrapping="Wrap" /></CheckBox>
+        <Border Classes="aviso dato" IsVisible="{Binding YaExiste}"><TextBlock Text="El cambio vale para las próximas facturas. Las ya hechas no cambian." TextWrapping="Wrap" /></Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

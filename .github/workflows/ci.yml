@@ -41,3 +41,34 @@ jobs:
         run: dotnet format FactuDesk.slnx --verify-no-changes --no-restore
       - name: Probar
         run: dotnet test --solution FactuDesk.slnx -c Release --no-build
+
+  instalador:
+    name: Instalar, actualizar y desinstalar en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Crear el instalador de dos versiones
+        shell: pwsh
+        run: |
+          dotnet run herramientas/publicar.cs -- pruebas --sin-pruebas --destino "$env:RUNNER_TEMP/uno"
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet run herramientas/publicar.cs -- pruebas --sin-pruebas --version 1.0.1 --destino "$env:RUNNER_TEMP/dos"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Instalar, abrir, comprobar, actualizar y desinstalar
+        shell: pwsh
+        run: .github/scripts/comprobar-instalador.ps1 -Uno "$env:RUNNER_TEMP/uno" -Dos "$env:RUNNER_TEMP/dos" -Trabajo "$env:RUNNER_TEMP/trabajo"
+      # Solo las capturas, con datos inventados. El instalador no se publica nunca: el repositorio es público.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: capturas-${{ matrix.sistema }}
+          path: ${{ runner.temp }}/trabajo/capturas
+          retention-days: 5

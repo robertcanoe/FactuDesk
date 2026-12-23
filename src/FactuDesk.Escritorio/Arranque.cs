@@ -26,7 +26,7 @@ public static class Arranque
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es-ES");
         VelopackApp.Build().Run(); // Atiende al instalador y sale, si es él quien llama
 
-        if (args is ["--autoprueba", var carpeta]) return Autoprueba.Ejecutar(carpeta);
+        if (args is ["--autoprueba", var carpeta, .. var versiones]) return Autoprueba.Ejecutar(carpeta, versiones.FirstOrDefault());
 
         var edicion = LeerEdicion();
         using var unica = new InstanciaUnica(edicion.EsDePruebas ? "FactuDeskPruebas" : "FactuDesk", () => AlPedirPasoOtraInstancia?.Invoke());
@@ -66,7 +66,7 @@ public static class Arranque
     internal static Entorno CrearEntorno(EdicionPrograma edicion, string carpetaDatos) => new()
     {
         Edicion = edicion, Aeat = LeerAeat(), Productor = LeerProductor(edicion), CarpetaDatos = carpetaDatos, CarpetaPrograma = CarpetaDelPrograma(), Protector = CrearProtector(), Impresora = CrearImpresora(),
-        Actualizador = OperatingSystem.IsWindows() ? new ActualizadorVelopack() : new SinActualizador(),
+        Actualizador = OperatingSystem.IsWindows() ? new ActualizadorVelopack(Dato("ClavePublicacion")) : new SinActualizador(),
         CarpetaFacturas = edicion.EsDePruebas ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Facturas de prueba") : null,
     };
 

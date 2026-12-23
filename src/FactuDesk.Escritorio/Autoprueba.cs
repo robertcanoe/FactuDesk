@@ -14,13 +14,14 @@ namespace FactuDesk.Escritorio;
 
 /// <summary>
 /// «FactuDesk.exe --autoprueba carpeta»: comprueba que lo instalado funciona en este ordenador, con datos inventados y en esa carpeta, sin
-/// tocar los de verdad. Ejercita lo que depende de Windows: el cifrado, el PDF, las copias y la ventana.
+/// tocar los de verdad. Ejercita lo que depende de Windows: el cifrado, el PDF, las copias y la ventana. Con una segunda carpeta, instala además
+/// la versión más nueva que haya en ella y repite la comprobación.
 /// </summary>
 internal static class Autoprueba
 {
     private static readonly TimeSpan Maximo = TimeSpan.FromMinutes(2);
 
-    public static int Ejecutar(string carpeta)
+    public static int Ejecutar(string carpeta, string? versiones)
     {
         var informe = new List<string>();
         var cronometro = Stopwatch.StartNew();
@@ -30,7 +31,7 @@ internal static class Autoprueba
             Directory.CreateDirectory(carpeta);
             var edicion = Arranque.LeerEdicion();
             informe.Add($"{edicion.NombrePrograma} {edicion.Version} · {Environment.OSVersion} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}");
-            using var p = new Programa(Arranque.CrearEntorno(edicion, Path.Combine(carpeta, "datos")) with { CarpetaPrograma = Path.Combine(carpeta, "programa"), CarpetaFacturas = Path.Combine(carpeta, "Facturas") });
+            using var p = new Programa(Arranque.CrearEntorno(edicion, Path.Combine(carpeta, "datos")) with { CarpetaFacturas = Path.Combine(carpeta, "Facturas") });
             Bien($"Estado de los datos: {p.Almacen.Revisar()}");
             var clave = p.Almacen.Crear();
             Bien("Base de datos cifrada creada, con la clave protegida por Windows");
@@ -49,9 +50,17 @@ internal static class Autoprueba
             p.Configuracion.Cambiar(x => (x.AsistenteTerminado, x.ConciliacionDesde) = (true, null));
             if (!p.Integridad.Comprobar().Correcto) throw new InvalidOperationException("La comprobación de integridad ha fallado.");
             Bien("Integridad comprobada");
+            Bien($"Marca de esta instalación: {(File.Exists(Path.Combine(p.Entorno.CarpetaPrograma, "instalacion.id")) ? "correcta" : throw new InvalidOperationException("No se ha creado la marca de instalación."))}");
             Bien($"Impresoras: {p.Entorno.Impresora.Disponibles().Count} · Certificados: {p.Entorno.Certificados.Disponibles().Count}");
             AbrirVentana(p);
             Bien("Ventana abierta y dibujada");
+            if (versiones is not null)
+            {
+                informe.Add($"Versión nueva: {p.Entorno.Actualizador.BuscarAsync(versiones).GetAwaiter().GetResult() ?? throw new InvalidOperationException("No hay ninguna versión más nueva.")}");
+                Terminar(carpeta, informe, 0);
+                p.Entorno.Actualizador.InstalarAsync(versiones, "--autoprueba", carpeta + "-despues").GetAwaiter().GetResult(); // No vuelve
+            }
+
             informe.Add("CORRECTO");
             return Terminar(carpeta, informe, 0);
         }

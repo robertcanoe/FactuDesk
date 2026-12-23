@@ -11,8 +11,10 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AssemblyTitle Condition="'$(EntornoAeat)' == 'Produccion'">FactuDesk</AssemblyTitle>
     <AssemblyTitle Condition="'$(EntornoAeat)' != 'Produccion'">FactuDesk (pruebas)</AssemblyTitle>
-    <!-- Un solo idioma y sin depurador gráfico: menos archivos que instalar -->
-    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Lleva .NET dentro, ya compilado para el procesador: no hay que instalar nada y arranca antes -->
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,6 +27,8 @@
     <AssemblyMetadata Include="Productor.IdSistema" Value="$(ProductorIdSistema)" />
     <AssemblyMetadata Include="Productor.FechaDeclaracion" Value="$(ProductorFechaDeclaracion)" />
     <AssemblyMetadata Include="Productor.LugarDeclaracion" Value="$(ProductorLugarDeclaracion)" />
+    <!-- Con ella se comprueba que una versión nueva la ha hecho quien hizo esta. La pone herramientas/publicar.cs -->
+    <AssemblyMetadata Include="ClavePublicacion" Value="$(ClavePublicacion)" />
     <InternalsVisibleTo Include="FactuDesk.Escritorio.Pruebas" />
     <None Include="../../LICENCIAS.txt" Link="LICENCIAS.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(NetCoreRoot)ThirdPartyNotices.txt" Link="LICENCIAS-dotnet.txt" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(NetCoreRoot)ThirdPartyNotices.txt')" />
@@ -42,6 +46,13 @@
     <ProjectReference Include="../FactuDesk.Fiscal.Verifactu/FactuDesk.Fiscal.Verifactu.csproj" />
     <ProjectReference Include="../FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
   </ItemGroup>
+
+  <!-- Los símbolos de las bibliotecas nativas ocupan más que el programa entero y aquí no sirven para nada -->
+  <Target Name="QuitarSimbolos" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 
   <!-- La edición real no se puede compilar sin saber quién responde del programa -->
   <Target Name="ComprobarProductor" BeforeTargets="CoreCompile">

@@ -13,10 +13,14 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
     <Deterministic>true</Deterministic>
+    <!-- Que el programa no lleve dentro las carpetas, ni el nombre de usuario, de quien lo compila -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/factudesk/</PathMap>
     <Version>1.0.0</Version>
     <Product>FactuDesk</Product>
     <NeutralLanguage>es-ES</NeutralLanguage>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <!-- Donde se instala. Va aquí para que los archivos de bloqueo incluyan sus paquetes. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!-- Pruebas | Produccion. Se elige al compilar, nunca en la configuración (docs/ARCHITECTURE.md §9). -->
     <EntornoAeat Condition="'$(EntornoAeat)' == ''">Pruebas</EntornoAeat>
   </PropertyGroup>

@@ -393,7 +393,8 @@
     <Setter Property="MinHeight" Value="36" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
+  <!-- El tema lo deja al 50 %, y así no se lee bien. «:empty» hace falta para que esto mande más que la plantilla -->
+  <Style Selector="TextBox:empty /template/ TextBlock#PART_Placeholder">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="Foreground" Value="#66717F" />
   </Style>
@@ -414,7 +415,18 @@
     <Setter Property="BorderBrush" Value="{StaticResource Mal}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <!-- El foco lo tiene la casilla de dentro: es ella la que tiene que decir cómo se llama -->
+  <Style Selector="AutoCompleteBox /template/ TextBox#PART_TextBox">
+    <Setter Property="AutomationProperties.Name" Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.Name)}" />
+  </Style>
+  <Style Selector="CalendarDatePicker /template/ TextBox#PART_TextBox">
+    <Setter Property="AutomationProperties.Name" Value="{Binding $parent[CalendarDatePicker].(AutomationProperties.Name)}" />
+  </Style>
+  <Style Selector="CalendarDatePicker /template/ Button#PART_Button">
+    <Setter Property="AutomationProperties.Name" Value="Abrir el calendario" />
+  </Style>
   <Style Selector="CalendarDatePicker">
+    <Setter Property="PlaceholderText" Value="día/mes/año" />
     <Setter Property="SelectedDateFormat" Value="Custom" />
     <Setter Property="CustomDateFormatString" Value="dd/MM/yyyy" />
   </Style>

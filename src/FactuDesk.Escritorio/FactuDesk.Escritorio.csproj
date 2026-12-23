@@ -13,7 +13,7 @@
     <AssemblyTitle Condition="'$(EntornoAeat)' != 'Produccion'">FactuDesk (pruebas)</AssemblyTitle>
     <!-- Lleva .NET dentro, ya compilado para el procesador: no hay que instalar nada y arranca antes -->
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
-    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
   </PropertyGroup>
 

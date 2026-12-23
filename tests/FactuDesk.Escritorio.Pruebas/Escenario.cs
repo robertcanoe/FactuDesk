@@ -223,8 +223,22 @@ internal sealed class Escenario : IAsyncDisposable
 
     public async Task PulsarAsync(string texto)
     {
-        await HastaAsync(() => Boton(texto) is { IsEffectivelyEnabled: true }, $"se puede pulsar «{texto}»");
+        await HastaAsync(() => Boton(texto) is { IsEffectivelyEnabled: true } || Bajar(), $"se puede pulsar «{texto}»");
         await PulsarAsync(Boton(texto)!);
+    }
+
+    /// <summary>Baja por la pantalla buscando, como haría cualquiera. Siempre dice que aún no lo ha encontrado.</summary>
+    private bool Bajar()
+    {
+        foreach (var s in Visibles<ScrollViewer>(s => s.Extent.Height > s.Viewport.Height + 1).ToList())
+        {
+            if (s.Offset.Y + s.Viewport.Height >= s.Extent.Height - 1) continue;
+            s.Offset = s.Offset.WithY(s.Offset.Y + (s.Viewport.Height / 2));
+            Ventana.UpdateLayout();
+            break;
+        }
+
+        return false;
     }
 
     public async Task PulsarAsync(Control c)

@@ -208,6 +208,13 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
         return [.. lista.OrderByDescending(c => c.Manifiesto.CreadaEn)];
     }
 
+    /// <summary>Las que hay en los sitios de siempre que estén conectados y en este ordenador, para no tener que buscarlas.</summary>
+    public IReadOnlyList<ResumenCopia> ListarConocidas()
+    {
+        var donde = bd.HayDatos ? Destinos().Select(Localizar).OfType<string>().Append(carpeta.Copias) : [carpeta.Copias];
+        return [.. donde.Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(Listar).OrderByDescending(c => c.Manifiesto.CreadaEn)];
+    }
+
     /// <summary>
     /// Comprueba de principio a fin que una copia se puede abrir con una hoja de recuperación. No cambia nada.
     /// </summary>
@@ -579,23 +586,24 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
 
     private static (TipoDestino Tipo, string Nombre) Clasificar(string ruta)
     {
-        if (ruta.StartsWith(@"\\", StringComparison.Ordinal)) return (TipoDestino.Red, ruta);
+        var carpeta = Path.GetFileName(Path.TrimEndingDirectorySeparator(ruta)) is { Length: > 0 } ultima ? ultima : ruta;
+        if (ruta.StartsWith(@"\\", StringComparison.Ordinal)) return (TipoDestino.Red, carpeta);
         try
         {
             var unidad = new DriveInfo(Path.GetPathRoot(ruta)!);
-            var nombre = string.IsNullOrWhiteSpace(unidad.VolumeLabel) || unidad.VolumeLabel == unidad.Name ? ruta : $"{unidad.VolumeLabel} ({ruta})";
+            var nombre = string.IsNullOrWhiteSpace(unidad.VolumeLabel) || unidad.VolumeLabel == unidad.Name ? carpeta : unidad.VolumeLabel;
             return unidad.DriveType switch
             {
                 DriveType.Removable => (TipoDestino.Usb, nombre),
-                DriveType.Network => (TipoDestino.Red, nombre),
+                DriveType.Network => (TipoDestino.Red, carpeta),
                 // Muchos discos USB externos se anuncian como fijos: si no es el disco del sistema, puede cambiar de letra.
                 DriveType.Fixed when OperatingSystem.IsWindows() && !ruta.StartsWith(Path.GetPathRoot(Environment.SystemDirectory)!, StringComparison.OrdinalIgnoreCase) => (TipoDestino.Usb, nombre),
-                _ => (TipoDestino.Local, ruta),
+                _ => (TipoDestino.Local, carpeta),
             };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return (TipoDestino.Local, ruta);
+            return (TipoDestino.Local, carpeta);
         }
     }
 

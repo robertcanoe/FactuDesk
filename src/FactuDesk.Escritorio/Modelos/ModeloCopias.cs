@@ -186,12 +186,12 @@ public sealed partial class ModeloCopias : Pagina
     [RelayCommand]
     private Task Restaurar() => IntentarAsync(async () =>
     {
-        if (await Ventana.PreguntarAsync(new DialogoRestaurar(P, Ventana, hayDatos: true))) await Ventana.EmpezarDeNuevoAsync();
+        if (await Ventana.PreguntarAsync(new DialogoRestaurar(P, Ventana, await Hacer(P.Copias.ListarConocidas), hayDatos: true))) await Ventana.EmpezarDeNuevoAsync();
     });
 
     /// <summary>Un ensayo: abre la copia con la hoja y dice qué hay, sin cambiar nada.</summary>
     [RelayCommand]
-    private Task Ensayar() => IntentarAsync(async () => await Ventana.PreguntarAsync(new DialogoRestaurar(P, Ventana, hayDatos: true, soloComprobar: true)));
+    private Task Ensayar() => IntentarAsync(async () => await Ventana.PreguntarAsync(new DialogoRestaurar(P, Ventana, await Hacer(P.Copias.ListarConocidas), hayDatos: true, soloComprobar: true)));
 
     [RelayCommand]
     private Task Exportar() => IntentarAsync(async () =>
@@ -228,7 +228,7 @@ public sealed record FilaCopia(ResumenCopia R)
 }
 
 /// <summary>Recuperar los datos de una copia: elegirla, ver qué lleva, escribir la clave y confirmar.</summary>
-public sealed partial class DialogoRestaurar(Programa programa, IAnfitrion ventana, bool hayDatos, bool soloComprobar = false) : Dialogo<bool>(programa, ventana)
+public sealed partial class DialogoRestaurar(Programa programa, IAnfitrion ventana, IReadOnlyList<ResumenCopia> conocidas, bool hayDatos, bool soloComprobar = false) : Dialogo<bool>(programa, ventana)
 {
     private const string Palabra = "RESTAURAR";
 
@@ -238,12 +238,12 @@ public sealed partial class DialogoRestaurar(Programa programa, IAnfitrion venta
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayLista))]
-    public partial IReadOnlyList<FilaCopia> Copias { get; set; } = [];
+    public partial IReadOnlyList<FilaCopia> Copias { get; set; } = [.. conocidas.Select(c => new FilaCopia(c))];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayElegida))]
     [NotifyCanExecuteChangedFor(nameof(SeguirCommand))]
-    public partial FilaCopia? Elegida { get; set; }
+    public partial FilaCopia? Elegida { get; set; } = conocidas.Count > 0 ? new FilaCopia(conocidas[0]) : null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AyudaClave))]

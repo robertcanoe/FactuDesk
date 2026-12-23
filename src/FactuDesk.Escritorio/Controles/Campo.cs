@@ -40,7 +40,14 @@ public sealed class Campo : ContentControl
     private void Rotular()
     {
         // Si el contenido son varias cosas, el rótulo es de la que se rellena
-        if ((Content is Panel p ? p.Children.FirstOrDefault(h => h.Focusable) : Content as Control) is not { } c) return;
+        if ((Content is Panel p ? p.Children.FirstOrDefault(h => h.Focusable && h is not Button) ?? p.Children.FirstOrDefault(h => h.Focusable) : Content as Control) is not { } c) return;
+        if (c is Button)
+        {
+            // Un botón ya dice lo que hace: el rótulo explica para qué
+            AutomationProperties.SetHelpText(c, Titulo);
+            return;
+        }
+
         if (AutomationProperties.GetName(c) is not { Length: > 0 } actual || actual == _puesto) AutomationProperties.SetName(c, _puesto = Titulo);
         AutomationProperties.SetHelpText(c, Error ?? Ayuda);
     }
@@ -84,7 +91,8 @@ public static class Fila
     static Fila() => AbrirProperty.Changed.AddClassHandler<ListBox>((lista, e) =>
     {
         if (e.OldValue is not null) return;
-        lista.AddHandler(InputElement.TappedEvent, (_, t) => { if (t.Source is Visual v && !EsBoton(v, lista)) Ejecutar(lista, (v as StyledElement)?.DataContext); });
+        // Vale cualquier parte de la fila, también las etiquetas, que por dentro tienen sus propios datos
+        lista.AddHandler(InputElement.TappedEvent, (_, t) => { if (t.Source is Visual v && !EsBoton(v, lista)) Ejecutar(lista, v.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext); });
         lista.AddHandler(InputElement.KeyDownEvent, (_, k) =>
         {
             if (k.Key != Key.Enter || k.Source is Button) return;

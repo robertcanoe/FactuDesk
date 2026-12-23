@@ -88,6 +88,7 @@ internal sealed class Escenario : IAsyncDisposable
 {
     private static readonly string? CarpetaCapturas = Environment.GetEnvironmentVariable("CAPTURAS");
     private readonly bool _borrar;
+    private (Point Donde, long Cuando) _ultima;
 
     public Escenario(bool dePruebas = true, string? carpeta = null, string usuario = "ana", string fecha = "2027-01-15", DatosProductor? productor = null)
     {
@@ -102,7 +103,8 @@ internal sealed class Escenario : IAsyncDisposable
             Productor = productor ?? new DatosProductor { NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "Calle Inventada, 1", Localidad = "Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new(2027, 1, 1), LugarDeclaracion = "Córdoba" },
             CarpetaDatos = En("datos"), CarpetaPrograma = En("programa"), CarpetaFacturas = En("Facturas"), Protector = new ProtectorDePrueba(usuario), Certificados = Certificados, Transporte = Aeat, EnviadorCorreo = Correo, Impresora = Impresora, Escritorio = Escritorio, Reloj = Reloj,
         });
-        Ventana = new VentanaPrincipal { Width = 1280, Height = 800 };
+        Ventana = new VentanaPrincipal { WindowState = WindowState.Normal, Width = 1280, Height = 800 };
+        if (double.TryParse(Environment.GetEnvironmentVariable("ESCALA"), out var escala)) Ventana.SetRenderScaling(escala); // Imágenes nítidas para el manual
         M = new ModeloVentana(P, Archivos);
         Ventana.DataContext = M;
     }
@@ -250,6 +252,9 @@ internal sealed class Escenario : IAsyncDisposable
         Ventana.UpdateLayout();
         var raiz = TopLevel.GetTopLevel(c)!;
         var punto = c.TranslatePoint(new Point(c.Bounds.Width / 2, Math.Min(c.Bounds.Height / 2, 30)), raiz)!.Value;
+        // Dos pulsaciones seguidas en el mismo sitio son un doble clic, y la segunda no cuenta: una persona espera a ver qué ha pasado
+        if (Math.Abs(punto.X - _ultima.Donde.X) < 8 && Math.Abs(punto.Y - _ultima.Donde.Y) < 8 && Environment.TickCount64 - _ultima.Cuando is var hace and < 600) await Task.Delay((int)(600 - hace));
+        _ultima = (punto, Environment.TickCount64);
         raiz.MouseMove(punto);
         raiz.MouseDown(punto, MouseButton.Left);
         raiz.MouseUp(punto, MouseButton.Left);
@@ -260,7 +265,7 @@ internal sealed class Escenario : IAsyncDisposable
 
     public bool SePuedePulsar(string texto) => Boton(texto) is { IsEffectivelyEnabled: true };
 
-    public T Campo<T>(string titulo, int cual = 0) where T : Control => Visibles<T>(c => Limpio(AutomationProperties.GetName(c) ?? "") == titulo).Skip(cual).FirstOrDefault() ?? throw new InvalidOperationException($"No hay ningún campo «{titulo}». Se ve:\n{Texto}");
+    public T Campo<T>(string titulo, int cual = 0) where T : Control => Visibles<T>(c => SeLlama(c, titulo) && !c.GetVisualAncestors().OfType<T>().Any(de => SeLlama(de, titulo))).Skip(cual).FirstOrDefault() ?? throw new InvalidOperationException($"No hay ningún campo «{titulo}». Se ve:\n{Texto}");
 
     public async Task EscribirAsync(string titulo, string texto, int cual = 0)
     {
@@ -302,6 +307,8 @@ internal sealed class Escenario : IAsyncDisposable
     private IEnumerable<Visual> Menus() => Ventana.GetVisualDescendants().OfType<OverlayPopupHost>().SelectMany(h => h.GetVisualDescendants());
 
     private static string LeerNombre(object i) => i.GetType().GetProperty("Nombre")?.GetValue(i) as string ?? i.GetType().GetProperty("Codigo")?.GetValue(i) as string ?? "";
+
+    private static bool SeLlama(Control c, string titulo) => Limpio(AutomationProperties.GetName(c) ?? "") == titulo;
 
     private static string Rotulo(Control c) => Limpio(Leido(c));
 

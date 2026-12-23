@@ -111,7 +111,7 @@ public sealed partial class ModeloAsistente : Modelo
     [RelayCommand]
     private Task RecuperarCopia() => IntentarAsync(async () =>
     {
-        if (await _ventana.PreguntarAsync(new DialogoRestaurar(P, _ventana, hayDatos: false))) await _ventana.EmpezarDeNuevoAsync();
+        if (await _ventana.PreguntarAsync(new DialogoRestaurar(P, _ventana, await Hacer(P.Copias.ListarConocidas), hayDatos: false))) await _ventana.EmpezarDeNuevoAsync();
     });
 
     [RelayCommand]
@@ -272,7 +272,7 @@ public sealed partial class ModeloDatosCerrados(Programa programa, ModeloVentana
     [RelayCommand]
     private Task Restaurar() => IntentarAsync(async () =>
     {
-        if (await ventana.PreguntarAsync(new DialogoRestaurar(P, ventana, hayDatos: true))) await ventana.EmpezarDeNuevoAsync();
+        if (await ventana.PreguntarAsync(new DialogoRestaurar(P, ventana, await Hacer(P.Copias.ListarConocidas), hayDatos: true))) await ventana.EmpezarDeNuevoAsync();
     });
 
     [RelayCommand]

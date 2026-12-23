@@ -119,7 +119,8 @@ public static class Ayuda
         ]),
         new("seguridad", "Seguridad",
         [
-            "Todo lo que guardas está cifrado. Quien se lleve el disco no puede leerlo.",
+            "Los datos del programa y las copias están cifrados. Quien se lleve el USB no puede leerlos.",
+            "Los PDF que se dejan en tu carpeta Facturas no van cifrados: están ahí para que los abras con cualquier programa. Lo mismo pasa con lo que exportes. Si el ordenador puede perderse, activa el cifrado de Windows (BitLocker o «Cifrado de dispositivo»).",
             "El PIN evita que alguien que se siente en tu ordenador vea tus facturas. Es opcional.",
             "Si olvidas el PIN, la hoja de recuperación lo quita.",
             "«Comprobar mis datos» repasa que nadie haya cambiado ninguna factura por fuera del programa.",

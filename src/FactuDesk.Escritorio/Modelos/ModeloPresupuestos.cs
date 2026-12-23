@@ -82,7 +82,7 @@ public sealed partial class ModeloPresupuestos(Programa programa, IAnfitrion ven
     private async Task LeerAsync()
     {
         var (vista, texto) = (Vista, Texto);
-        var (filas, recuento) = await Hacer(() => (P.Presupuestos.Listar(vista, texto), P.Presupuestos.Contar()));
+        var (filas, recuento) = await Hacer(() => (P.Presupuestos.Listar(vista, texto, limite: int.MaxValue), P.Presupuestos.Contar()));
         if (vista != Vista || texto != Texto) return;
         Cargada = true;
         Recuento = recuento;

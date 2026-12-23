@@ -3,7 +3,7 @@
   <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}" SePuedeVolver="{Binding SePuedeVolver}" Volver="{Binding VolverCommand}">
     <ScrollViewer>
       <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left" Width="760" Margin="0,0,0,28">
-        <Border Classes="aviso bien"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><c:Icono Dibujo="{StaticResource Icono.Escudo}" Foreground="{StaticResource Bien}" /><TextBlock Grid.Column="1" TextWrapping="Wrap" Text="Tus datos y tus copias están cifrados. Quien se lleve el ordenador o el USB no puede leerlos." /></Grid></Border>
+        <Border Classes="aviso bien"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><c:Icono Dibujo="{StaticResource Icono.Escudo}" Foreground="{StaticResource Bien}" /><TextBlock Grid.Column="1" TextWrapping="Wrap" Text="Los datos del programa y las copias están cifrados: quien se lleve el USB no puede leerlos. Los PDF de tu carpeta Facturas no, porque son para que los abras tú. Si el ordenador puede perderse, activa el cifrado de Windows (BitLocker)." /></Grid></Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="14">
             <TextBlock Classes="apartado" Text="PIN para entrar" />

@@ -17,6 +17,7 @@ public sealed partial class ModeloVentana : ObservableObject, IAnfitrion
     private readonly Stack<Dialogo> _debajo = new();
     private readonly DispatcherTimer _quitarAviso;
     private object? _antesDeBloquear;
+    private Dialogo? _dialogoTapado;
     private bool _despidiendo;
 
     public ModeloVentana(Programa programa, IArchivos archivos)
@@ -119,6 +120,8 @@ public sealed partial class ModeloVentana : ObservableObject, IAnfitrion
     {
         if (Pantalla is not ModeloPrincipal || !_programa.Bloqueo.TienePin) return;
         _antesDeBloquear = Pantalla;
+        (_dialogoTapado, Dialogo) = (Dialogo, null); // Un diálogo abierto también enseña datos: se guarda y vuelve al entrar
+        Aviso = null;
         Pantalla = new ModeloBloqueo(_programa, this);
     }
 
@@ -156,6 +159,7 @@ public sealed partial class ModeloVentana : ObservableObject, IAnfitrion
     {
         Pantalla = _antesDeBloquear;
         _antesDeBloquear = null;
+        (Dialogo, _dialogoTapado) = (_dialogoTapado, null);
     }
 
     public Task IrAsync(Pagina pagina) => Principal?.IrAsync(pagina) ?? Task.CompletedTask;

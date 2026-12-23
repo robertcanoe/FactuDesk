@@ -235,6 +235,7 @@ public sealed partial class ModeloFacturas : Pagina
     private FiltroFacturas Filtro() => new()
     {
         Vista = Vista, Texto = Texto, Anio = Vista is VistaFacturas.Borradores or VistaFacturas.Descartadas ? null : Anio?.Anio, Desde = Desde, Hasta = Hasta, ImporteMinimo = Minimo, ImporteMaximo = Maximo, Orden = Orden, Ascendente = Ascendente,
+        Limite = int.MaxValue, // Cortarla en silencio daría un total equivocado. Con cinco mil facturas tarda menos de una décima
     };
 
     private void Cambiar(VistaFacturas vista, bool elegida)

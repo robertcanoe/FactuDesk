@@ -300,6 +300,32 @@ public class ArranquePruebas
     }
 
     [AvaloniaFact]
+    public async Task Al_bloquearse_se_tapa_tambien_el_dialogo_que_hubiera_abierto()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente();
+        e.P.Bloqueo.Poner("482913");
+        await e.AbrirAsync();
+        await e.EscribirAsync("PIN", "482913");
+        await e.PulsarAsync("Entrar");
+        await e.IrAAsync("Clientes");
+        await e.PulsarAsync("Cliente nuevo");
+        await e.EscribirAsync("Nombre o razón social", "Dato a medias");
+        e.M.RevisarInactividad(TimeSpan.FromMinutes(16));
+        await e.CalmaAsync();
+        Assert.False(e.M.HayDialogo);
+        Assert.False(e.SeLee("Dato a medias"), e.Texto);
+        Assert.False(e.SePuedePulsar("Guardar"));
+        await e.EscribirAsync("PIN", "482913");
+        await e.PulsarAsync("Entrar");
+        Assert.True(e.M.HayDialogo);
+        Assert.Equal("Dato a medias", e.Campo<TextBox>("Nombre o razón social").Text);
+        await e.EscribirAsync("NIF", "B87654323");
+        await e.PulsarAsync("Guardar");
+        Assert.Equal(2, e.P.Clientes.Recientes("").Count);
+    }
+
+    [AvaloniaFact]
     public async Task Al_cerrar_hace_la_copia_y_guarda_lo_que_estaba_a_medias()
     {
         await using var e = new Escenario().Estrenado();

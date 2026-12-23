@@ -260,6 +260,25 @@ public class FacturarPruebas
     }
 
     [AvaloniaFact]
+    public async Task Si_Hacienda_contesta_mientras_se_carga_la_pantalla_la_novedad_no_se_pierde()
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(), 100);
+        e.P.Configuracion.Cambiar(p => p.CertificadoHuella = null); // De momento no se comunica
+        await e.AbrirAsync();
+        var detalle = new ModeloDetalleFactura(e.P, e.M, id);
+        await e.M.IrAsync(detalle);
+        Assert.Contains(detalle.Historial, h => h.Texto.StartsWith("Esperando", StringComparison.Ordinal));
+        e.P.Configuracion.Cambiar(p => p.CertificadoHuella = "ana");
+        detalle.Ocupado = true; // Está cargando
+        await e.P.Fondo.UnaVueltaAsync(TestContext.Current.CancellationToken);
+        await e.ComunicadoAsync(esperarPantalla: false);
+        Assert.DoesNotContain(detalle.Historial, h => h.Texto.Contains("comunicada", StringComparison.Ordinal));
+        detalle.Ocupado = false;
+        await Escenario.HastaAsync(() => detalle.Historial.Any(h => h.Texto == "Factura comunicada a Hacienda"));
+    }
+
+    [AvaloniaFact]
     public async Task Hacer_otra_igual_desde_la_lista()
     {
         await using var e = new Escenario().Estrenado();

@@ -206,7 +206,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Right" />
   </Style>
 
-  <Style Selector="ToggleButton">
+  <Style Selector="ToggleButton.boton">
     <Setter Property="Background" Value="{StaticResource Papel}" />
     <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}" />
     <Setter Property="BorderThickness" Value="1" />
@@ -214,19 +214,21 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
-  <Style Selector="ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ToggleButton.boton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Fondo}" />
     <Setter Property="Foreground" Value="{StaticResource Tinta}" />
   </Style>
-  <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ToggleButton.boton:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AcentoClaro}" />
     <Setter Property="Foreground" Value="{StaticResource AcentoFuerte}" />
   </Style>
   <Style Selector="ToggleButton.enlace">
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+  <Style Selector="ToggleButton.enlace /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.enlace:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.enlace:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource Acento}" />
-    <Setter Property="Padding" Value="8,4" />
   </Style>
 
   <!-- El foco del teclado se ve siempre -->

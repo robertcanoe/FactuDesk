@@ -23,6 +23,7 @@ public sealed partial class VentanaPrincipal : Window
     public VentanaPrincipal()
     {
         InitializeComponent();
+        if (Screens.Primary is { } pantalla && !Cabe(pantalla.WorkingArea.Width / pantalla.Scaling, pantalla.WorkingArea.Height / pantalla.Scaling)) WindowState = WindowState.Maximized;
         // El contenido ocupa la ventana. Por debajo de un mínimo deja de encoger y aparece la barra: con la pantalla al 200 % no se pierde nada.
         Desplazable.SizeChanged += (_, e) => (Contenido.Width, Contenido.Height) = (Math.Max(AnchoComodo, e.NewSize.Width), Math.Max(AltoComodo, e.NewSize.Height));
         AddHandler(KeyDownEvent, AlPulsar, RoutingStrategies.Tunnel);
@@ -32,6 +33,9 @@ public sealed partial class VentanaPrincipal : Window
     }
 
     private ModeloVentana? Modelo => DataContext as ModeloVentana;
+
+    /// <summary>En un portátil pequeño, centrar una ventana más alta que la pantalla dejaría fuera la barra de título: se abre maximizada.</summary>
+    private bool Cabe(double ancho, double alto) => Width <= ancho && Height <= alto;
 
     public void TraerAlFrente()
     {

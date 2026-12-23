@@ -81,6 +81,8 @@ Comprobar 'todo lo instalado funciona' ($p.ExitCode -eq 0)
 $antes = Get-Content $marca
 
 Write-Host '── Una factura escrita con el teclado'
+if ($env:RUNNER_ARCH -eq 'ARM64') { Write-Host 'omitido: en esta máquina, la bienvenida de Windows tapa el escritorio y se queda con el teclado' }
+else {
 if (Test-Path $datos) { Remove-Item -Recurse -Force $datos }
 Copy-Item -Recurse (Join-Path $a 'datos') $datos
 $carpetaFacturas = Join-Path $env:USERPROFILE 'Facturas de prueba'
@@ -104,6 +106,8 @@ Capturar 'emitida'
 Comprobar 'la factura está emitida y su PDF en la carpeta' (@(Get-ChildItem -Recurse $carpetaFacturas -Filter 'F-*-0002*.pdf' -ErrorAction SilentlyContinue).Count -eq 1)
 $app.CloseMainWindow() | Out-Null
 Esperar 'se cierra bien' { $app.HasExited } 60
+}
+New-Item -ItemType Directory -Force $datos | Out-Null
 'datos del usuario' | Set-Content (Join-Path $datos 'prueba.txt')
 
 Write-Host '── Actualizar desde el programa'

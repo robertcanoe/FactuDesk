@@ -19,7 +19,7 @@
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnBorradores}" Content="{Binding TextoBorradores}" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnDescartadas}" Content="Descartadas" />
         </StackPanel>
-        <ToggleButton Grid.Column="1" Margin="0,0,10,0" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
+        <ToggleButton Grid.Column="1" Classes="boton" Margin="0,0,10,0" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
           <TextBlock Classes="suave" Text="Año" />
           <ComboBox Width="104" ItemsSource="{Binding Anios}" SelectedItem="{Binding Anio}" AutomationProperties.Name="Año" />

@@ -96,7 +96,7 @@ public sealed partial class ModeloPrincipal : ObservableObject
     {
         Refrescar();
         if (c.ConProblemas.Count > 0) _ventana.Avisar(c.ConProblemas.Count == 1 ? "Hacienda pide revisar una factura." : $"Hacienda pide revisar {c.ConProblemas.Count} facturas.", problema: true);
-        if (Pagina is { Ocupado: false } p and (ModeloInicio or ModeloFacturas or ModeloDetalleFactura or ModeloHacienda)) _ = p.CargarAsync();
+        if (Pagina is ModeloInicio or ModeloFacturas or ModeloDetalleFactura or ModeloHacienda) _ = Pagina.PonerAlDiaAsync();
     }
 
     /// <summary>Pulsar una sección lleva siempre a su portada, también si ya se está dentro de ella.</summary>

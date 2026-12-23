@@ -194,10 +194,12 @@ internal sealed class Escenario : IAsyncDisposable
     }
 
     /// <summary>Lo emitido ya se ha comunicado y las pantallas lo saben.</summary>
-    public async Task ComunicadoAsync()
+    public async Task ComunicadoAsync(bool esperarPantalla = true)
     {
         await HastaAsync(() => P.Hacienda.Situacion().Pendientes == 0);
-        await CalmaAsync();
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+        if (esperarPantalla) await CalmaAsync();
     }
 
     public IEnumerable<T> Visibles<T>(Func<T, bool>? cual = null) where T : Control

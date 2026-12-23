@@ -68,7 +68,7 @@ public sealed partial class ModeloArticulos(Programa programa, IAnfitrion ventan
     private async Task LeerAsync()
     {
         var (texto, archivados) = (Texto, Archivados);
-        var (lista, unidades, tratamientos) = await Hacer(() => (P.Articulos.Buscar(texto, archivados, 1000), P.Configuracion.Unidades(), P.Configuracion.Tratamientos()));
+        var (lista, unidades, tratamientos) = await Hacer(() => (P.Articulos.Buscar(texto, archivados, int.MaxValue), P.Configuracion.Unidades(), P.Configuracion.Tratamientos()));
         if (texto != Texto || archivados != Archivados) return;
         Cargada = true;
         Filas = [.. lista.Select(a => DialogoElegirArticulo.Fila(a, unidades, tratamientos))];

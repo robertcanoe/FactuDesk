@@ -129,6 +129,16 @@ public abstract partial class Modelo(Programa programa, IAnfitrion anfitrion) : 
         if (!Errores.Hay) Error = null;
     }
 
+    /// <summary>Ha terminado lo que estaba haciendo.</summary>
+    protected virtual void AlQuedarLibre()
+    {
+    }
+
+    partial void OnOcupadoChanged(bool value)
+    {
+        if (!value) AlQuedarLibre();
+    }
+
     /// <summary>Fuera del hilo de la pantalla, para que no se quede parada.</summary>
     protected static Task<T> Hacer<T>(Func<T> trabajo) => Task.Run(trabajo);
 
@@ -192,6 +202,20 @@ public abstract partial class Pagina(Programa programa, IAnfitrion anfitrion) : 
 
     /// <summary>Se llama al entrar y al volver: lee otra vez los datos.</summary>
     public virtual Task CargarAsync() => Task.CompletedTask;
+
+    private bool _hayNovedades;
+
+    /// <summary>Algo ha cambiado por detrás. Si la pantalla está ocupada, se pone al día en cuanto acabe: ninguna novedad se pierde.</summary>
+    public Task PonerAlDiaAsync()
+    {
+        _hayNovedades = Ocupado;
+        return Ocupado ? Task.CompletedTask : CargarAsync();
+    }
+
+    protected override void AlQuedarLibre()
+    {
+        if (_hayNovedades) _ = PonerAlDiaAsync();
+    }
 
     /// <summary>Antes de irse: guardar lo que esté a medias. Falso para quedarse.</summary>
     public virtual Task<bool> PuedeSalirAsync() => Task.FromResult(true);

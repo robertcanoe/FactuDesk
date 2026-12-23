@@ -87,7 +87,7 @@ public sealed partial class ModeloClientes(Programa programa, IAnfitrion ventana
 
     private async Task LeerAsync()
     {
-        var filtro = new FiltroClientes(Texto, SoloDeudores, Archivados, 1000);
+        var filtro = new FiltroClientes(Texto, SoloDeudores, Archivados, int.MaxValue);
         var lista = await Hacer(() => P.Clientes.Listar(filtro));
         if (filtro.Texto != Texto || filtro.SoloDeudores != SoloDeudores || filtro.Archivados != Archivados) return;
         Cargada = true;
@@ -148,7 +148,7 @@ public sealed partial class ModeloFichaCliente(Programa programa, IAnfitrion ven
 
     public override Task CargarAsync() => IntentarAsync(async () =>
     {
-        var (c, r, f, p) = await Hacer(() => (P.Clientes.Obtener(id) ?? throw new Dominio.ReglaNegocioException("Ese cliente ya no existe."), P.Clientes.Resumen(id), P.Facturas.Listar(new FiltroFacturas { ClienteId = id, Limite = 1000 }), P.Presupuestos.Listar(VistaPresupuestos.Todos, "", id)));
+        var (c, r, f, p) = await Hacer(() => (P.Clientes.Obtener(id) ?? throw new Dominio.ReglaNegocioException("Ese cliente ya no existe."), P.Clientes.Resumen(id), P.Facturas.Listar(new FiltroFacturas { ClienteId = id, Limite = int.MaxValue }), P.Presupuestos.Listar(VistaPresupuestos.Todos, "", id, int.MaxValue)));
         Cliente = c;
         Resumen = r;
         Facturas = [.. f.Select(x => new FilaFactura(x, Hoy))];

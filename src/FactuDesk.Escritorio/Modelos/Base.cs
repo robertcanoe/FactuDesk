@@ -204,12 +204,23 @@ public abstract partial class Pagina(Programa programa, IAnfitrion anfitrion) : 
     public virtual Task CargarAsync() => Task.CompletedTask;
 
     private bool _hayNovedades;
+    private bool _retenida;
 
     /// <summary>Algo ha cambiado por detrás. Si la pantalla está ocupada, se pone al día en cuanto acabe: ninguna novedad se pierde.</summary>
     public Task PonerAlDiaAsync()
     {
-        _hayNovedades = Ocupado;
-        return Ocupado ? Task.CompletedTask : CargarAsync();
+        _hayNovedades = Ocupado || _retenida;
+        return _hayNovedades ? Task.CompletedTask : CargarAsync();
+    }
+
+    /// <summary>Mientras se está eligiendo en un menú no se cambia lo que hay debajo: se cerraría en la cara. Se suelta al cerrarlo.</summary>
+    internal bool Retenida
+    {
+        set
+        {
+            _retenida = value;
+            if (!value) AlQuedarLibre();
+        }
     }
 
     protected override void AlQuedarLibre()

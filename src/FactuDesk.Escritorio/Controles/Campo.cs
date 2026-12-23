@@ -122,5 +122,8 @@ public static class MenuDeFila
         foreach (var (texto, orden, sePuede) in opciones)
             if (sePuede) menu.Items.Add(texto == "-" ? new Separator() : new MenuItem { Header = texto, Command = orden, CommandParameter = ancla.DataContext });
         menu.ShowAt(ancla);
+        if (!menu.IsOpen || ancla.FindLogicalAncestorOfType<UserControl>()?.DataContext is not Modelos.Pagina pagina) return;
+        pagina.Retenida = true;
+        menu.Closed += (_, _) => pagina.Retenida = false;
     }
 }

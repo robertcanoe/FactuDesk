@@ -28,8 +28,16 @@ public class AccionesPruebas
 
     private static async Task EnLaFilaAsync<T>(Escenario e, Func<T, bool> cual, string accion)
     {
-        var fila = e.Visibles<ListBoxItem>(i => i.DataContext is T t && cual(t)).First();
-        await e.PulsarAsync(fila.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Más acciones"));
+        // Si la lista cambia justo al ir a pulsar, se vuelve a mirar dónde está la fila, como haría cualquiera
+        for (var intento = 0; intento == 0 || (intento < 4 && !e.SePuedePulsar(accion)); intento++)
+        {
+            for (var i = 0; intento == 0 && i < 40 && e.SePuedePulsar(accion); i++) await Task.Delay(25, TestContext.Current.CancellationToken); // El menú de antes acaba de cerrarse
+            await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is T t && cual(t)).Any());
+            var fila = e.Visibles<ListBoxItem>(i => i.DataContext is T t && cual(t)).First();
+            await e.PulsarAsync(fila.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Más acciones"));
+            for (var i = 0; i < 20 && !e.SePuedePulsar(accion); i++) await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
         await e.PulsarAsync(accion);
     }
 
@@ -190,6 +198,26 @@ public class AccionesPruebas
         await EnLaFilaAsync<FilaFactura>(e, Primera, "Corregir…");
         Assert.True(e.SeLee("¿Qué ha pasado?"), e.Texto);
         await e.PulsarAsync("Cancelar");
+    }
+
+    /// <summary>Si Hacienda contesta mientras se elige en el menú, la lista espera a que se cierre.</summary>
+    [AvaloniaFact]
+    public async Task Un_menu_abierto_no_se_cierra_porque_llegue_una_novedad()
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await e.ComunicadoAsync();
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Any());
+        await e.PulsarAsync("Más acciones");
+        Assert.True(e.SePuedePulsar("Registrar cobro…"));
+        e.P.Cobros.Registrar(new Aplicacion.Cobros.PeticionCobro(Guid.NewGuid(), id, 106m, new DateOnly(2027, 1, 15), 1), confirmado: true);
+        await e.Pagina.PonerAlDiaAsync();
+        await e.CalmaAsync();
+        Assert.True(e.SePuedePulsar("Registrar cobro…"));
+        await e.TeclaAsync(Key.Escape);
+        await Escenario.HastaAsync(() => e.SeLee("Cobrada"));
     }
 
     [AvaloniaFact]

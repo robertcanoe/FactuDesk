@@ -26,6 +26,9 @@ public static class NifIva
             && Regex.IsMatch(nif[2..], $"^{patron}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     }
 
+    /// <summary>Código ISO de un país de la Unión Europea, España incluida. Irlanda del Norte tiene NIF-IVA, pero no lo es.</summary>
+    public static bool EsDeLaUnion(string pais) => pais is "ES" or "GR" || (pais is not ("XI" or "EL") && Estructuras.ContainsKey(pais));
+
     /// <summary>País ISO de un NIF-IVA: EL es GR, y XI, Irlanda del Norte, es GB.</summary>
     public static string Pais(string nifIva) => Nif.Limpiar(nifIva)[..2] switch { "EL" => "GR", "XI" => "GB", var p => p };
 }

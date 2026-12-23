@@ -25,7 +25,7 @@ public sealed partial class LineaEditor : ObservableObject
         Descuento = linea.Descuento == 0 ? null : linea.Descuento;
         LlevaRetencion = linea.LlevaRetencion;
         Suplido = linea.Clase == ClaseLinea.Suplido ? linea.Importe : null;
-        Tratamiento = editor.TodosLosTratamientos.FirstOrDefault(t => t.Id == linea.TratamientoId);
+        PonerIva(editor.TodosLosTratamientos.FirstOrDefault(t => t.Id == linea.TratamientoId));
         Unidad = editor.Unidades.FirstOrDefault(u => u.Codigo == (linea.UnidadCodigo ?? Dominio.Articulos.Unidad.PorDefecto));
         Larga = linea.Descripcion.Contains('\n', StringComparison.Ordinal) || linea.Clase == ClaseLinea.Texto;
         _cargando = false;
@@ -73,7 +73,11 @@ public sealed partial class LineaEditor : ObservableObject
     [ObservableProperty]
     public partial string Importe { get; set; } = "";
 
-    public IReadOnlyList<TratamientoFiscal> Tratamientos => _editor.TratamientosPara(Tratamiento);
+    /// <summary>
+    /// Lo que se puede elegir. Solo cambia si de verdad es otra: al recibir una lista nueva, el desplegable olvida lo que tenía elegido.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<TratamientoFiscal> Tratamientos { get; set; } = [];
 
     public IReadOnlyList<Unidad> Unidades => _editor.Unidades;
 
@@ -101,16 +105,23 @@ public sealed partial class LineaEditor : ObservableObject
         Precio = a.Precio;
         Cantidad ??= 1;
         Unidad = _editor.Unidades.FirstOrDefault(u => u.Codigo == a.UnidadCodigo) ?? Unidad;
-        Tratamiento = _editor.TodosLosTratamientos.FirstOrDefault(t => t.Id == a.TratamientoId) ?? Tratamiento;
+        if (_editor.TodosLosTratamientos.FirstOrDefault(t => t.Id == a.TratamientoId) is { } suyo) PonerIva(CasosIva.ParaElCliente(suyo, _editor.IvaDelCliente, _editor.TratamientosEnVigor));
         LlevaRetencion = a.LlevaRetencion;
     }
 
     internal void RetencionCambiada() => OnPropertyChanged(nameof(HayRetencion));
 
+    /// <summary>Primero la lista y después lo elegido, que tiene que estar en ella.</summary>
+    internal void PonerIva(TratamientoFiscal? tratamiento)
+    {
+        var lista = _editor.TratamientosPara(tratamiento);
+        if (!lista.SequenceEqual(Tratamientos)) Tratamientos = lista;
+        Tratamiento = tratamiento;
+    }
+
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e?.PropertyName == nameof(Tratamiento)) OnPropertyChanged(nameof(Tratamientos));
         if (!_cargando && e?.PropertyName is nameof(Descripcion) or nameof(Cantidad) or nameof(Unidad) or nameof(Precio) or nameof(Descuento) or nameof(Tratamiento) or nameof(LlevaRetencion) or nameof(Suplido)) _editor.Cambiado();
     }
 

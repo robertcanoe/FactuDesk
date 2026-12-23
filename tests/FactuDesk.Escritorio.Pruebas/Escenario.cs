@@ -299,6 +299,15 @@ internal sealed class Escenario : IAsyncDisposable
         await CalmaAsync();
     }
 
+    /// <summary>Como lo haría una persona: abrir la lista y pulsar una opción.</summary>
+    public async Task DesplegarYElegirAsync(string titulo, string opcion)
+    {
+        await PulsarAsync(Campo<ComboBox>(titulo));
+        await HastaAsync(() => Opcion(opcion) is not null, $"aparece «{opcion}» en «{titulo}»");
+        await PulsarAsync(Opcion(opcion)!);
+        ComboBoxItem? Opcion(string texto) => Menus().OfType<ComboBoxItem>().FirstOrDefault(i => i.IsEffectivelyVisible && i.GetVisualDescendants().OfType<TextBlock>().Any(t => Limpio(t.Text ?? "") == texto));
+    }
+
     public Task IrAAsync(string seccion) => PulsarAsync(seccion);
 
     public async ValueTask DisposeAsync()

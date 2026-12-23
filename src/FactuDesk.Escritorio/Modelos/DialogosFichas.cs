@@ -32,7 +32,7 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     {
         _original = cliente;
         _comprobadoEn = cliente.NifComprobadoEn;
-        Tratamientos = [new(null, "El habitual"), .. programa.Configuracion.Tratamientos(soloVisibles: true).Select(t => new Opcion<long?>(t.Id, t.Nombre))];
+        _iva = [.. programa.Configuracion.Tratamientos().Where(t => t.VigenteEn(Hoy))];
         FormasPago = [new(null, "La habitual"), .. programa.Configuracion.FormasPago().Select(f => new Opcion<long?>(f.Id, f.Nombre))];
         Tipo = cliente.Tipo;
         Nombre = cliente.Nombre;
@@ -49,7 +49,9 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
         Telefono = cliente.Telefono ?? "";
         Observaciones = cliente.Observaciones ?? "";
         LlevaRetencion = cliente.LlevaRetencion;
+        Tratamientos = ListaDeIva();
         Tratamiento = Tratamientos.FirstOrDefault(t => t.Valor == cliente.TratamientoId) ?? Tratamientos[0];
+        _propuesto = IvaPropuesto()?.Id;
         FormaPago = FormasPago.FirstOrDefault(f => f.Valor == cliente.FormaPagoId) ?? FormasPago[0];
         DiasVencimiento = cliente.DiasVencimiento;
         MasDatos = cliente.Observaciones is not null || cliente.TratamientoId is not null || cliente.FormaPagoId is not null || cliente.DiasVencimiento is not null;
@@ -59,12 +61,16 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     }
 
     private readonly bool _creado;
+    private readonly IReadOnlyList<TratamientoFiscal> _iva;
+    private long? _propuesto;
 
     public override string Titulo => _original.Id == 0 ? "Cliente nuevo" : "Editar cliente";
 
     public override bool EsPanel => true;
 
-    public IReadOnlyList<Opcion<long?>> Tratamientos { get; }
+    /// <summary>Los de siempre y, si es de otro país, los casos que encajan con él.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Opcion<long?>> Tratamientos { get; set; } = [];
 
     public IReadOnlyList<Opcion<long?>> FormasPago { get; }
 
@@ -127,6 +133,7 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     public partial bool LlevaRetencion { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AyudaIva))]
     public partial Opcion<long?>? Tratamiento { get; set; }
 
     [ObservableProperty]
@@ -174,7 +181,12 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
         if (_creado && !DeFuera && Territorio.DeCodigoPostal(value) is { } provincia) Provincia = provincia;
     }
 
-    partial void OnIdNumeroChanged(string value) => CambiaIdentidad();
+    partial void OnIdNumeroChanged(string value)
+    {
+        // El NIF-IVA empieza por el país: un dato menos que escribir.
+        if (_creado && DeFuera && IdTipoElegido == Cliente.TipoIdNifIva && NifIva.EsValido(value)) Pais = Paises.FirstOrDefault(p => p.Valor == NifIva.Pais(value)) ?? Pais;
+        CambiaIdentidad();
+    }
 
     partial void OnNombreChanged(string value) => CambiaIdentidad();
 
@@ -184,6 +196,53 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
         CensoTexto = null;
         if (!value) Pais = Paises.First(p => p.Valor == "ES");
         else if (Pais?.Valor == "ES") Pais = null;
+        LlevaRetencion = !value && _original.LlevaRetencion; // Solo retienen las empresas de aquí
+        MasDatos |= value;
+        RevisarIva();
+    }
+
+    partial void OnTipoChanged(TipoCliente value) => RevisarIva();
+
+    partial void OnIdTipoChanged(Opcion<string>? value) => RevisarIva();
+
+    partial void OnPaisChanged(Opcion<string>? value) => RevisarIva();
+
+    // ── IVA ─────────────────────────────────────────────────────────────────
+
+    private string IdTipoElegido => DeFuera ? IdTipo?.Valor ?? "04" : Cliente.TipoIdNif;
+
+    private string PaisElegido => DeFuera ? Pais?.Valor ?? "" : "ES";
+
+    private bool SeSabeDeDondeEs => !DeFuera || Pais is not null || IdTipoElegido == Cliente.TipoIdNifIva;
+
+    public string AyudaIva => _iva.FirstOrDefault(t => t.Id == Tratamiento?.Valor)?.Codigo switch
+    {
+        CasosIva.ServicioUe => "Un servicio a una empresa de otro país de la UE no lleva IVA español: lo declara ella. Los dos tenéis que estar en el registro de operadores intracomunitarios, y va en el modelo 349. Si le vendes productos, elige «Venta de bienes».",
+        CasosIva.ServicioFueraUe => "Un servicio a una empresa de fuera de la UE no suele llevar IVA español. Si le envías productos, elige «Exportación». Si tienes dudas, pregunta a tu asesor.",
+        _ => "Solo si con este cliente es siempre distinto del que usas.",
+    };
+
+    private TratamientoFiscal? IvaPropuesto() => SeSabeDeDondeEs && CasosIva.Propuesto(Tipo, IdTipoElegido, PaisElegido) is { } codigo ? _iva.FirstOrDefault(t => t.Codigo == codigo) : null;
+
+    private IReadOnlyList<Opcion<long?>> ListaDeIva() =>
+    [
+        new(null, "El habitual"),
+        .. _iva.Where(t => t.Id == _original.TratamientoId || (SeSabeDeDondeEs && CasosIva.PorQueNo(t, Tipo, IdTipoElegido, PaisElegido) is null && (t.Visible || (CasosIva.EsParaOtrosPaises(t) ? DeFuera : !EsCorriente(t))))).Select(t => new Opcion<long?>(t.Id, t.Nombre)),
+    ];
+
+    /// <summary>Los tipos de cada día se pueden esconder en Configuración. Los demás casos son propios de cada cliente, y este es su sitio.</summary>
+    private static bool EsCorriente(TratamientoFiscal t) => t.EsExenta || t is { Calificacion: "S1", Recargo: null };
+
+    /// <summary>Al saber de dónde es, se propone el caso normal. Lo que ya se haya elegido a mano se respeta mientras encaje.</summary>
+    private void RevisarIva()
+    {
+        if (!_creado) return;
+        var elegido = Tratamiento?.Valor;
+        var aMano = elegido != _propuesto;
+        _propuesto = IvaPropuesto()?.Id;
+        Tratamientos = ListaDeIva();
+        var id = aMano && Tratamientos.Any(t => t.Valor == elegido) ? elegido : _propuesto;
+        Tratamiento = Tratamientos.FirstOrDefault(t => t.Valor == id) ?? Tratamientos[0];
     }
 
     [RelayCommand]

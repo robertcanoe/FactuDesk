@@ -37,6 +37,7 @@ public sealed partial class ModeloEditor : Pagina
     private readonly long? _abrir;
     private Factura? _factura;
     private Presupuesto? _presupuesto;
+    private readonly string _ivaDeSiempre;
     private bool _cargando = true;
     private bool _porGuardar;
     private Task<bool>? _guardando;
@@ -48,6 +49,7 @@ public sealed partial class ModeloEditor : Pagina
         _guardar.Stop();
         var configuracion = programa.Configuracion;
         TodosLosTratamientos = configuracion.Tratamientos();
+        _ivaDeSiempre = configuracion.Perfil().TratamientoHabitual;
         Unidades = configuracion.Unidades();
         FormasPago = configuracion.FormasPago();
         Retenciones = [new(0, "Sin retención"), .. PorcentajesRetencion.Select(p => new OpcionRetencion(p, Porcentaje.Texto(p)))];
@@ -166,6 +168,10 @@ public sealed partial class ModeloEditor : Pagina
     [ObservableProperty]
     public partial bool VerDescuento { get; set; }
 
+    /// <summary>Inversión del sujeto pasivo, recargo… No se enseñan de entrada: la lista sería larga y casi nadie los usa.</summary>
+    [ObservableProperty]
+    public partial bool VerTodoElIva { get; set; }
+
     [ObservableProperty]
     public partial DateOnly? FechaPapel { get; set; }
 
@@ -251,8 +257,12 @@ public sealed partial class ModeloEditor : Pagina
     [RelayCommand]
     private async Task EditarCliente()
     {
-        if (Cliente is null || await Ventana.PreguntarAsync(new DialogoCliente(P, Ventana, Cliente)) is not { } cambiado) return;
+        if (Cliente is not { } antes || await Ventana.PreguntarAsync(new DialogoCliente(P, Ventana, antes)) is not { } cambiado) return;
+        var iva = IvaHabitual;
         Cliente = cambiado;
+        // De lo que se acaba de cambiar en la ficha depende lo que hay en la factura
+        if (cambiado.LlevaRetencion != antes.LlevaRetencion) Retencion = Retenciones.FirstOrDefault(r => r.Porcentaje == (cambiado.LlevaRetencion ? P.Configuracion.Perfil().PorcentajeRetencion(Hoy.Year) : 0)) ?? Retencion;
+        if ((cambiado.TratamientoId, cambiado.Tipo, cambiado.IdTipo, cambiado.IdPais) != (antes.TratamientoId, antes.Tipo, antes.IdTipo, antes.IdPais)) AjustarIva(iva);
         OnPropertyChanged(nameof(FaltaNif));
     }
 
@@ -278,10 +288,12 @@ public sealed partial class ModeloEditor : Pagina
             var primera = Cliente is null;
             if (EsPresupuesto) _presupuesto = await Hacer(() => primera ? P.Presupuestos.NuevoPara(id) with { Lineas = _presupuesto?.Lineas ?? [] } : P.Presupuestos.CambiarCliente(DePantalla(_presupuesto!), id));
             else _factura = await Hacer(() => primera && _factura is null ? P.Facturas.NuevaPara(id) : P.Facturas.CambiarCliente(primera ? _factura! : DePantalla(_factura!), id));
+            var iva = IvaHabitual;
             Cliente = await Hacer(() => P.Clientes.Obtener(id));
             CambiandoCliente = false;
             _cargando = true;
             Pintar();
+            AjustarIva(iva);
             _cargando = false;
         });
         Cambiado();
@@ -290,7 +302,34 @@ public sealed partial class ModeloEditor : Pagina
 
     // ── Líneas ──────────────────────────────────────────────────────────────
 
-    internal IReadOnlyList<TratamientoFiscal> TratamientosPara(TratamientoFiscal? actual) => [.. TodosLosTratamientos.Where(t => (t.Visible && t.VigenteEn(Hoy)) || t == actual)];
+    /// <summary>Los de siempre y, si el cliente es de otro país, los que encajan con él. Los demás casos se enseñan si se piden.</summary>
+    internal IReadOnlyList<TratamientoFiscal> TratamientosPara(TratamientoFiscal? actual) => [.. TodosLosTratamientos.Where(t => t == actual || (t.VigenteEn(Hoy) && (t.Visible || VerTodoElIva || EncajaPorSuPais(t))))];
+
+    private bool EncajaPorSuPais(TratamientoFiscal t) => Cliente is { EsEspanol: false } c && CasosIva.EsParaOtrosPaises(t) && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is null;
+
+    /// <summary>El que hay en la ficha del cliente, si tiene uno distinto.</summary>
+    internal TratamientoFiscal? IvaDelCliente => Cliente?.TratamientoId is { } id ? TodosLosTratamientos.FirstOrDefault(t => t.Id == id && t.VigenteEn(Hoy)) : null;
+
+    internal IEnumerable<TratamientoFiscal> TratamientosEnVigor => TodosLosTratamientos.Where(t => t.VigenteEn(Hoy));
+
+    private TratamientoFiscal? IvaHabitual => IvaDelCliente ?? TodosLosTratamientos.FirstOrDefault(t => t.Codigo == _ivaDeSiempre && t.VigenteEn(Hoy));
+
+    /// <summary>Al cambiar de cliente cambian las líneas que llevaban el IVA que tocaba con el anterior, y las que con este no se pueden usar.</summary>
+    private void AjustarIva(TratamientoFiscal? elDeAntes)
+    {
+        foreach (var l in Lineas.Where(l => l.EsConcepto))
+        {
+            var t = l.Tratamiento == elDeAntes ? null : l.Tratamiento;
+            if (t?.Recargo is not null && IvaDelCliente?.Recargo is null) t = TratamientosEnVigor.FirstOrDefault(x => x is { Calificacion: "S1", Recargo: null } && x.Tipo == t.Tipo);
+            if (t is not null && Cliente is { } c && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is not null) t = null;
+            l.PonerIva(t is null ? IvaHabitual : CasosIva.ParaElCliente(t, IvaDelCliente, TratamientosEnVigor));
+        }
+    }
+
+    partial void OnVerTodoElIvaChanged(bool value)
+    {
+        foreach (var l in Lineas) l.PonerIva(l.Tratamiento);
+    }
 
     [RelayCommand]
     private void AnadirLinea() => Lineas.Add(NuevaLinea(ClaseLinea.Concepto));
@@ -363,9 +402,8 @@ public sealed partial class ModeloEditor : Pagina
 
     private LineaEditor NuevaLinea(ClaseLinea clase)
     {
-        var habitual = P.Configuracion.Perfil().TratamientoHabitual;
         // El mismo IVA que la línea anterior: casi siempre se repite.
-        var iva = Lineas.LastOrDefault(l => l.EsConcepto)?.Tratamiento ?? TodosLosTratamientos.FirstOrDefault(t => t.Codigo == habitual && t.VigenteEn(Hoy));
+        var iva = Lineas.LastOrDefault(l => l.EsConcepto)?.Tratamiento ?? IvaHabitual;
         return new LineaEditor(this, new LineaDocumento { Clase = clase, Cantidad = clase == ClaseLinea.Concepto ? 1 : null, TratamientoId = iva?.Id, UnidadCodigo = Unidad.PorDefecto });
     }
 
@@ -390,7 +428,13 @@ public sealed partial class ModeloEditor : Pagina
 
     partial void OnFechaTrabajoChanged(DateOnly? value) => Cambiado();
 
-    partial void OnFormaPagoChanged(FormaPago? value) => Cambiado();
+    /// <summary>El vencimiento va con la forma de pago, salvo que se haya puesto otro a mano o el cliente tenga el suyo.</summary>
+    partial void OnFormaPagoChanged(FormaPago? oldValue, FormaPago? newValue)
+    {
+        if (!_cargando && !EsPresupuesto && oldValue is not null && newValue is not null && Vence == Hoy.AddDays(Plazo(oldValue))) Vence = Hoy.AddDays(Plazo(newValue));
+        Cambiado();
+        int Plazo(FormaPago f) => Cliente?.DiasVencimiento ?? (Cliente?.Tipo == TipoCliente.Particular ? 0 : f.DiasVencimiento);
+    }
 
     partial void OnVenceChanged(DateOnly? value) => Cambiado();
 

@@ -103,7 +103,7 @@
                       <TextBox x:Name="Largo" Classes="parrafo" IsVisible="{Binding Larga}" Text="{Binding Descripcion}" MaxHeight="180" PlaceholderText="Explica lo que haga falta" AutomationProperties.Name="Concepto" />
                       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" IsVisible="{Binding EsConcepto}">
                         <c:CampoImporte Width="80" Valor="{Binding Cantidad}" Decimales="4" EsDinero="False" AutomationProperties.Name="Cantidad" KeyDown="AlPulsarIntro" />
-                        <ComboBox Width="84" ItemsSource="{Binding Unidades}" SelectedItem="{Binding Unidad}" AutomationProperties.Name="Unidad"><ComboBox.ItemTemplate><DataTemplate x:DataType="da:Unidad"><TextBlock Text="{Binding Abreviatura}" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                        <ComboBox Width="84" ItemsSource="{Binding Unidades}" SelectedItem="{Binding Unidad}" AutomationProperties.Name="Unidad"><ComboBox.SelectionBoxItemTemplate><DataTemplate x:DataType="da:Unidad"><TextBlock Text="{Binding Abreviatura}" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.SelectionBoxItemTemplate><ComboBox.ItemTemplate><DataTemplate x:DataType="da:Unidad"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
                         <c:CampoImporte Width="100" Valor="{Binding Precio}" Decimales="4" AutomationProperties.Name="Precio sin IVA" ToolTip.Tip="Sin IVA" KeyDown="AlPulsarIntro" />
                         <c:CampoImporte Width="64" Valor="{Binding Descuento}" EsDinero="False" AutomationProperties.Name="Descuento en tanto por ciento" KeyDown="AlPulsarIntro" IsVisible="{Binding $parent[UserControl].((m:ModeloEditor)DataContext).VerDescuento}" />
                         <ComboBox Width="116" ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" AutomationProperties.Name="IVA">
@@ -138,7 +138,10 @@
                   <WrapPanel ItemSpacing="14" LineSpacing="12">
                     <c:Campo Titulo="Retención de IRPF"><ComboBox Width="170" ItemsSource="{Binding Retenciones}" SelectedItem="{Binding Retencion}" /></c:Campo>
                     <c:Campo Titulo="Numeración" IsVisible="{Binding HayVariasSeries}"><ComboBox Width="170" ItemsSource="{Binding Series}" SelectedItem="{Binding Serie}"><ComboBox.ItemTemplate><DataTemplate x:DataType="ds:Serie"><TextBlock Text="{Binding Codigo}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
-                    <CheckBox VerticalAlignment="Bottom" Content="Poner descuentos por línea" IsChecked="{Binding VerDescuento}" />
+                    <StackPanel VerticalAlignment="Bottom">
+                      <CheckBox Content="Poner descuentos por línea" IsChecked="{Binding VerDescuento}" />
+                      <CheckBox Content="Ver todos los casos de IVA" ToolTip.Tip="Obras en las que el IVA lo declara el cliente, tiendas con recargo de equivalencia, clientes de otros países…" IsChecked="{Binding VerTodoElIva}" />
+                    </StackPanel>
                   </WrapPanel>
                   <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button Content="Añadir un suplido" Command="{Binding AnadirSuplidoCommand}" ToolTip.Tip="Algo que has pagado por cuenta del cliente, con la factura a su nombre: no lleva IVA" />

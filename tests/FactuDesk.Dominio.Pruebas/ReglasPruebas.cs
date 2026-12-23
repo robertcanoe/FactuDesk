@@ -4,6 +4,7 @@ using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Dominio.Documentos;
 using FactuDesk.Dominio.Emisor;
 using FactuDesk.Dominio.Facturas;
+using FactuDesk.Dominio.Impuestos;
 using FactuDesk.Dominio.Presupuestos;
 using FactuDesk.Dominio.Series;
 using static FactuDesk.Dominio.Pruebas.Datos;
@@ -58,6 +59,46 @@ public class ReglasPruebas
     [InlineData(2026, 11, 30, true)]
     public void A_una_empresa_se_le_factura_antes_del_dia_16_del_mes_siguiente(int a, int m, int d, bool avisa) =>
         Assert.Equal(avisa, Revisar(Borrador(Empresa, Linea("1", "100", Iva21)) with { FechaOperacion = new(a, m, d) }).Any(x => x.Texto.Contains("plazo", StringComparison.Ordinal)));
+
+    /// <summary>Los casos con otros países, con lo que se propone y lo que se impide.</summary>
+    [Theory]
+    [InlineData(TipoCliente.Empresa, "02", "DE", CasosIva.ServicioUe)]
+    [InlineData(TipoCliente.Empresa, "04", "US", CasosIva.ServicioFueraUe)]
+    [InlineData(TipoCliente.Empresa, "04", "DE", null)] // De la UE, pero sin NIF-IVA: como si fuera de aquí
+    [InlineData(TipoCliente.Empresa, "04", "GR", null)]
+    [InlineData(TipoCliente.Empresa, "NIF", "ES", null)]
+    [InlineData(TipoCliente.Particular, "03", "US", null)] // A quien no es empresa se le cobra el IVA de aquí
+    public void A_cada_cliente_de_fuera_se_le_propone_su_IVA(TipoCliente tipo, string idTipo, string pais, string? codigo)
+    {
+        Assert.Equal(codigo, CasosIva.Propuesto(tipo, idTipo, pais));
+        var c = Empresa with { Tipo = tipo, IdTipo = idTipo, IdPais = pais, IdNumero = idTipo switch { "02" => "DE123456789", "NIF" => Empresa.IdNumero, _ => "X1" } };
+        var avisa = Revisar(Borrador(c, Linea("1", "100", Iva21))).Any(a => a.Nivel == NivelAviso.Atencion && a.Texto.Contains("IVA español", StringComparison.Ordinal));
+        Assert.Equal(codigo is not null, avisa);
+    }
+
+    [Fact]
+    public void Un_caso_de_IVA_que_no_encaja_con_el_cliente_no_se_usa()
+    {
+        static TratamientoFiscal T(string codigo) => new() { Id = 9, Codigo = codigo, Nombre = codigo, ClaveRegimen = "01" };
+        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.ServicioUe), TipoCliente.Empresa, "NIF", "ES"));
+        Assert.Null(CasosIva.PorQueNo(T(CasosIva.BienesUe), TipoCliente.Empresa, "02", "FR"));
+        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.ServicioFueraUe), TipoCliente.Empresa, "04", "DE"));
+        Assert.Null(CasosIva.PorQueNo(T(CasosIva.Exportacion), TipoCliente.Empresa, "04", "CH"));
+        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.InversionSujetoPasivo), TipoCliente.Particular, "NIF", "ES"));
+        Assert.Null(CasosIva.PorQueNo(T(CasosIva.InversionSujetoPasivo), TipoCliente.Empresa, "NIF", "ES"));
+        Assert.Null(CasosIva.PorQueNo(T("IVA_21"), TipoCliente.Particular, "NIF", "ES"));
+    }
+
+    [Fact]
+    public void El_IVA_del_cliente_manda_sobre_el_del_producto()
+    {
+        TratamientoFiscal recargo21 = Iva21 with { Id = 21, Codigo = "IVA_21_RE", Recargo = 5.2m }, recargo10 = Iva10 with { Id = 22, Codigo = "IVA_10_RE", Recargo = 1.4m };
+        TratamientoFiscal[] todos = [Iva21, Iva10, recargo21, recargo10];
+        Assert.Equal(Iva10, CasosIva.ParaElCliente(Iva10, null, todos));
+        Assert.Equal(Iva21, CasosIva.ParaElCliente(Iva10, Iva21, todos));
+        Assert.Equal(recargo10, CasosIva.ParaElCliente(Iva10, recargo21, todos)); // Un minorista: el tipo del producto, con su recargo
+        Assert.Equal(Iva21 with { Tipo = 4 }, CasosIva.ParaElCliente(Iva21 with { Tipo = 4 }, null, todos));
+    }
 
     [Fact]
     public void A_un_particular_se_le_factura_el_mismo_dia() =>

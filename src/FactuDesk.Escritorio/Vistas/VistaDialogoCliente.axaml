@@ -27,7 +27,7 @@
         <c:Campo Titulo="Teléfono"><TextBox Text="{Binding Telefono}" /></c:Campo>
         <Expander Header="Más datos" IsExpanded="{Binding MasDatos}" HorizontalAlignment="Stretch">
           <StackPanel Spacing="14">
-            <c:Campo Titulo="IVA" Ayuda="Solo si con este cliente es siempre distinto del que usas."><ComboBox ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" /></c:Campo>
+            <c:Campo Titulo="IVA" Ayuda="{Binding AyudaIva}"><ComboBox ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" /></c:Campo>
             <Grid ColumnDefinitions="*,130" ColumnSpacing="12"><c:Campo Titulo="Forma de pago"><ComboBox ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Días para pagar" Error="{Binding Errores[DiasVencimiento]}"><c:CampoImporte Valor="{Binding DiasVencimiento}" Decimales="0" EsDinero="False" /></c:Campo></Grid>
             <c:Campo Titulo="Notas" Ayuda="Solo las ves tú."><TextBox Classes="parrafo" MinHeight="60" Text="{Binding Observaciones}" /></c:Campo>
           </StackPanel>

@@ -460,6 +460,11 @@
     </Setter>
   </Style>
 
+  <!-- Con las sugerencias abiertas, pulsar en otro sitio las cierra y además cuenta: no hace falta pulsar dos veces -->
+  <Style Selector="AutoCompleteBox /template/ Popup#PART_Popup">
+    <Setter Property="OverlayDismissEventPassThrough" Value="True" />
+  </Style>
+
   <!-- La barra va en el margen de la página, no encima de las tarjetas -->
   <Style Selector="ScrollViewer.pagina">
     <Setter Property="Margin" Value="0,0,-18,0" />

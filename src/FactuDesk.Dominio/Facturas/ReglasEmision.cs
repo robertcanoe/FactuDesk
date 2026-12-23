@@ -64,6 +64,9 @@ public static class ReglasEmision
         if (devengo < hoy.AddYears(-20)) Impide("FechaOperacion", "La fecha del trabajo es demasiado antigua. Revísala.");
         if (!f.EsRectificativa && FueraDePlazo(f.Cliente?.Tipo, devengo, hoy) is { } plazo) Atencion("FechaOperacion", plazo);
 
+        if (f.Cliente is { } c && CasosIva.Propuesto(c.Tipo, c.IdTipo, c.IdPais) is not null && tratamientos.Any(t => t is { Calificacion: "S1", Tipo: > 0 }))
+            Atencion("Lineas", "Tu cliente es una empresa de otro país, y lo normal es que no lleve IVA español. Si tienes dudas, pregunta a tu asesor.");
+        if (f.Cliente is { IdTipo: not Cliente.TipoIdNif } && calculo.Retencion != 0) Atencion("Retencion", "Una empresa de otro país no suele retener IRPF. Compruébalo.");
         if (f.Cliente is { Tipo: TipoCliente.Particular } && calculo.Retencion != 0) Impide("Retencion", "Un particular no retiene IRPF. Quita la retención.");
         if (f.Cliente is { Tipo: TipoCliente.Empresa } && f.DiasVencimiento > MaximoDiasEntreEmpresas)
             Atencion("Vencimiento", $"Entre empresas, la ley no permite pactar más de {MaximoDiasEntreEmpresas} días para pagar.");
@@ -104,18 +107,8 @@ public static class ReglasEmision
             impide("Lineas", "Una factura no puede quedar en negativo. Para devolver o descontar, usa «Corregir factura».");
 
         if (f.Cliente is not { } c) return;
-        var enUe = c.IdTipo == Cliente.TipoIdNifIva;
         foreach (var t in tratamientos)
-        {
-            var problema = t.Codigo switch
-            {
-                "UE_SERVICIO" or "UE_BIENES" when !enUe => $"«{t.Nombre}» exige un cliente identificado con NIF-IVA de otro país.",
-                "EXPORTACION" or "FUERA_UE_SERVICIO" when c.IdTipo == Cliente.TipoIdNif || enUe => $"«{t.Nombre}» es para clientes de fuera de la Unión Europea.",
-                "ISP" when c.Tipo == TipoCliente.Particular => "El IVA solo lo puede declarar el cliente si es empresa o profesional.",
-                _ => null,
-            };
-            if (problema is not null) impide("Lineas", problema);
-        }
+            if (CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is { } problema) impide("Lineas", problema);
     }
 
     /// <summary>ROF, art. 11: al hacer el trabajo o, si el cliente es empresa o profesional, antes del día 16 del mes siguiente.</summary>

@@ -308,4 +308,155 @@ public class AccionesPruebas
         e.Captura("A3-bloqueado");
         Assert.Empty(e.Visibles<TextBlock>(x => x.Text is "Factura" or "Presupuesto" or "Editar")); // Ya no se le puede facturar ni cambiar
     }
+
+    [AvaloniaFact]
+    public async Task A_una_empresa_de_Alemania_se_le_factura_sin_IVA_y_se_dice_por_que()
+    {
+        await using var e = new Escenario().Estrenado();
+        await e.AbrirAsync();
+        await e.IrAAsync("Clientes");
+        await e.PulsarAsync("Cliente nuevo");
+        await e.EscribirAsync("Nombre o razón social", "Beispiel GmbH");
+        await e.PulsarAsync("Este cliente me retiene IRPF");
+        await e.PulsarAsync("Es de otro país");
+        await e.EscribirAsync("Número", "DE12");
+        await e.EscribirAsync("Dirección", "Musterstraße 1, 10115 Berlin");
+        await e.PulsarAsync("Guardar");
+        Assert.True(e.M.HayDialogo); // Falta el país, y el número no es correcto
+        await e.EscribirAsync("Número", "DE123456789");
+        e.Captura("A5-cliente-aleman");
+        Assert.Equal("Alemania", e.Campo<ComboBox>("País").SelectedItem?.ToString()); // Lo dice el propio número
+        Assert.Equal("Servicio a empresa de otro país de la UE", e.Campo<ComboBox>("IVA").SelectedItem?.ToString());
+        Assert.True(e.SeLee("registro de operadores intracomunitarios"), e.Texto);
+        await e.PulsarAsync("Guardar");
+        await Escenario.HastaAsync(() => e.P.Clientes.Listar(new FiltroClientes()).Count == 1);
+        await Escenario.HastaAsync(() => !e.M.HayDialogo);
+
+        var editor = await NuevaFacturaAsync(e, "Beispiel GmbH");
+        await e.EscribirAsync("Concepto", "Diseño web");
+        await e.EscribirAsync("Precio sin IVA", "1000");
+        Assert.Equal("UE_SERVICIO", editor.Lineas[0].Tratamiento?.Codigo);
+        Assert.Contains(editor.Lineas[0].Tratamientos, t => t.Codigo == "UE_BIENES");
+        Assert.DoesNotContain(editor.Lineas[0].Tratamientos, t => t.Codigo is "EXPORTACION" or "ISP");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada") && e.Aeat.Registro.Count == 1);
+        var f = e.P.Facturas.Listar(new FiltroFacturas()).Single();
+        Assert.Equal((1000m, 1000m), (f.TotalFactura, f.TotalPagar)); // Ni IVA ni retención
+        Assert.Contains("Inversióndelsujetopasivo", TextoPdf(e, f.Id), StringComparison.Ordinal);
+        await Escenario.HastaAsync(() => e.P.Facturas.Listar(new FiltroFacturas()).Single().Hacienda == SituacionHacienda.Comunicada);
+    }
+
+    /// <summary>Abriendo cada lista y pulsando una opción, que es lo que hace una persona. Lo elegido se queda y cuenta.</summary>
+    [AvaloniaFact]
+    public async Task Lo_que_se_elige_en_cada_lista_del_editor_se_queda()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.P.Configuracion.CrearSerie(Dominio.Series.UsoSerie.Factura, "OBRA", 1);
+        e.Cliente();
+        await e.AbrirAsync();
+        var editor = await NuevaFacturaAsync(e);
+        await e.EscribirAsync("Concepto", "Trabajo");
+        await e.EscribirAsync("Precio sin IVA", "100");
+        foreach (var (opcion, total) in new[] { ("10 %", "95,00"), ("4 %", "89,00"), ("Exento", "85,00"), ("21 %", "106,00"), ("10 %", "95,00") })
+        {
+            await e.DesplegarYElegirAsync("IVA", opcion);
+            await Escenario.HastaAsync(() => e.SeLee(total), $"{opcion}: {editor.Lineas[0].Tratamiento?.Codigo}");
+        }
+
+        await e.DesplegarYElegirAsync("Unidad", "Hora");
+        await e.DesplegarYElegirAsync("Forma de pago", "Efectivo");
+        await Escenario.HastaAsync(() => editor.Vence == new DateOnly(2027, 1, 15)); // Al contado
+        editor.Vence = new DateOnly(2027, 1, 20);
+        await e.DesplegarYElegirAsync("Forma de pago", "Transferencia");
+        Assert.Equal(new DateOnly(2027, 1, 20), editor.Vence); // La que se ha puesto a mano se respeta
+        await e.DesplegarYElegirAsync("Forma de pago", "Efectivo");
+        await e.PulsarAsync("Más opciones");
+        await e.DesplegarYElegirAsync("Retención de IRPF", "7 %");
+        await Escenario.HastaAsync(() => e.SeLee("103,00"));
+        await e.DesplegarYElegirAsync("Numeración", "OBRA-2027");
+        e.Captura("A7-listas");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: OBRA-2027-0001"));
+        var f = e.Ver(e.P.Facturas.Listar(new FiltroFacturas()).Single().Id);
+        Assert.Equal((103m, "HUR", e.Iva("IVA_10"), 2L), (f.TotalPagar, f.Lineas[0].UnidadCodigo, f.Lineas[0].TratamientoId, f.FormaPagoId));
+    }
+
+    [AvaloniaFact]
+    public async Task Las_listas_de_las_fichas_tambien_se_quedan_con_lo_elegido()
+    {
+        await using var e = new Escenario().Estrenado();
+        await e.AbrirAsync();
+        await e.IrAAsync("Productos y servicios");
+        await e.PulsarAsync("Añadir");
+        await e.EscribirAsync("Nombre", "Mermelada");
+        await e.EscribirAsync("Precio sin IVA", "5");
+        await e.DesplegarYElegirAsync("Unidad", "Kilogramo");
+        await e.DesplegarYElegirAsync("IVA", "IVA 10 %");
+        Assert.True(e.SeLee("5,50"), e.Texto);
+        await e.PulsarAsync("Guardar");
+        await Escenario.HastaAsync(() => e.P.Articulos.Buscar().Count == 1);
+        Assert.Equal(("KGM", e.Iva("IVA_10")), (e.P.Articulos.Buscar()[0].UnidadCodigo, e.P.Articulos.Buscar()[0].TratamientoId));
+
+        await e.IrAAsync("Clientes");
+        await e.PulsarAsync("Cliente nuevo");
+        await e.EscribirAsync("Nombre o razón social", "Bar La Plaza SL");
+        await e.PulsarAsync("Más datos");
+        await e.DesplegarYElegirAsync("IVA", "IVA 21 % + recargo 5,2 %");
+        await e.DesplegarYElegirAsync("Forma de pago", "Domiciliación");
+        await e.EscribirAsync("Provincia", "Sevilla");
+        await Escenario.HastaAsync(() => e.Visibles<AutoCompleteBox>().Any(a => a.IsDropDownOpen));
+        await e.PulsarAsync("Guardar"); // Con las sugerencias abiertas basta con pulsar una vez
+        await Escenario.HastaAsync(() => e.P.Clientes.Listar(new FiltroClientes()).Count == 1);
+        var c = e.P.Clientes.Obtener(e.P.Clientes.Listar(new FiltroClientes())[0].Id)!;
+        Assert.Equal((e.Iva("IVA_21_RE"), 4L, "Sevilla"), (c.TratamientoId, c.FormaPagoId, c.Provincia));
+    }
+
+    /// <summary>El IVA de la ficha se usa en sus facturas, también con los productos guardados y al cambiar de cliente a mitad.</summary>
+    [AvaloniaFact]
+    public async Task Cada_cliente_lleva_su_IVA_y_los_casos_especiales_se_encuentran()
+    {
+        await using var e = new Escenario().Estrenado();
+        var tienda = e.Cliente("Bar La Plaza SL", "B87654323", retiene: false);
+        e.P.Clientes.Guardar(tienda with { TratamientoId = e.Iva("IVA_21_RE") });
+        e.Cliente(retiene: false);
+        e.Articulo("Caja de vasos", 100m);
+        e.Articulo("Mermelada casera", 10m, iva: "IVA_10");
+        await e.AbrirAsync();
+        var editor = await NuevaFacturaAsync(e, "Bar La Plaza SL");
+        foreach (var producto in (string[])["Caja de vasos", "Mermelada casera"])
+        {
+            await e.PulsarAsync("Elegir de mis productos y servicios");
+            await e.EscribirAsync("Buscar", producto);
+            await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaArticulo).Count() == 1);
+            await e.TeclaAsync(Key.Enter);
+            await Escenario.HastaAsync(() => !e.M.HayDialogo);
+        }
+
+        Assert.Equal(["IVA_21_RE", "IVA_10_RE"], editor.Lineas.Select(l => l.Tratamiento!.Codigo));
+        await Escenario.HastaAsync(() => e.SeLee("137,34")); // 126,20 y 11,14
+
+        // Otro cliente que no es una tienda: los mismos tipos, sin recargo
+        await e.PulsarAsync("Cambiar de cliente");
+        await e.PulsarAsync("Estudio Norte SL");
+        await Escenario.HastaAsync(() => editor.Cliente?.Nombre == "Estudio Norte SL" && !editor.EligiendoCliente);
+        Assert.Equal(["IVA_21", "IVA_10"], editor.Lineas.Select(l => l.Tratamiento!.Codigo));
+
+        // Una obra en la que el IVA lo declara el cliente
+        await e.PulsarAsync("Más opciones");
+        Assert.DoesNotContain(editor.Lineas[0].Tratamientos, t => t.Codigo == "ISP");
+        await e.PulsarAsync("Ver todos los casos de IVA");
+        await Escenario.HastaAsync(() => editor.Lineas[0].Tratamientos.Any(t => t.Codigo == "ISP"));
+        Assert.Equal("IVA_21", editor.Lineas[0].Tratamiento?.Codigo); // Cambiar la lista no cambia lo elegido
+        await e.ElegirAsync("IVA", "Inversión del sujeto pasivo");
+        await EnLaLineaAsync(e, 1, "Borrar la línea");
+        e.Captura("A6-inversion");
+        await Escenario.HastaAsync(() => e.Visibles<TextBlock>(x => x.Text?.Replace('\u00A0', ' ') == "100,00 €").Count() >= 3, e.Texto);
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada") && e.Aeat.Registro.Count == 1);
+        Assert.Equal(100m, e.P.Facturas.Listar(new FiltroFacturas()).Single().TotalFactura);
+        Assert.Contains("Inversióndelsujetopasivo", TextoPdf(e, e.P.Facturas.Listar(new FiltroFacturas()).Single().Id), StringComparison.Ordinal);
+    }
 }

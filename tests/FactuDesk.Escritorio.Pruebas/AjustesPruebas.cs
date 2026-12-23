@@ -35,10 +35,10 @@ public class AjustesPruebas
         e.Archivos.Respuestas.Enqueue(e.En("usb"));
         await e.PulsarAsync("Añadir un USB o una carpeta");
         await Escenario.HastaAsync(() => Directory.GetFiles(e.En("usb"), "*.copia").Length == 1 && e.SePuedePulsar("Hacer copia ahora"));
-        var conLaVieja = Directory.GetFiles(e.En("usb"), "*.copia").Single();
         Assert.False(e.SeLee("Añade un USB o un disco"));
 
         // Y en cualquier otro
+        e.Reloj.Ahora = e.Reloj.Ahora.AddMinutes(10);
         Directory.CreateDirectory(e.En("otro"));
         e.Archivos.Respuestas.Enqueue(e.En("otro"));
         await e.PulsarAsync("Hacerla en otro sitio…");
@@ -57,6 +57,7 @@ public class AjustesPruebas
         await e.PulsarAsync("Cerrar");
 
         // Hoja nueva: se imprime y se comprueba que se tiene
+        e.Reloj.Ahora = e.Reloj.Ahora.AddMinutes(10);
         await e.PulsarAsync("He perdido una hoja, o la ha visto alguien: hacer una nueva");
         await e.PulsarAsync("Hacer una nueva");
         await e.PulsarAsync("Imprimir");
@@ -69,7 +70,7 @@ public class AjustesPruebas
         e.Captura("91-hoja-nueva");
         await e.PulsarAsync("Comprobar");
         await Escenario.HastaAsync(() => e.SeLee("Hoja guardada y comprobada"));
-        var conLaNueva = Directory.GetFiles(e.En("usb"), "*.copia").Single(c => c != conLaVieja || Directory.GetFiles(e.En("usb"), "*.copia").Length == 1);
+        var conLaNueva = ServicioCopias.Listar(e.En("usb"))[0].Ruta;
         e.P.Copias.Comprobar(conLaNueva, nueva);
         e.P.Copias.Comprobar(Directory.GetFiles(e.En("otro"), "*.copia").Single(), e.Hoja); // Las de antes, con la de antes
 

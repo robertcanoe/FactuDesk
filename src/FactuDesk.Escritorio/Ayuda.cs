@@ -26,10 +26,10 @@ public static class Ayuda
         [
             "La fecha de la factura es siempre la del día en que la emites: lo exige la ley. Si el trabajo fue otro día, indícalo en «¿Cuándo se hizo el trabajo?».",
             "Escribe los precios sin IVA. Si tienes el precio final, pulsa los tres puntos de la línea y «Escribir el precio con IVA».",
-            "En cantidad y precio puedes escribir cuentas: 3*14,95.",
+            "En cantidad y precio puedes escribir cuentas: 3*14,95. Y las fechas, como quieras: 15-1-27, 15/1, 15 de enero o ayer.",
             "Con el teclado: Tab pasa a la casilla siguiente, e Intro en el precio crea otra línea.",
             "Si repites a menudo un trabajo, guárdalo desde los tres puntos de la línea: la próxima vez aparecerá al escribir las primeras letras.",
-            "En «Más opciones» están la retención, los suplidos (lo que has pagado por cuenta del cliente) y tu nota interna, que no sale en la factura.",
+            "En «Más opciones» están la retención, los suplidos (lo que has pagado por cuenta del cliente) y tu nota interna, que no sale en la factura. Si no encuentras el IVA que necesitas, marca «Ver todos los casos de IVA».",
         ]),
         new("emitir", "Emitir",
         [
@@ -49,6 +49,7 @@ public static class Ayuda
         [
             "Lo primero es decir qué es tu cliente: de eso dependen el IVA, la retención y las normas de cobro.",
             "«Este cliente me retiene IRPF»: márcalo si es una empresa o un autónomo que te descuenta la retención. Un particular nunca retiene.",
+            "Si un cliente lleva siempre otro IVA, elígelo en su ficha y saldrá solo en sus facturas: obras en las que lo declara él, tiendas con recargo, empresas de otros países. Antes de la primera, habla con tu asesor.",
             "A un particular no se le puede mandar la factura por correo sin que lo haya aceptado. El programa te ayuda a pedírselo.",
             "Un cliente con facturas no se borra: se archiva. Si te pide que elimines sus datos, usa «Ha pedido que borre sus datos».",
         ]),

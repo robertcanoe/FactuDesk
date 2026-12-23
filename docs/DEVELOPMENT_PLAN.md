@@ -156,7 +156,7 @@ Directory.Packages.props               Versiones de todos los paquetes, en un so
 .github/workflows/ci.yml               Compilar, probar, formato y auditoría, en Linux y Windows
 src/FactuDesk.{Dominio,Aplicacion,Fiscal.Verifactu,Infraestructura,Escritorio}/
 tests/FactuDesk.{Dominio,Aplicacion,Fiscal,Infraestructura,Escritorio}.Pruebas/
-recursos/aeat/                         XSD, WSDL y PDF oficiales, y FUENTES.md con dirección, fecha y SHA-256
+recursos/aeat/                         XSD y WSDL oficiales, y FUENTES.md con dirección, fecha y SHA-256, también de los PDF
 experimentos/E1 … E6/                  Desechables: se borran al cerrar la fase
 docs/EXPERIMENTS.md                    Resultado real de cada experimento
 ```

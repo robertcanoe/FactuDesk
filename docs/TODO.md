@@ -65,7 +65,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 - [x] F0-01 Estructura de la solución, versiones fijadas, archivo de bloqueo y reglas de estilo
 - [x] F0-02 Integración continua en Linux y Windows, con auditoría de vulnerabilidades y licencias
-- [x] F0-03 Descargar XSD, WSDL y PDF de la AEAT con fecha y suma de comprobación
+- [x] F0-03 XSD y WSDL de la AEAT, con fecha y suma de comprobación. De los PDF, solo el enlace y la suma
 - [ ] F0-04 Experimento E1: conexión con la AEAT. **Falta un certificado real.** Con uno de mentira, instalado en Windows y sin poder exportarse, la conexión funciona
 - [x] F0-05 Experimento E2: cifrado, copia en caliente y apertura en otro equipo
 - [~] F0-06 Experimento E3: QR impreso y leído. Hecho en PDF e imprimiendo con Windows; falta en papel

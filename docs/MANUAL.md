@@ -39,10 +39,24 @@ Mientras escribes se guarda sola como **borrador**. Un borrador se puede cambiar
 - **¿Repites siempre lo mismo?** En los tres puntos, «Guardar en mis productos…». La próxima vez, con dos letras te lo propone.
 - **¿Una factura igual cada mes?** En la lista, tres puntos → «Hacer otra igual».
 - **Cuentas:** en cantidad y precio puedes escribir `3*14,95`.
+- **Fechas:** escribe `15-1-27`, `15/1`, `15 de enero` o `ayer`. Si no la entiende, la casilla se pone en rojo.
 - **¿El trabajo fue otro día?** Indícalo en «¿Cuándo se hizo el trabajo?». La fecha de la factura es siempre la de hoy.
 - **Con el teclado:** `Ctrl+N`, tres letras del cliente, `Intro`, el concepto, `Tab`, la cantidad… y `Ctrl+Intro` para seguir. `Intro` en el precio crea otra línea.
 
 ![Vista previa](img/vista-previa.png)
+
+### Clientes con otro IVA
+
+Cada línea lleva el IVA que usas siempre. Si un cliente lleva **siempre otro**, elígelo en su ficha, en «IVA», y saldrá solo en sus facturas. Si es solo una vez, cámbialo en la línea; ¿no está el que buscas? «Más opciones» → «Ver todos los casos de IVA».
+
+| Cliente | IVA |
+|---|---|
+| Obra en la que el IVA lo declara el cliente | «El IVA lo declara el cliente (inversión del sujeto pasivo)» |
+| Tienda con recargo de equivalencia | «IVA 21 % + recargo 5,2 %», o el de su tipo |
+| Empresa de otro país de la Unión Europea | Marca «Es de otro país» y escribe su NIF-IVA. Se propone «Servicio a empresa de otro país de la UE»; si le vendes productos, «Venta de bienes a empresa de otro país de la UE» |
+| Empresa de fuera de la Unión Europea | «Servicio a empresa de fuera de la UE», o «Exportación fuera de la UE» si le envías productos |
+
+**Antes de la primera, habla con tu asesor.** Cada caso tiene sus requisitos, y algunos llevan otra declaración, como el modelo 349.
 
 ## ¿Quién me debe dinero?
 

@@ -18,4 +18,16 @@ Una prueba automática comprueba las sumas. Si la AEAT publica una versión nuev
 
 `xmldsig-minimo.xsd` **no es de la AEAT**: declara el único elemento del esquema de firma del W3C al que se refiere `SuministroInformacion.xsd`, para no tener que descargarlo de internet. VERI\*FACTU no exige firmar los registros.
 
-Los documentos que explican cómo usarlos, con la versión que se ha leído de cada uno, están en [LEGAL_REQUIREMENTS.md §6](../../docs/LEGAL_REQUIREMENTS.md#6-especificación-verifactu-para-implementar).
+## Documentos que explican cómo usarlos
+
+No se copian aquí: se enlazan. Con la suma se sabe si la AEAT los ha cambiado desde el **23 de diciembre de 2026**, y qué versión se siguió al programar. Lo que dicen está resumido en [LEGAL_REQUIREMENTS.md §6](../../docs/LEGAL_REQUIREMENTS.md#6-especificación-verifactu-para-implementar).
+
+| Documento | Versión | SHA-256 |
+|---|---|---|
+| [Validaciones y errores](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Validaciones_Errores_Veri-Factu.pdf) | 1.2.2 | `426eb926fc098a36a163f66ca5f40d9e0847ca23300bbe5008979832d3513440` |
+| [Descripción de los servicios web](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_Descripcion_SWeb.pdf) | 1.0.3 | `b3570f6a308ce98a5f52001a0dc427310ad6cf7bccd60a9ee98720a59e553c02` |
+| [Huella de los registros](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_especificaciones_huella_hash_registros.pdf) | 0.1.2 | `f4334c254bb875b417247b54315199f89d75a8c4814dfd1e86efec562653d7de` |
+| [Código QR y cotejo](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/DetalleEspecificacTecnCodigoQRfactura.pdf) | 0.5.0 | `f86b3c260d8a4963dbc18c5007732b53199156c5d1db63242e68db71501b49eb` |
+| [Preguntas de desarrolladores](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf) | 1.4 | `43ccc2ff0900beb92e60ee90c9aa2990fa3af1cce1c81a60930670e044eb5bba` |
+| [Ejemplos de declaración responsable](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/EjemplosDeclaracionResponsable.pdf) | 16-06-2025 | `1b8ce1de0593030952b650dee241fe1f449df841d1c3cd0c627a0f188214c063` |
+| [Comprobación de NIF (`VNifV2`)](https://sede.agenciatributaria.gob.es/static_files/Sede/Biblioteca/Manual/Tecnicos/WS/030_036_037/Manual_Tecnico_WS_Masivo_Calidad_Datos_Identificativos.pdf) | 1.8 | `6069b454fe0132be9431d76947ea9ce8b5e404384d2a1f6cac962ddb9ad8e08c` |

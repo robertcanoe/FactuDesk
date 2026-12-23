@@ -41,7 +41,7 @@ internal sealed class ServidorSmtp : IDisposable
 
     public CuentaCorreo Cuenta => new() { Servidor = "localhost", Puerto = Puerto, Seguridad = TlsDirecto ? SeguridadCorreo.Tls : SeguridadCorreo.Starttls, Usuario = "ana@ejemplo.example", RemitenteNombre = "Ana Ejemplo", RemitenteEmail = "ana@ejemplo.example" };
 
-    public EnviadorSmtp Enviador => new((_, c, _, _) => c?.GetCertHashString() == Certificado.Thumbprint) { EsperaMilisegundos = 5000 };
+    public EnviadorSmtp Enviador => new((_, c, _, _) => c?.GetCertHashString() == Certificado.Thumbprint);
 
     public void Dispose()
     {
@@ -184,7 +184,7 @@ public class CorreoPruebas
     public async Task Un_servidor_con_un_certificado_cualquiera_no_se_acepta()
     {
         using var servidor = new ServidorSmtp();
-        var error = await Assert.ThrowsAsync<CorreoException>(() => new EnviadorSmtp { EsperaMilisegundos = 5000 }.ProbarAsync(servidor.Cuenta, "secreta", Ct));
+        var error = await Assert.ThrowsAsync<CorreoException>(() => new EnviadorSmtp().ProbarAsync(servidor.Cuenta, "secreta", Ct)); // Con la espera de verdad: Windows puede tardar en comprobar el certificado
         Assert.Contains("conexión segura", error.Message, StringComparison.Ordinal);
     }
 

@@ -122,6 +122,8 @@ En **Informes**, elige el trimestre arriba a la derecha:
 - **Retenciones**: lo que tus clientes han ingresado por ti.
 - **Libro de facturas para Hacienda o tu asesor**: el libro registro, en el formato oficial. Va siempre desde el 1 de enero.
 
+**¿Empezaste a usar el programa a mitad de año?** Aquí solo está lo que has hecho con él. Dale también a tu asesor la lista de tu programa anterior.
+
 Todo se guarda en Excel para mandárselo a tu asesor.
 
 ![Informes](img/informes.png)
@@ -146,7 +148,7 @@ Si más gente usa tu ordenador, pon un PIN en Configuración → Seguridad. Si l
 
 ## Un año nuevo
 
-No hay que hacer nada. El 1 de enero la numeración empieza sola en `F-2028-0001`. Las facturas de otros años siguen ahí: cambia el año arriba a la derecha, en Facturas.
+No hay que hacer nada. El 1 de enero la numeración empieza sola en `F-2028-0001`. Las facturas de otros años siguen ahí: cambia el año arriba a la derecha, en Facturas. Las que te deben salen siempre en «Pendientes», sean del año que sean.
 
 Si empezaste hace poco y tu retención es del 7 %, el programa la pasa sola al 15 % cuando toca, y te avisa.
 

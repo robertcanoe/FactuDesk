@@ -39,7 +39,7 @@ public sealed partial class ModeloFacturas : Pagina
     public override string Ayuda => "facturas";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EnTodas), nameof(EnPendientes), nameof(EnVencidas), nameof(EnCobradas), nameof(EnBorradores), nameof(EnDescartadas))]
+    [NotifyPropertyChangedFor(nameof(EnTodas), nameof(EnPendientes), nameof(EnVencidas), nameof(EnCobradas), nameof(EnBorradores), nameof(EnDescartadas), nameof(EligeAnio))]
     public partial VistaFacturas Vista { get; set; }
 
     [ObservableProperty]
@@ -75,15 +75,15 @@ public sealed partial class ModeloFacturas : Pagina
     public partial bool Ascendente { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Vacia), nameof(TextoVacia), nameof(Pie), nameof(Suma), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma))]
+    [NotifyPropertyChangedFor(nameof(Vacia), nameof(TextoVacia), nameof(Pie), nameof(Suma), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma), nameof(TextoOtrosAnios), nameof(HayDeOtrosAnios))]
     public partial IReadOnlyList<FilaFactura> Filas { get; set; } = [];
 
     [ObservableProperty]
     public partial FilaFactura? Seleccionada { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TextoPendientes), nameof(TextoVencidas), nameof(TextoBorradores), nameof(NoHayNinguna))]
-    public partial RecuentoFacturas Recuento { get; set; } = new(0, 0, 0, 0, 0);
+    [NotifyPropertyChangedFor(nameof(TextoPendientes), nameof(TextoVencidas), nameof(TextoBorradores), nameof(NoHayNinguna), nameof(TextoVacia), nameof(PuedeSerDeOtroPrograma), nameof(TextoOtrosAnios), nameof(HayDeOtrosAnios))]
+    public partial RecuentoFacturas Recuento { get; set; } = new(0, 0, 0, 0, 0, 0);
 
     [ObservableProperty]
     public partial bool Cargada { get; set; }
@@ -104,14 +104,24 @@ public sealed partial class ModeloFacturas : Pagina
     public string FlechaTotal => Flecha(OrdenFacturas.Total);
     public bool Vacia => Cargada && Filas.Count == 0;
 
+    /// <summary>En las demás listas el año no cuenta: en enero hay que seguir viendo lo que se debe de diciembre.</summary>
+    public bool EligeAnio => Vista is VistaFacturas.Todas or VistaFacturas.Cobradas;
+
     /// <summary>Primera vez: no es que el filtro no encuentre nada, es que aún no hay facturas.</summary>
-    public bool NoHayNinguna => Vacia && Recuento is { Todas: 0, Borradores: 0 } && Texto.Length == 0 && Anio?.Anio == Hoy.Year;
+    public bool NoHayNinguna => Vacia && Recuento is { Todas: 0, Borradores: 0, DeOtrosAnios: 0 } && Texto.Length == 0 && Anio?.Anio == Hoy.Year;
 
-    /// <summary>Se ha buscado y no está: quien viene a corregir una factura antigua llega justo aquí.</summary>
-    public bool PuedeSerDeOtroPrograma => Vacia && Texto.Trim().Length > 0;
+    /// <summary>Se ha buscado y no está en ningún año: quien viene a corregir una factura antigua llega justo aquí.</summary>
+    public bool PuedeSerDeOtroPrograma => Vacia && Vista == VistaFacturas.Todas && Texto.Trim().Length > 0 && Recuento.DeOtrosAnios == 0;
 
-    public string TextoVacia => NoHayNinguna ? "Aún no tienes facturas." : Texto.Length > 0 ? $"No hay nada con «{Texto}»." : Vista switch
+    /// <summary>Al buscar, o si este año aún no hay nada, conviene saber que en otros sí.</summary>
+    public bool HayDeOtrosAnios => Cargada && Recuento.DeOtrosAnios > 0 && (Vacia || Texto.Trim().Length > 0);
+
+    public string TextoOtrosAnios => $"Ver {(Vacia ? "" : "también ")}{Formato.Plural(Recuento.DeOtrosAnios, "factura", "facturas")} de otros años";
+
+    public string TextoVacia => NoHayNinguna ? "Aún no tienes facturas." : Texto.Length > 0 ? $"No hay nada con «{Texto}»{(EligeAnio && Anio?.Anio is { } a ? $" en {a}" : "")}." : Vista switch
     {
+        VistaFacturas.Todas when Recuento.DeOtrosAnios > 0 && Anio?.Anio == Hoy.Year => $"Aún no hay facturas de {Anio}.",
+        VistaFacturas.Cobradas when Recuento.DeOtrosAnios > 0 => $"No hay facturas de {Anio} cobradas.",
         VistaFacturas.Pendientes => "Nadie te debe dinero ahora mismo.",
         VistaFacturas.Vencidas => "No hay ninguna factura vencida.",
         VistaFacturas.Borradores => "No tienes facturas a medias.",
@@ -134,7 +144,7 @@ public sealed partial class ModeloFacturas : Pagina
         // Si nada ha cambiado no se toca la lista: ni parpadea ni se pierde el sitio
         FilaFactura[] nuevas = [.. filas.Select(f => new FilaFactura(f, Hoy))];
         if (!nuevas.SequenceEqual(Filas)) Filas = nuevas;
-        else foreach (var depende in (string[])[nameof(Vacia), nameof(TextoVacia), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma)]) OnPropertyChanged(depende); // Lo que se dice con la lista vacía depende también de lo que se busca
+        else foreach (var depende in (string[])[nameof(Vacia), nameof(TextoVacia), nameof(NoHayNinguna), nameof(PuedeSerDeOtroPrograma), nameof(TextoOtrosAnios), nameof(HayDeOtrosAnios)]) OnPropertyChanged(depende); // Lo que se dice con la lista vacía depende también de lo que se busca
         var elegido = Anio;
         IReadOnlyList<AnioFiltro> opciones = [.. anios.Append(Hoy.Year).Distinct().OrderDescending().Select(a => new AnioFiltro(a)), AnioFiltro.Todos];
         if (opciones.SequenceEqual(Anios)) return;
@@ -167,6 +177,9 @@ public sealed partial class ModeloFacturas : Pagina
     {
         (Desde, Hasta, Minimo, Maximo, MasFiltros) = (null, null, null, null, false);
     }
+
+    [RelayCommand]
+    private void VerOtrosAnios() => Anio = AnioFiltro.Todos;
 
     [RelayCommand]
     private Task Nueva() => Ventana.IrAsync(new ModeloEditor(P, Ventana));
@@ -221,7 +234,8 @@ public sealed partial class ModeloFacturas : Pagina
     [RelayCommand]
     private Task Exportar() => IntentarAsync(async () =>
     {
-        if (await Ventana.Archivos.GuardarComoAsync("Exportar a Excel", $"Facturas {Anio}.xlsx", "Excel", "xlsx") is not { } ruta) return;
+        var nombre = Vista switch { VistaFacturas.Pendientes => "Facturas pendientes", VistaFacturas.Vencidas => "Facturas vencidas", _ when EligeAnio && Anio?.Anio is { } a => $"Facturas {a}", _ => "Facturas" };
+        if (await Ventana.Archivos.GuardarComoAsync("Exportar a Excel", nombre + ".xlsx", "Excel", "xlsx") is not { } ruta) return;
         var filtro = Filtro();
         await Hacer(() => File.WriteAllBytes(ruta, P.Exportador.Excel(P.Informes.Facturas(filtro))));
         Ventana.Avisar("Excel guardado");
@@ -240,7 +254,7 @@ public sealed partial class ModeloFacturas : Pagina
 
     private FiltroFacturas Filtro() => new()
     {
-        Vista = Vista, Texto = Texto, Anio = Vista is VistaFacturas.Borradores or VistaFacturas.Descartadas ? null : Anio?.Anio, Desde = Desde, Hasta = Hasta, ImporteMinimo = Minimo, ImporteMaximo = Maximo, Orden = Orden, Ascendente = Ascendente,
+        Vista = Vista, Texto = Texto, Anio = Anio?.Anio, Desde = Desde, Hasta = Hasta, ImporteMinimo = Minimo, ImporteMaximo = Maximo, Orden = Orden, Ascendente = Ascendente,
         Limite = int.MaxValue, // Cortarla en silencio daría un total equivocado. Con cinco mil facturas tarda menos de una décima
     };
 

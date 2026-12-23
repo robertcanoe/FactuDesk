@@ -60,6 +60,8 @@ public sealed record FiltroFacturas
 {
     public VistaFacturas Vista { get; init; }
     public string Texto { get; init; } = "";
+
+    /// <summary>Solo para las listas de todas y de cobradas. Lo que se debe se debe, sea del año que sea, y los borradores aún no son de ninguno.</summary>
     public int? Anio { get; init; }
     public long? ClienteId { get; init; }
     public DateOnly? Desde { get; init; }
@@ -71,7 +73,8 @@ public sealed record FiltroFacturas
     public int Limite { get; init; } = 500;
 }
 
-public sealed record RecuentoFacturas(int Todas, int Pendientes, int Vencidas, int Cobradas, int Borradores);
+/// <param name="DeOtrosAnios">Las que saldrían en la misma lista si no se mirara el año.</param>
+public sealed record RecuentoFacturas(int Todas, int Pendientes, int Vencidas, int Cobradas, int Borradores, int DeOtrosAnios);
 
 public interface IFacturas
 {

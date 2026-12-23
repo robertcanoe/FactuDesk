@@ -41,7 +41,7 @@
           <Button Grid.Column="2" Classes="plano" Command="{Binding VerPendientesCommand}">
             <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="Pendiente de cobro" /><TextBlock Classes="cifra" Text="{Binding Pendiente}" /><TextBlock Classes="suave pequeno" Text="{Binding Pendientes}" /></StackPanel></Border>
           </Button>
-          <Button Grid.Column="3" Classes="plano" Command="{Binding VerCobradasCommand}">
+          <Button Grid.Column="3" Classes="plano" Command="{Binding VerCobrosCommand}">
             <Border Classes="tarjeta"><StackPanel Spacing="4"><TextBlock Classes="suave" Text="{Binding TituloCobrado}" /><TextBlock Classes="cifra" Text="{Binding Cobrado}" /><TextBlock Classes="suave pequeno" Text="{Binding Cobros}" /></StackPanel></Border>
           </Button>
         </Grid>

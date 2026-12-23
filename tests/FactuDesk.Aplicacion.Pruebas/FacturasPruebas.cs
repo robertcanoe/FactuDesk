@@ -240,6 +240,25 @@ public class FacturasPruebas
         Assert.Equal("", Numeros(new() { Anio = 2026 }));
     }
 
+    /// <summary>En enero no puede parecer que nadie debe nada solo porque las facturas son de diciembre.</summary>
+    [Fact]
+    public void Lo_que_se_debe_sale_sea_del_anio_que_sea()
+    {
+        using var e = new Entorno();
+        e.Reloj.Poner("2026-12-10");
+        e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100")));
+        e.Cobrar(e.Emitir(e.Borrador(e.Marta, e.Linea("1", "50"))).Id, "2026-12-10", "60.50");
+        e.Reloj.Poner("2027-02-20");
+        e.Emitir(e.Borrador(e.Marta, e.Linea("1", "10")));
+        int Hay(VistaFacturas vista, int? anio) => e.Facturas.Listar(new() { Vista = vista, Anio = anio }).Count;
+        Assert.Equal((2, 1), (Hay(VistaFacturas.Pendientes, 2027), Hay(VistaFacturas.Vencidas, 2027)));
+        Assert.Equal((1, 0, 1), (Hay(VistaFacturas.Todas, 2027), Hay(VistaFacturas.Cobradas, 2027), Hay(VistaFacturas.Cobradas, 2026)));
+        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 2), e.Facturas.Contar(new() { Anio = 2027 }));
+        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 1), e.Facturas.Contar(new() { Anio = 2027, Vista = VistaFacturas.Cobradas }));
+        Assert.Equal(new RecuentoFacturas(3, 2, 1, 1, 0, 0), e.Facturas.Contar(new()));
+        Assert.Equal("Pendientes de cobro", e.Informes.Facturas(new() { Anio = 2027, Vista = VistaFacturas.Pendientes }).Periodo);
+    }
+
     [Fact]
     public void La_nota_interna_se_puede_cambiar_y_no_se_imprime()
     {

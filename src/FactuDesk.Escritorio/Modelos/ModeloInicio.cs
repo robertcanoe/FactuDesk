@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Documentos;
+using FactuDesk.Aplicacion.Informes;
 using FactuDesk.Aplicacion.Inicio;
 
 namespace FactuDesk.Escritorio.Modelos;
@@ -111,10 +112,11 @@ public sealed partial class ModeloInicio(Programa programa, IAnfitrion ventana) 
     private Task VerTodas() => Ventana.IrASeccionAsync(Seccion.Facturas);
 
     [RelayCommand]
-    private Task VerPendientes() => Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Vista = VistaFacturas.Pendientes, Anio = AnioFiltro.Todos });
+    private Task VerPendientes() => Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Vista = VistaFacturas.Pendientes });
 
+    /// <summary>Los cobros del año uno a uno: suman la cifra que se ha pulsado, aunque sean de facturas del año anterior.</summary>
     [RelayCommand]
-    private Task VerCobradas() => Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Vista = VistaFacturas.Cobradas });
+    private Task VerCobros() => Ventana.IrASeccionAsync(Seccion.Informes, new ModeloInformes(P, Ventana) { Clase = ClaseInforme.Cobros, Periodo = Periodo.Anio(Hoy.Year) });
 
     [RelayCommand]
     private Task VerInformes() => Ventana.IrASeccionAsync(Seccion.Informes);

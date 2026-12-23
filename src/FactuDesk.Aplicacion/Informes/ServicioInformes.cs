@@ -93,7 +93,14 @@ public sealed class ServicioInformes(IBaseDatos bd, IReloj reloj)
         var vigentes = facturas.Where(f => f.Estado == Dominio.Facturas.EstadoFactura.Emitida).ToList();
         return new Informe
         {
-            Titulo = "Facturas", Periodo = filtro.Anio is { } a ? Periodo.Anio(a).Nombre : "Todas",
+            Titulo = "Facturas", Periodo = filtro.Vista switch
+            {
+                VistaFacturas.Pendientes => "Pendientes de cobro",
+                VistaFacturas.Vencidas => "Vencidas",
+                VistaFacturas.Borradores => "Borradores",
+                VistaFacturas.Descartadas => "Descartadas",
+                _ => filtro.Anio is { } a ? Periodo.Anio(a).Nombre : "Todas",
+            },
             Columnas = [new("Número"), new("Fecha", TipoColumna.Fecha), new("Cliente"), new("Total factura", TipoColumna.Importe), new("A pagar", TipoColumna.Importe), new("Cobrado", TipoColumna.Importe), new("Pendiente", TipoColumna.Importe), new("Situación")],
             Filas = [.. facturas.Select(f => new object?[] { f.NumSerie ?? "Borrador", f.Fecha, f.ClienteNombre, f.TotalFactura, f.TotalPagar, f.Cobrado, f.Pendiente, Situacion(f) })],
             Totales = ["Total", null, null, vigentes.Sum(f => f.TotalFactura), vigentes.Sum(f => f.TotalPagar), vigentes.Sum(f => f.Cobrado), vigentes.Sum(f => f.Pendiente), null],

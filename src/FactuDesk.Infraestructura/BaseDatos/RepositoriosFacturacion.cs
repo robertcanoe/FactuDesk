@@ -92,10 +92,10 @@ internal sealed class RepositorioFacturas(Sql sql) : IFacturas
     }
 
     public RecuentoFacturas Contar(FiltroFacturas filtro, DateOnly hoy) => sql.Uno($"""
-        {Resumenes} SELECT coalesce(sum(estado IN ('EMITIDA','ANULADA')), 0) AS todas, coalesce(sum(estado = 'EMITIDA' AND pendiente_c > 0), 0) AS pendientes,
-               coalesce(sum(estado = 'EMITIDA' AND pendiente_c > 0 AND fecha_vencimiento < @hoy), 0) AS vencidas, coalesce(sum(estado = 'EMITIDA' AND pendiente_c = 0), 0) AS cobradas,
-               coalesce(sum(estado = 'BORRADOR'), 0) AS borradores FROM lista l WHERE {Comunes}
-        """, f => new RecuentoFacturas(f.Corto("todas"), f.Corto("pendientes"), f.Corto("vencidas"), f.Corto("cobradas"), f.Corto("borradores")), Parametros(filtro, hoy))!;
+        {Resumenes} SELECT coalesce(sum({De(VistaFacturas.Todas)}), 0) AS todas, coalesce(sum({De(VistaFacturas.Pendientes)}), 0) AS pendientes,
+               coalesce(sum({De(VistaFacturas.Vencidas)}), 0) AS vencidas, coalesce(sum({De(VistaFacturas.Cobradas)}), 0) AS cobradas, coalesce(sum({De(VistaFacturas.Borradores)}), 0) AS borradores,
+               coalesce(sum({Estado(filtro.Vista)} AND NOT ({De(filtro.Vista)})), 0) AS otros FROM lista l WHERE {Comunes}
+        """, f => new RecuentoFacturas(f.Corto("todas"), f.Corto("pendientes"), f.Corto("vencidas"), f.Corto("cobradas"), f.Corto("borradores"), f.Corto("otros")), Parametros(filtro, hoy))!;
 
     public FacturaResumen? Resumen(long id) => sql.Uno($"{Resumenes} {Columnas} WHERE l.id = @id", LeerResumen, ("id", id));
 
@@ -121,13 +121,17 @@ internal sealed class RepositorioFacturas(Sql sql) : IFacturas
         sql.Valor<string>("SELECT max(fecha_expedicion) FROM factura WHERE serie_id = @s AND estado IN ('EMITIDA','ANULADA')", ("s", serieId)) is { } t ? Textos.AFecha(t) : null;
 
     private const string Comunes = """
-        (@anio IS NULL OR l.num_serie IS NULL OR substr(l.fecha, 1, 4) = @anio) AND (@cliente IS NULL OR l.cliente_id = @cliente)
+        (@cliente IS NULL OR l.cliente_id = @cliente)
         AND (@desde IS NULL OR l.fecha >= @desde) AND (@hasta IS NULL OR l.fecha <= @hasta)
         AND (@min IS NULL OR l.total_pagar_c >= @min) AND (@max IS NULL OR l.total_pagar_c <= @max)
         AND (@t = '%%' OR l.texto_busqueda LIKE @t ESCAPE '\' OR (@importe IS NOT NULL AND (l.total_pagar_c = @importe OR l.total_factura_c = @importe)))
         """;
 
-    private static string Condiciones(VistaFacturas vista) => Comunes + " AND " + vista switch
+    private static string Condiciones(VistaFacturas vista) => $"{Comunes} AND {De(vista)}";
+
+    private static string De(VistaFacturas vista) => Estado(vista) + (vista is VistaFacturas.Todas or VistaFacturas.Cobradas ? " AND (@anio IS NULL OR substr(l.fecha, 1, 4) = @anio)" : "");
+
+    private static string Estado(VistaFacturas vista) => vista switch
     {
         VistaFacturas.Pendientes => "l.estado = 'EMITIDA' AND l.pendiente_c > 0",
         VistaFacturas.Vencidas => "l.estado = 'EMITIDA' AND l.pendiente_c > 0 AND l.fecha_vencimiento < @hoy",

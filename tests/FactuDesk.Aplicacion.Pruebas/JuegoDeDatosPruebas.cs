@@ -68,7 +68,7 @@ public class JuegoDeDatosPruebas
         Assert.Equal(SituacionCobro.Vencida, todas["F-2027-0007"].Cobro(hoy));
         Assert.Equal(SituacionCobro.Pendiente, todas["F-2027-0008"].Cobro(hoy));
         Assert.Equal(SituacionCobro.ADevolver, todas["R-2027-0002"].Cobro(hoy));
-        Assert.Equal(new RecuentoFacturas(10, 3, 2, 5, 0), e.Facturas.Contar(new FiltroFacturas { Anio = 2027 }));
+        Assert.Equal(new RecuentoFacturas(10, 3, 2, 5, 0, 0), e.Facturas.Contar(new FiltroFacturas { Anio = 2027 }));
         Assert.Equal(("F-2027-0009", "R-2027-0003"), (e.Configuracion.ProximoNumero(Dominio.Series.UsoSerie.Factura), e.Configuracion.ProximoNumero(Dominio.Series.UsoSerie.Rectificativa)));
     }
 

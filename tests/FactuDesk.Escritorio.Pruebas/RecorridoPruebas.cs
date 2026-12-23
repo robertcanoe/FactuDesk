@@ -1,7 +1,9 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using FactuDesk.Aplicacion.Cobros;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Correo;
 using FactuDesk.Escritorio.Modelos;
@@ -23,7 +25,7 @@ public class RecorridoPruebas
         await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Pendientes } && e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Count() == 4);
         await e.IrAAsync("Inicio");
         await e.PulsarAsync("Cobrado en 2027");
-        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Cobradas });
+        await Escenario.HastaAsync(() => e.Pagina is ModeloInformes { Clase: ClaseInforme.Cobros, Cargado: true } i && i.Periodo.Nombre == "Año 2027");
         await e.IrAAsync("Inicio");
         await e.PulsarAsync("Ver todas");
         await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Vista: VistaFacturas.Todas });
@@ -34,6 +36,45 @@ public class RecorridoPruebas
         await Escenario.HastaAsync(() => e.Pagina is ModeloFichaCliente);
         await e.TeclaAsync(Key.Escape);
         await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura);
+    }
+
+    /// <summary>En enero, el año nuevo está vacío. Lo de diciembre se sigue debiendo, se sigue buscando y se cobra.</summary>
+    [AvaloniaFact]
+    public async Task El_cambio_de_anio_no_esconde_lo_de_diciembre()
+    {
+        await using var e = new Escenario(fecha: "2026-12-10").Estrenado();
+        var norte = e.Cliente(retiene: false);
+        e.Factura(norte, 100, "Mesa de pino", vence: 15);
+        var silla = e.Factura(norte, 50, "Silla");
+        e.Reloj.Poner("2027-01-08");
+        e.P.Cobros.Registrar(new PeticionCobro(Guid.NewGuid(), silla, 60.50m, e.Reloj.Hoy, null), confirmado: true);
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.SeLee("Aún no hay facturas de 2027."));
+        Assert.False(e.SePuedePulsar("Crear la primera"));
+        Assert.True(e.SePuedePulsar("Ver 2 facturas de otros años"));
+        e.Captura("44-enero");
+        var m = (ModeloFacturas)e.Pagina;
+        await e.PulsarAsync("Vencidas 1");
+        await Escenario.HastaAsync(() => m.Filas is [{ Numero: "F-2026-0001" }]);
+        Assert.DoesNotContain(e.Visibles<ComboBox>(), c => AutomationProperties.GetName(c) == "Año"); // Aquí no se elige: no cuenta
+        await e.PulsarAsync("Pendientes 1");
+        await e.PulsarAsync("Cobradas");
+        await Escenario.HastaAsync(() => e.SeLee("No hay facturas de 2027 cobradas."));
+
+        await e.PulsarAsync("Todas");
+        await e.EscribirAsync("Buscar facturas", "mesa");
+        await Escenario.HastaAsync(() => e.SeLee("No hay nada con «mesa» en 2027."));
+        Assert.False(e.SePuedePulsar("Es de mi programa anterior y la quiero corregir"));
+        await e.PulsarAsync("Ver 1 factura de otros años");
+        await Escenario.HastaAsync(() => m.Filas is [{ Numero: "F-2026-0001" }]);
+        await e.EscribirAsync("Buscar facturas", "armario");
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Es de mi programa anterior y la quiero corregir"));
+
+        // Lo cobrado este año se ve cobro a cobro, aunque la factura sea del anterior
+        await e.IrAAsync("Inicio");
+        await e.PulsarAsync("Cobrado en 2027");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloInformes { Clase: ClaseInforme.Cobros } && e.SeLee("F-2026-0002") && e.SeLee("60,50"));
     }
 
     [AvaloniaFact]

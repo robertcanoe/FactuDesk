@@ -20,7 +20,7 @@
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnDescartadas}" Content="Descartadas" />
         </StackPanel>
         <ToggleButton Grid.Column="1" Classes="boton" Margin="0,0,10,0" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding EligeAnio}">
           <TextBlock Classes="suave" Text="Año" />
           <ComboBox Width="104" ItemsSource="{Binding Anios}" SelectedItem="{Binding Anio}" AutomationProperties.Name="Año" />
         </StackPanel>
@@ -35,7 +35,10 @@
         </WrapPanel>
       </Border>
       <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="4,10,0,18" IsVisible="{Binding !Vacia}">
-        <TextBlock Classes="suave" Text="{Binding Pie}" />
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="suave" Text="{Binding Pie}" />
+          <Button Classes="enlace" Content="{Binding TextoOtrosAnios}" IsVisible="{Binding HayDeOtrosAnios}" Command="{Binding VerOtrosAniosCommand}" />
+        </StackPanel>
         <TextBlock Grid.Column="1" Classes="fuerte importe" Margin="0,0,18,0" Text="{Binding Suma}" />
         <Button Grid.Column="2" Command="{Binding ExportarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Excel}" /><TextBlock Text="Exportar" /></StackPanel></Button>
       </Grid>
@@ -44,6 +47,7 @@
           <StackPanel IsVisible="{Binding Vacia}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Classes="suave" HorizontalAlignment="Center" Text="{Binding TextoVacia}" />
             <Button Classes="principal" HorizontalAlignment="Center" Content="Crear la primera" IsVisible="{Binding NoHayNinguna}" Command="{Binding NuevaCommand}" />
+            <Button Classes="enlace" HorizontalAlignment="Center" Content="{Binding TextoOtrosAnios}" IsVisible="{Binding HayDeOtrosAnios}" Command="{Binding VerOtrosAniosCommand}" />
             <Button Classes="enlace" HorizontalAlignment="Center" Content="Es de mi programa anterior y la quiero corregir" IsVisible="{Binding PuedeSerDeOtroPrograma}" Command="{Binding DeOtroProgramaCommand}" />
           </StackPanel>
           <DockPanel IsVisible="{Binding !Vacia}">

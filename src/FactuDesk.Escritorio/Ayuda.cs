@@ -18,6 +18,7 @@ public static class Ayuda
         new("facturas", "La lista de facturas",
         [
             "Busca por número, cliente, NIF, concepto o importe: escribe y la lista se va filtrando.",
+            "Se ven las del año que elijas arriba a la derecha. «Pendientes» y «Vencidas» enseñan las de todos los años.",
             "Pulsa el título de una columna para ordenar. Otra vez, y se ordena al revés.",
             "En los tres puntos de cada fila están el PDF, imprimir, enviar, registrar un cobro, corregirla o hacer otra igual.",
             "La columna «Cobro» dice si te han pagado. La columna «Hacienda», si la factura ya está comunicada. Son cosas distintas.",

@@ -195,6 +195,7 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 ```
 
 - La búsqueda es única: número, cliente, NIF, concepto o importe. Resultados mientras se escribe. En Inicio hay otra caja, que busca en todos los años.
+- **El año solo filtra «Todas» y «Cobradas».** Lo pendiente y lo vencido sale siempre, sea del año que sea: en enero es cuando más falta hace. Si se busca algo, o el año nuevo está vacío, dice cuántas hay en otros años y lleva allí.
 - Se ordena pulsando la cabecera, también por importe. Los filtros se recuerdan al volver de un detalle.
 - «Más filtros»: entre fechas e importes. Por cliente se busca en la misma caja, o se abre su ficha.
 - Menú `⋮`: abrir o guardar el PDF, imprimir, enviar, registrar cobro, **hacer otra igual**, corregir, generar duplicado.
@@ -379,6 +380,8 @@ El historial mezcla emisión, comunicación, envíos, cobros y correcciones, en 
 
 El programa decide el procedimiento legal ([tabla completa](LEGAL_REQUIREMENTS.md#7-cómo-corregir-una-factura-emitida)) y abre el editor con los datos ya puestos. La opción de anular solo se admite si no hay cobros ni se ha
 enviado al cliente; si no, explica por qué hay que rectificar. La última opción no tramita nada: explica los requisitos y recomienda hablar con el asesor.
+
+**Una factura del programa anterior.** Quien quiere corregirla la busca por su número. Como no está, la lista vacía ofrece «Es de mi programa anterior y la quiero corregir»: se copia en el mismo editor, con su número, su fecha y si ya se cobró. No se comunica a Hacienda. Solo se admite si es de antes de la primera factura hecha aquí.
 
 ### 5.9 Clientes
 

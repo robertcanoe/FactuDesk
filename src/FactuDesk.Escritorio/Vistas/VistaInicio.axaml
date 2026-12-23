@@ -2,9 +2,15 @@
              x:Class="FactuDesk.Escritorio.Vistas.VistaInicio" x:DataType="m:ModeloInicio">
   <c:Marco Titulo="{Binding Titulo}" Error="{Binding Error}">
     <c:Marco.Acciones>
-      <Button Classes="principal" Command="{Binding NuevaFacturaCommand}" ToolTip.Tip="Ctrl+N">
-        <StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Nueva factura" /></StackPanel>
-      </Button>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Classes="buscar" Width="280" PlaceholderText="Buscar una factura…" Text="{Binding Texto}" AutomationProperties.Name="Buscar una factura" ToolTip.Tip="Ctrl+B. Escribe y pulsa Intro">
+          <TextBox.InnerLeftContent><c:Icono Dibujo="{StaticResource Icono.Buscar}" Foreground="{StaticResource Suave}" Width="16" Height="16" Margin="10,0,0,0" /></TextBox.InnerLeftContent>
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <Button Classes="principal" Command="{Binding NuevaFacturaCommand}" ToolTip.Tip="Ctrl+N">
+          <StackPanel Orientation="Horizontal" Spacing="8"><c:Icono Dibujo="{StaticResource Icono.Mas}" /><TextBlock Text="Nueva factura" /></StackPanel>
+        </Button>
+      </StackPanel>
     </c:Marco.Acciones>
     <ScrollViewer>
       <StackPanel Spacing="16" Margin="0,0,0,24">

@@ -231,11 +231,13 @@ public class GestionPruebas
         await using var e = await Muestrario.ConMedioAnoAsync();
         await e.AbrirAsync();
         await e.TeclaAsync(Key.B, RawInputModifiers.Control);
-        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas);
-        await e.EscribirAsync("Buscar facturas", "hotel");
+        await e.EscribirAsync("Buscar una factura", "plaza");
+        await e.TeclaAsync(Key.Enter);
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Filas.Count: 3 });
         var m = (ModeloFacturas)e.Pagina;
-        await Escenario.HastaAsync(() => m.Filas.Count == 3);
-        Assert.All(m.Filas, f => Assert.Equal("Hotel Mar SA", f.Cliente));
+        m.Anio = m.Anios[0];
+        await e.EscribirAsync("Buscar facturas", "hotel");
+        await Escenario.HastaAsync(() => m.Filas.Count == 3 && m.Filas.All(f => f.Cliente == "Hotel Mar SA"));
         await e.EscribirAsync("Buscar facturas", "");
         await Escenario.HastaAsync(() => m.Filas.Count == 12);
         await e.PulsarAsync("Vencidas 2");

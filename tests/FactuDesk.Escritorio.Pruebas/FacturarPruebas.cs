@@ -179,10 +179,22 @@ public class FacturarPruebas
         Assert.False(e.SePuedePulsar("Emitir factura"));
         Assert.True(e.SeLee("NIF"), e.Texto);
         e.Captura("28-no-se-puede-emitir");
-        await e.PulsarAsync("Volver y completarlo");
-        Assert.IsType<ModeloEditor>(e.Pagina);
-        Assert.Equal("Trabajo", ((ModeloEditor)e.Pagina).Lineas[0].Descripcion);
         Assert.Empty(e.P.Facturas.Listar(new FiltroFacturas()));
+
+        // Cada pega lleva a donde se arregla: primero la ficha del cliente, después la línea sin precio
+        await e.PulsarAsync("Abrir su ficha");
+        await e.EscribirAsync("NIF", "B87654323");
+        await e.EscribirAsync("Dirección", "C/ Ficticia, 9");
+        await e.EscribirAsync("Código postal", "14001");
+        await e.EscribirAsync("Localidad", "Córdoba");
+        await e.PulsarAsync("Guardar");
+        Assert.False(e.SePuedePulsar("Abrir su ficha"), e.Texto);
+        await e.PulsarAsync("Volver y corregirlo");
+        Assert.Equal("Trabajo", Assert.IsType<ModeloEditor>(e.Pagina).Lineas[0].Descripcion);
+        await e.EscribirAsync("Precio sin IVA", "80");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: F-2027-0001"));
     }
 
     [AvaloniaFact]

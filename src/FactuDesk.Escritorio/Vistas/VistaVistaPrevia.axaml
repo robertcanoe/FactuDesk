@@ -21,7 +21,7 @@
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="m:FilaAviso">
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9"><ContentControl Content="{Binding Marca}" VerticalAlignment="Top" Focusable="False" /><TextBlock Grid.Column="1" Text="{Binding Texto}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,2,0,0" /></Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9"><ContentControl Content="{Binding Marca}" VerticalAlignment="Top" Focusable="False" /><StackPanel Grid.Column="1"><TextBlock Text="{Binding Texto}" TextWrapping="Wrap" Margin="0,2,0,0" /><Button Classes="enlace" Margin="-6,0,0,0" HorizontalAlignment="Left" Content="{Binding Arreglo}" IsVisible="{Binding !!Arreglo}" Command="{Binding $parent[UserControl].((m:ModeloVistaPrevia)DataContext).ArreglarCommand}" CommandParameter="{Binding}" /></StackPanel></Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -36,7 +36,6 @@
             <TextBlock Classes="suave parrafo pequeno" Text="{Binding Final}" />
           </StackPanel>
           <Button Classes="principal" x:Name="Emitir" HorizontalAlignment="Stretch" MinHeight="44" Content="{Binding Boton}" Command="{Binding EmitirCommand}" ToolTip.Tip="Ctrl+Intro" />
-          <Button Classes="enlace" HorizontalAlignment="Center" IsVisible="{Binding NoSePuede}" Content="Volver y completarlo" Command="{Binding EditarCommand}" />
         </StackPanel>
       </ScrollViewer>
     </Grid>

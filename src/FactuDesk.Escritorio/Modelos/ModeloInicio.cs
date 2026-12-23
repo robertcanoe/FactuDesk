@@ -27,6 +27,7 @@ public sealed record FilaFactura(FacturaResumen F, DateOnly Hoy)
     public bool EsBorrador => F.Estado is Dominio.Facturas.EstadoFactura.Borrador;
     public bool EsEmitida => F.Estado == Dominio.Facturas.EstadoFactura.Emitida;
     public bool TienePdf => F.Estado is Dominio.Facturas.EstadoFactura.Emitida or Dominio.Facturas.EstadoFactura.Anulada;
+    public bool EsPropia => TienePdf && F.Procedencia == Dominio.Facturas.Procedencia.Propia;
     public bool SePuedeCobrar => EsEmitida && F.Pendiente != 0;
 
     /// <summary>Lo que lee un lector de pantalla.</summary>
@@ -59,6 +60,9 @@ public sealed partial class ModeloInicio(Programa programa, IAnfitrion ventana) 
     [ObservableProperty]
     public partial bool Cargado { get; set; }
 
+    [ObservableProperty]
+    public partial string Texto { get; set; } = "";
+
     public string TituloAnio => $"Facturado en {Resumen.Anio}";
     public string FacturadoAnio => Formato.Euros(Resumen.FacturadoAnio);
     public string FacturasAnio => Formato.Plural(Resumen.FacturasAnio, "factura", "facturas");
@@ -86,6 +90,10 @@ public sealed partial class ModeloInicio(Programa programa, IAnfitrion ventana) 
         if (!ultimas.SequenceEqual(Ultimas)) Ultimas = ultimas;
         Avisos = [.. r.Avisos.Take(AvisosALaVista)];
     });
+
+    /// <summary>Busca en las facturas de todos los años.</summary>
+    [RelayCommand]
+    private Task Buscar() => Texto.Trim().Length == 0 ? Task.CompletedTask : Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Texto = Texto.Trim(), Anio = AnioFiltro.Todos });
 
     [RelayCommand]
     private void VerMasAvisos()

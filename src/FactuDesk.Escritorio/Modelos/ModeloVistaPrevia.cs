@@ -12,6 +12,12 @@ namespace FactuDesk.Escritorio.Modelos;
 public sealed record FilaAviso(AvisoEmision A)
 {
     public string Texto => A.Texto;
+
+    /// <summary>Lo que impide emitir, o merece atención, lleva al sitio donde se arregla.</summary>
+    public string? Arreglo => A.Nivel == NivelAviso.Correcto ? null : A.Campo switch
+    {
+        "Cliente" or "ClienteNif" or "ClienteDireccion" or "ClienteNombre" => "Abrir su ficha", "Programa" or "Certificado" => "Ir a solucionarlo", "Reloj" => null, _ => A.Nivel == NivelAviso.Impide ? "Volver y corregirlo" : null,
+    };
     public Etiqueta Marca => A.Nivel switch { NivelAviso.Correcto => new("", "Hecho", Tono.Bien), NivelAviso.Atencion => new("", "Aviso", Tono.Ojo), _ => new("", "Error", Tono.Mal) };
 }
 
@@ -75,6 +81,23 @@ public sealed partial class ModeloVistaPrevia : Pagina
         SePuede = avisos.All(a => a.Nivel != NivelAviso.Impide);
         OnPropertyChanged(nameof(NoSePuede));
     });
+
+    [RelayCommand]
+    private async Task Arreglar(FilaAviso aviso)
+    {
+        if (aviso.A.Campo.StartsWith("Cliente", StringComparison.Ordinal) && (_factura?.ClienteId ?? _presupuesto?.ClienteId) is { } id && P.Clientes.Obtener(id) is { } cliente)
+        {
+            if (await Ventana.PreguntarAsync(new DialogoCliente(P, Ventana, cliente)) is not null) await CargarAsync();
+        }
+        else if (aviso.A.Campo is "Programa" or "Certificado")
+        {
+            await Ventana.IrAsync(P.Configuracion.Emisor() is null ? new ModeloMisDatos(P, Ventana) : P.Conciliacion.Pendiente is not null ? new ModeloConciliacion(P, Ventana) : new ModeloHacienda(P, Ventana));
+        }
+        else
+        {
+            await Ventana.VolverAsync();
+        }
+    }
 
     public override Task AdelanteAsync() => SePuede ? EmitirAsync() : Task.CompletedTask;
 

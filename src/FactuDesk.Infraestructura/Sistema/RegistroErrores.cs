@@ -21,7 +21,7 @@ public sealed partial class RegistroErrores(string carpeta, string version)
     {
         ArgumentNullException.ThrowIfNull(error);
         var t = new StringBuilder(donde);
-        for (var e = error; e is not null; e = e.InnerException) t.AppendLine().Append(e.GetType().FullName).Append(" (0x").Append(e.HResult.ToString("X8", CultureInfo.InvariantCulture)).Append("): ").AppendLine(Tachar(e.Message)).Append(e.StackTrace);
+        for (var e = error; e is not null; e = e.InnerException) t.AppendLine().Append(e.GetType().FullName).Append(" (0x").Append(e.HResult.ToString("X8", CultureInfo.InvariantCulture)).Append("): ").AppendLine(Tachar(e.Message)).Append(Carpeta_().Replace(e.StackTrace ?? "", "$1[usuario]"));
         Escribir("ERROR", t.ToString());
     }
 

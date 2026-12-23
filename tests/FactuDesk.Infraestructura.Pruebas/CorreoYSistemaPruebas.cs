@@ -422,5 +422,6 @@ public class RegistroErroresPruebas
         Assert.Contains(nameof(Anota_el_fallo_y_hace_un_informe_sin_la_base_de_datos), texto, StringComparison.Ordinal);
         Assert.DoesNotContain("marta", texto, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("USB de Ana", texto, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"[\\/](Users|home)[\\/][^\[]", texto); // Ni la carpeta del usuario en la lista de llamadas
     }
 }

@@ -13,8 +13,9 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
     <Deterministic>true</Deterministic>
-    <!-- Que el programa no lleve dentro las carpetas, ni el nombre de usuario, de quien lo compila -->
+    <!-- Que el programa no lleve dentro las carpetas, ni el nombre de usuario, de quien lo compila. Los símbolos llevan la ruta de cada pantalla -->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/factudesk/</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <Version>1.0.0</Version>
     <Product>FactuDesk</Product>
     <NeutralLanguage>es-ES</NeutralLanguage>

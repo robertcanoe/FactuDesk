@@ -1,0 +1,230 @@
+using FactuDesk.Dominio.Clientes;
+using FactuDesk.Dominio.Cobros;
+using FactuDesk.Dominio.Correcciones;
+using FactuDesk.Dominio.Documentos;
+using FactuDesk.Dominio.Emisor;
+using FactuDesk.Dominio.Facturas;
+using FactuDesk.Dominio.Presupuestos;
+using FactuDesk.Dominio.Series;
+using static FactuDesk.Dominio.Pruebas.Datos;
+
+namespace FactuDesk.Dominio.Pruebas;
+
+public class ReglasPruebas
+{
+    private static readonly DateOnly Hoy = new(2027, 1, 15);
+
+    private static Factura Borrador(Cliente cliente, params LineaDocumento[] lineas) =>
+        new() { ClienteId = cliente.Id, Cliente = DatosCliente.De(cliente), Lineas = lineas };
+
+    private static List<AvisoEmision> Revisar(Factura f, decimal retencion = 0) =>
+        [.. ReglasEmision.Revisar(f, CalculadoraDocumento.Calcular(f.Lineas, Tratamiento, retencion), Tratamiento, Hoy)];
+
+    private static void Impide(Factura f, string campo, string contiene, decimal retencion = 0) =>
+        Assert.Contains(Revisar(f, retencion), a => a.Nivel == NivelAviso.Impide && a.Campo == campo && a.Texto.Contains(contiene, StringComparison.Ordinal));
+
+    [Fact]
+    public void Una_factura_correcta_no_tiene_avisos() => Assert.Empty(Revisar(Borrador(Empresa, Linea("1", "100", Iva21)), 15));
+
+    [Fact]
+    public void Dice_que_falta_y_donde()
+    {
+        Impide(new Factura(), "Cliente", "Elige el cliente");
+        Impide(Borrador(Empresa), "Lineas", "Añade al menos un concepto");
+        Impide(Borrador(Empresa, Suplido("10")), "Lineas", "solo suplidos");
+        Impide(Borrador(Empresa with { IdNumero = null }, Linea("1", "1", Iva21)), "ClienteNif", "Falta el NIF de Estudio Norte SL");
+        Impide(Borrador(Empresa with { IdNumero = "B12345678" }, Linea("1", "1", Iva21)), "ClienteNif", "no es correcto");
+        Impide(Borrador(Empresa with { Direccion = " " }, Linea("1", "1", Iva21)), "ClienteDireccion", "Falta la dirección");
+        Impide(Borrador(Empresa, Linea("0", "1", Iva21)), "Lineas", "Línea 1: falta la cantidad");
+        Impide(Borrador(Empresa, new LineaDocumento { Descripcion = "", Cantidad = 1, TratamientoId = 1 }), "Lineas", "falta el precio");
+        Impide(Borrador(Empresa, new LineaDocumento { Descripcion = "x", Cantidad = 1, Precio = 1 }), "Lineas", "elige el IVA");
+    }
+
+    [Fact]
+    public void No_deja_pasar_lo_que_la_AEAT_o_la_ley_rechazan()
+    {
+        Impide(Borrador(Empresa, Linea("-1", "100", Iva21)), "Lineas", "no puede quedar en negativo");
+        Impide(Borrador(Empresa, Linea("1", "100", Iva21), Linea("1", "10", Iva21Recargo)), "Lineas", "recargo de equivalencia van en una factura aparte");
+        Impide(Borrador(Empresa, Linea("1", "100", Iva5Antiguo)), "Lineas", "no estaba vigente");
+        Impide(Borrador(Empresa, Linea("1", "100", Iva5Antiguo)), "Lineas", "no admite hoy el IVA");
+        Impide(Borrador(Empresa, Linea("1", "100", UeServicio)), "Lineas", "NIF-IVA de otro país");
+        Impide(Borrador(Particular, Linea("1", "100", Isp)), "Lineas", "solo lo puede declarar el cliente si es empresa");
+        Impide(Borrador(Particular, Linea("1", "100", Iva21)), "Retencion", "Un particular no retiene", 15);
+        Impide(Borrador(Empresa, Linea("1", "100", Iva21)) with { FechaOperacion = Hoy.AddDays(1) }, "FechaOperacion", "posterior a hoy");
+    }
+
+    [Theory]
+    [InlineData(2026, 12, 20, false)] // Empresa: hasta el 15 del mes siguiente
+    [InlineData(2026, 11, 30, true)]
+    public void A_una_empresa_se_le_factura_antes_del_dia_16_del_mes_siguiente(int a, int m, int d, bool avisa) =>
+        Assert.Equal(avisa, Revisar(Borrador(Empresa, Linea("1", "100", Iva21)) with { FechaOperacion = new(a, m, d) }).Any(x => x.Texto.Contains("plazo", StringComparison.Ordinal)));
+
+    [Fact]
+    public void A_un_particular_se_le_factura_el_mismo_dia() =>
+        Assert.Contains(Revisar(Borrador(Particular, Linea("1", "100", Iva21)) with { FechaOperacion = Hoy.AddDays(-1) }), x => x.Nivel == NivelAviso.Atencion);
+
+    [Fact]
+    public void Avisa_de_mas_de_60_dias_solo_entre_empresas()
+    {
+        Assert.Contains(Revisar(Borrador(Empresa, Linea("1", "100", Iva21)) with { DiasVencimiento = 61 }), x => x.Campo == "Vencimiento");
+        Assert.DoesNotContain(Revisar(Borrador(Empresa, Linea("1", "100", Iva21)) with { DiasVencimiento = 60 }), x => x.Campo == "Vencimiento");
+        Assert.DoesNotContain(Revisar(Borrador(Particular, Linea("1", "100", Iva21)) with { DiasVencimiento = 90 }), x => x.Campo == "Vencimiento");
+    }
+
+    [Theory]
+    [InlineData(2026, 2026, 7)]
+    [InlineData(2026, 2028, 7)]
+    [InlineData(2026, 2029, 15)]
+    [InlineData(2020, 2027, 15)]
+    public void La_retencion_del_7_dura_el_anio_de_inicio_y_los_dos_siguientes(int inicio, int anio, int esperada)
+    {
+        var perfil = new PerfilFiscal { AnioInicio = inicio };
+        Assert.Equal(esperada, perfil.PorcentajeRetencion(anio));
+        Assert.Equal(anio == inicio + 3, perfil.AcabaElPeriodoDeInicio(anio));
+    }
+
+    [Fact]
+    public void Otras_retenciones()
+    {
+        Assert.Equal(15m, new PerfilFiscal { AnioInicio = 2027, SinActividadPrevia = false }.PorcentajeRetencion(2027));
+        Assert.Equal(1m, new PerfilFiscal { Retencion = ClaseRetencion.Modulos }.PorcentajeRetencion(2027));
+        Assert.Equal(2m, new PerfilFiscal { Retencion = ClaseRetencion.Agricola }.PorcentajeRetencion(2027));
+        Assert.Equal(0m, new PerfilFiscal { Retencion = ClaseRetencion.Ninguna }.PorcentajeRetencion(2027));
+    }
+
+    [Fact]
+    public void El_pie_informa_de_las_hojas_de_quejas_solo_si_no_hay_local()
+    {
+        Assert.Contains("hojas de quejas", TextoAlPie.Proponer("Ana Ejemplo", "ana@ejemplo.example", tieneLocal: false), StringComparison.Ordinal);
+        Assert.DoesNotContain("hojas de quejas", TextoAlPie.Proponer("Ana Ejemplo", null, tieneLocal: true), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Córdoba", true)]
+    [InlineData("Madrid", true)]
+    [InlineData("Navarra", false)]
+    [InlineData("Bizkaia", false)]
+    [InlineData("Las Palmas", false)]
+    [InlineData("Ceuta", false)]
+    public void Los_territorios_no_cubiertos_se_explican(string provincia, bool cubierto) => Assert.Equal(cubierto, Territorio.NoCubierto(provincia) is null);
+
+    [Theory]
+    [InlineData("121", "0", "2027-01-20", SituacionCobro.Pendiente)]
+    [InlineData("121", "0", "2027-01-15", SituacionCobro.Pendiente)] // El día del vencimiento aún no está vencida
+    [InlineData("121", "0", "2027-01-14", SituacionCobro.Vencida)]
+    [InlineData("121", "50", "2027-01-20", SituacionCobro.Parcial)]
+    [InlineData("121", "50", "2027-01-14", SituacionCobro.Vencida)]
+    [InlineData("121", "121", "2027-01-01", SituacionCobro.Cobrada)]
+    [InlineData("-24.20", "0", "2027-01-20", SituacionCobro.ADevolver)]
+    [InlineData("0", "0", null, SituacionCobro.Cobrada)]
+    public void La_situacion_de_cobro_se_calcula(string total, string cobrado, string? vence, SituacionCobro esperada) =>
+        Assert.Equal(esperada, ReglasCobro.Situacion(D(total), D(cobrado), vence is null ? null : DateOnly.Parse(vence, System.Globalization.CultureInfo.InvariantCulture), Hoy));
+
+    [Fact]
+    public void El_limite_de_efectivo_mira_la_operacion_no_el_pago()
+    {
+        Assert.True(ReglasCobro.SuperaLimiteEfectivo(true, 1000m));
+        Assert.False(ReglasCobro.SuperaLimiteEfectivo(true, 999.99m));
+        Assert.False(ReglasCobro.SuperaLimiteEfectivo(false, 5000m));
+    }
+
+    [Theory]
+    [InlineData("-24.20", "121", "24.20")]  // Se debía todo: baja la deuda
+    [InlineData("-24.20", "0", "0")]        // Ya cobrada: hay que devolver, no se compensa
+    [InlineData("-121", "71", "71")]        // Se debía parte
+    public void Un_abono_se_compensa_con_lo_que_aun_se_debe(string abono, string pendiente, string esperado)
+    {
+        var r = Compensaciones.PorDiferencias(D(abono), D(pendiente));
+        Assert.Equal((D(esperado), -D(esperado)), (r.EnLaOriginal, r.EnLaNueva));
+    }
+
+    [Fact]
+    public void Cada_respuesta_lleva_al_procedimiento_legal()
+    {
+        Assert.Equal((TipoFactura.R1, ModoRectificacion.Diferencias), Decision(QueHaPasado.DevolucionODescuento));
+        Assert.Equal((TipoFactura.R1, ModoRectificacion.Sustitucion), Decision(QueHaPasado.ImporteEquivocado));
+        Assert.Equal((TipoFactura.R4, ModoRectificacion.Sustitucion), Decision(QueHaPasado.DatosDelCliente));
+        Assert.Equal(ViaCorreccion.Anulacion, DecisorCorreccion.Decidir(QueHaPasado.NoDebioExistir, false).Via);
+        Assert.Equal(ViaCorreccion.ConsultarAsesor, DecisorCorreccion.Decidir(QueHaPasado.NoPaga, false).Via);
+        Assert.Equal(TipoFactura.R5, DecisorCorreccion.Decidir(QueHaPasado.ImporteEquivocado, true).Tipo);
+
+        static (TipoFactura?, ModoRectificacion?) Decision(QueHaPasado q)
+        {
+            var d = DecisorCorreccion.Decidir(q, false);
+            return (d.Tipo, d.Modo);
+        }
+    }
+
+    [Fact]
+    public void Solo_se_anula_lo_que_no_debio_existir()
+    {
+        var f = new Factura { Estado = EstadoFactura.Emitida };
+        Assert.Null(DecisorCorreccion.PorQueNoSePuedeAnular(f, false, false, false));
+        Assert.Contains("cobros", DecisorCorreccion.PorQueNoSePuedeAnular(f, true, false, false), StringComparison.Ordinal);
+        Assert.Contains("enviado", DecisorCorreccion.PorQueNoSePuedeAnular(f, false, true, false), StringComparison.Ordinal);
+        Assert.NotNull(DecisorCorreccion.PorQueNoSePuedeAnular(f with { Estado = EstadoFactura.Borrador }, false, false, false));
+    }
+
+    [Fact]
+    public void No_se_rectifica_despues_de_cuatro_anios_ni_dos_veces_la_misma()
+    {
+        var f = new Factura { Estado = EstadoFactura.Emitida, FechaExpedicion = Hoy.AddYears(-4) };
+        Assert.Null(DecisorCorreccion.PorQueNoSePuedeRectificar(f, false, Hoy));
+        Assert.Contains("cuatro años", DecisorCorreccion.PorQueNoSePuedeRectificar(f, false, Hoy.AddDays(1)), StringComparison.Ordinal);
+        Assert.Contains("ya se sustituyó", DecisorCorreccion.PorQueNoSePuedeRectificar(f, true, Hoy), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(TipoCliente.Particular, "10", "21", true)]
+    [InlineData(TipoCliente.Entidad, "10", "21", true)]
+    [InlineData(TipoCliente.Empresa, "10", "21", false)]
+    [InlineData(TipoCliente.Particular, "21", "10", false)]
+    public void No_se_le_sube_el_IVA_despues_a_un_particular(TipoCliente tipo, string antes, string despues, bool impide) =>
+        Assert.Equal(impide, DecisorCorreccion.SubeElIvaAQuienNoSeLePuedeSubir(tipo, D(antes), D(despues)));
+
+    [Fact]
+    public void Un_presupuesto_solo_avanza_por_su_camino()
+    {
+        Assert.True(new Presupuesto { Estado = EstadoPresupuesto.Aceptado }.PuedePasarA(EstadoPresupuesto.Facturado));
+        Assert.False(new Presupuesto { Estado = EstadoPresupuesto.Borrador }.PuedePasarA(EstadoPresupuesto.Facturado));
+        Assert.False(new Presupuesto { Estado = EstadoPresupuesto.Facturado }.PuedePasarA(EstadoPresupuesto.Borrador));
+        Assert.True(new Presupuesto { Estado = EstadoPresupuesto.Entregado, ValidoHasta = Hoy.AddDays(-1) }.Caducado(Hoy));
+        Assert.False(new Presupuesto { Estado = EstadoPresupuesto.Entregado, ValidoHasta = Hoy }.Caducado(Hoy));
+    }
+
+    [Fact]
+    public void La_numeracion_lleva_serie_anio_y_ceros()
+    {
+        var s = new Serie { Codigo = Serie.ComponerCodigo("F", 2027), SiguienteNumero = 14 };
+        Assert.Equal("F-2027-0014", s.Siguiente);
+        Assert.Equal("F-2027-12345", s.Numerar(12345));
+        Assert.True(Serie.PrefijoValido("OBRA"));
+        Assert.False(Serie.PrefijoValido("F=1"));
+        Assert.False(Serie.PrefijoValido("ñ"));
+    }
+
+    [Fact]
+    public void Un_cliente_mal_escrito_se_explica_campo_a_campo()
+    {
+        var errores = new Cliente { Nombre = " ", IdNumero = "12345678A", Email = "sin-arroba", CodigoPostal = "140", DiasVencimiento = 400 }.Validar();
+        Assert.Equal(["Nombre", "IdNumero", "Email", "DiasVencimiento", "CodigoPostal"], errores.Select(e => e.Campo));
+        Assert.Empty(Empresa.Validar());
+    }
+
+    [Theory]
+    [InlineData("ana@ejemplo.example", true)]
+    [InlineData("ana@@ejemplo.example", false)]
+    [InlineData("ana ejemplo@x.es", false)]
+    [InlineData("ana@ejemplo", false)]
+    [InlineData("@x.es", false)]
+    public void Comprueba_el_correo(string correo, bool valido) => Assert.Equal(valido, Cliente.CorreoValido(correo));
+
+    [Fact]
+    public void Los_datos_del_emisor_se_comprueban()
+    {
+        var bien = new DatosEmisor { NombreFiscal = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "C/ Inventada 1", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba" };
+        Assert.Empty(bien.Validar());
+        Assert.Contains((bien with { Iban = "ES00" }).Validar(), e => e.Campo == "Iban");
+        Assert.Equal(6, new DatosEmisor().Validar().Count);
+    }
+}

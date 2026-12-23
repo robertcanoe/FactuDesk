@@ -17,7 +17,7 @@ Lo que el diseño daba por supuesto y había que comprobar, con lo que ha salido
 **Es lo más importante que falta.** Nada de lo que hay en el repositorio demuestra que la AEAT acepte los registros. Lo que sí se ha hecho:
 
 - La huella coincide con los tres ejemplos que publica la AEAT, y el registro de alta de su documentación sale idéntico.
-- Cada registro y cada mensaje se validan contra los XSD oficiales, descargados y guardados con su suma en `src/FactuDesk.Fiscal.Verifactu/recursos/aeat`.
+- Cada registro y cada mensaje se validan contra los XSD oficiales, descargados y guardados con su suma en `recursos/aeat`.
 - El envío, los reintentos, las respuestas perdidas, los rechazos y la consulta se prueban contra una **imitación** escrita para el proyecto. Aplica las reglas publicadas, pero no es la AEAT.
 - El certificado de cliente se presenta bien en una conexión TLS real entre dos programas, también si está **instalado en el almacén de Windows y su clave no se puede exportar**, como los de verdad.
 

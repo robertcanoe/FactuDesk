@@ -124,7 +124,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [x] F5-03 Encadenamiento
 - [x] F5-04 URL y código QR
 - [x] F5-05 `EmitirFactura` en una transacción
-- [~] F5-06 PDF definitivo, copia en una carpeta local que ninguna nube sincronice, y duplicado. Falta verlo rechazar una carpeta en un Windows con OneDrive activado
+- [~] F5-06 PDF definitivo, copia en una carpeta local que ninguna nube sincronice, y duplicado. En Windows reconoce una carpeta registrada igual que las de OneDrive; falta verlo con OneDrive instalado
 - [x] F5-07 Impresión a escala 100 %
 - [x] F5-08 Lista de facturas y búsqueda
 - [x] F5-09 Detalle e historial

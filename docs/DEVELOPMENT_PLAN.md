@@ -116,7 +116,7 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | 2 · Aplicación base, asistente y ajustes | Hecha | |
 | 3 · Clientes y productos | Hecha | |
 | 4 · Borradores y vista previa | Hecha | Que dos personas ajenas al proyecto rellenen una factura sin ayuda |
-| 5 · Emisión con registro fiscal | Hecha | Comprobar en un Windows con OneDrive activado que se rechazan sus carpetas. La función de Windows que lo dice se usa, pero solo se ha probado sin OneDrive |
+| 5 · Emisión con registro fiscal | Hecha | Comprobar en un Windows con OneDrive instalado que se rechazan sus carpetas. Se ha probado en Windows con una carpeta registrada de la misma forma, sin OneDrive |
 | 6 · Comunicación con la AEAT | Programada y probada contra una **imitación** | **La AEAT de verdad:** ni una factura aceptada, ni el QR cotejado. Es lo más importante que queda |
 | 7 · Copias y restauración | Hecha | Repetir el simulacro con dos ordenadores de verdad y la AEAT |
 | 8 · Correcciones | Programada y probada contra la imitación | La AEAT de verdad, y que el asesor confirme `R1` o `R4` |

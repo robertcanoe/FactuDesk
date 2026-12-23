@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/FactuDesk.Fiscal.Verifactu/FactuDesk.Fiscal.Verifactu.csproj" />
+  </ItemGroup>
+</Project>

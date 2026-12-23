@@ -1,0 +1,42 @@
+name: Comprobaciones
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  pruebas:
+    name: Compilar y probar en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Restaurar con versiones bloqueadas y auditoría de vulnerabilidades
+        run: dotnet restore FactuDesk.slnx
+      - name: Compilar, con los avisos como errores
+        run: dotnet build FactuDesk.slnx -c Release --no-restore
+      - name: Formato
+        if: runner.os == 'Linux'
+        run: dotnet format FactuDesk.slnx --verify-no-changes --no-restore
+      - name: Probar
+        run: dotnet test --solution FactuDesk.slnx -c Release --no-build

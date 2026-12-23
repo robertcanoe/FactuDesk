@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
+  </ItemGroup>
+</Project>

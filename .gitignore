@@ -1,0 +1,28 @@
+# Compilación
+bin/
+obj/
+artifacts/
+publicado/
+*.user
+.vs/
+.idea/
+TestResults/
+*.coverage
+*.cobertura.xml
+
+# Nunca en el repositorio, que es público: datos del productor, certificados, claves y datos reales
+productor.props
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.db
+*.db-shm
+*.db-wal
+*.copia
+secretos.dat
+clave.dat
+
+# Capturas generadas por las pruebas de interfaz
+capturas/

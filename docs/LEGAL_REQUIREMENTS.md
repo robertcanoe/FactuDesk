@@ -233,6 +233,9 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
   temporales del 0, 2, 5 y 7,5 %.
 - **[O]** Hay menciones obligatorias según el caso (inversión del sujeto pasivo, exención, criterio de caja…). El
   programa las añade solo; el usuario no tiene que conocerlas.
+- **Empresas de otros países.** Un servicio a un empresario establecido fuera no lleva IVA español: se entiende hecho allí (LIVA art. 69.Uno.1.º), salvo las reglas especiales del art. 70. Una venta de bienes a otro país de la UE está exenta si el cliente tiene NIF-IVA **y se declara en el modelo 349** (art. 25), y fuera de la UE, si se exporta (art. 21). Quien presta esos servicios o vende
+  esos bienes dentro de la UE tiene que estar en el **registro de operadores intracomunitarios** (RD 1065/2007, art. 3.3) y declararlos en el **modelo 349** (RD 1624/1992, art. 79). El programa propone el caso en la ficha del cliente y lo recuerda. No comprueba el registro ni hace el modelo.
+- **Particulares de otros países:** la regla general es el IVA de aquí (LIVA art. 69.Uno.2.º), y es lo que propone el programa. Hay excepciones para algunos servicios a quien vive fuera de la UE (art. 69.Dos): hay que preguntar al asesor.
 
 ### 4.8 Retención de IRPF
 
@@ -295,12 +298,12 @@ El **responsable del tratamiento es el autónomo**. Como también desarrolla el 
 |---|---|---|
 | Seguridad adecuada al riesgo (RGPD art. 32) | [O] | Cifrado de la base de datos y de las copias, bloqueo con contraseña, credenciales protegidas |
 | Conservar solo lo necesario y durante el plazo legal | [O] | Clientes sin facturas: se pueden eliminar. Clientes con facturas: se **bloquean** (LOPDGDD art. 32) y sus facturas se conservan |
-| Informar al cliente de quién trata sus datos, para qué y qué derechos tiene (RGPD art. 13; LOPDGDD art. 11) | [O] | Texto al pie de presupuestos y facturas con la información básica. La ayuda incluye un modelo de la completa. En la etapa 3 deberá citar a quien aloje la API (art. 13.1.e) |
+| Informar al cliente de quién trata sus datos, para qué y qué derechos tiene (RGPD art. 13; LOPDGDD art. 11) | [O] | Texto al pie de presupuestos y facturas con la información básica. Hay un [modelo de la completa](PROTECCION_DE_DATOS.md#información-completa-para-quien-la-pida). En la etapa 3 deberá citar a quien aloje la API (art. 13.1.e) |
 | Atender el derecho de acceso | [O] | Exportar todos los datos de un cliente |
 | **Contrato con quien trate los datos por encargo** (RGPD art. 28) | [O] | **En la versión 1 no hace falta para los datos, los PDF ni las copias**, porque no salen de equipos propios. Si se envían facturas por correo, afecta al proveedor de correo que ya use el negocio. Será obligatorio con quien aloje la API de la etapa 3, aunque los datos vayan cifrados: guardarlos ya es tratarlos, según las Directrices 07/2020 del Comité Europeo de Protección de Datos |
 | Datos dentro de la Unión Europea, o con garantías si salen (arts. 44 a 46) | [O] | Para la etapa 3: se elige una región de la UE |
-| Registro de actividades de tratamiento (art. 30) | [O] ⚠ | La exención para menos de 250 empleados no se aplica si el tratamiento «no es ocasional». Se incluirá una plantilla en la ayuda |
-| Notificar brechas en 72 h (art. 33) | [O] | Fuera del programa; se explica en la ayuda. Si lo que se filtra está cifrado y la clave no, no hay que avisar a cada cliente (art. 34.3.a) |
+| Registro de actividades de tratamiento (art. 30) | [O] ⚠ | La exención para menos de 250 empleados no se aplica si el tratamiento «no es ocasional». Hay un [modelo para rellenar](PROTECCION_DE_DATOS.md#registro-de-actividades-de-tratamiento) |
+| Notificar brechas en 72 h (art. 33) | [O] | Fuera del programa: [qué hacer](PROTECCION_DE_DATOS.md#si-se-pierden-o-se-filtran-datos). Si lo que se filtra está cifrado y la clave no, no hay que avisar a cada cliente (art. 34.3.a) |
 | Sin telemetría ni envío de datos al productor | [R] | Decisión de diseño |
 
 Texto propuesto para el pie, con la información básica que pide el art. 11.2 de la LOPDGDD ⚠:
@@ -500,7 +503,7 @@ Clave de régimen (`ClaveRegimen`), según el IVA **del autónomo** y la operaci
 | `01` | Régimen general, incluidas las ventas con recargo a un minorista | Sí |
 | `02` | Exportación | Sí |
 | `08` | Operaciones sujetas a IGIC o IPSI | Sí |
-| `20` | El autónomo está en régimen simplificado (módulos) | Si D-04 lo pide: solo cambia la clave |
+| `20` | El autónomo está en régimen simplificado (módulos) | Sí. Se dice en el asistente |
 | `07` | Criterio de caja | Si D-04 lo pide: cambian la clave, la mención y **el informe de IVA**, que pasa a depender de los cobros |
 | `11` | Alquiler de locales de negocio | No |
 | `03`, `04`, `05`, `09`, `18`, `19`… | Bienes usados, oro, agencias de viajes, minorista en recargo de equivalencia, agricultura… | No |
@@ -724,41 +727,44 @@ inventados. Como el repositorio es público, el nombre, el NIF y la dirección s
 
 ## 10. Matriz de requisitos
 
-Las fases son las de [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+Situación en la versión 1.0, a 23-12-2026. **«Hecho»** quiere decir programado y con pruebas automáticas que pasan en Windows y Linux. **No quiere decir que la AEAT lo haya aceptado:** lo que depende de ella se ha probado contra una imitación que valida cada
+mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([experimento E1](EXPERIMENTS.md#e1--hablar-con-la-aeat-de-verdad)).
 
-| ID | Requisito | Tipo | Fase |
-|---|---|---|---|
-| L-01 | Numeración correlativa por serie, sin huecos ni repeticiones | [O] | 5 |
-| L-02 | Serie propia para rectificativas | [O] | 2, 8 |
-| L-03 | Contenido completo de la factura | [O] | 4, 5 |
-| L-04 | Registro de alta simultáneo a la emisión, en la misma transacción | [O] | 5 |
-| L-05 | Huella SHA-256 y encadenamiento | [O] | 5 |
-| L-06 | QR con tamaño, posición y textos exigidos | [O] | 5 |
-| L-07 | Envío automático a la AEAT con control de flujo | [O] | 6 |
-| L-08 | Cola sin conexión, reintento cada hora como máximo y aviso con el número de pendientes | [O] | 6 |
-| L-09 | Factura emitida inmutable, también en la base de datos | [O] | 1, 5 |
-| L-10 | Rectificativas, anulaciones y subsanaciones | [O] | 8 |
-| L-11 | Declaración responsable visible y por versión | [O] | 6, 13, 18 |
-| L-12 | Número de instalación nuevo al reinstalar o restaurar | [O] | 7, 13 |
-| L-13 | Conservación del PDF original emitido | [O] | 5 |
-| L-14 | Datos del emisor y del cliente congelados en cada factura | [O] | 5 |
-| L-15 | Seguridad de los datos personales | [O] | 1, 7, 13, 17, 18, 19 |
-| L-16 | Tipos de IVA con fecha de vigencia | [T] | 1 |
-| L-17 | Total factura distinto de total a pagar | [T] | 1, 5 |
-| L-18 | Exportar el libro de facturas expedidas en el formato de la AEAT | [R] | 12 |
-| L-19 | Validar el NIF contra el censo de la AEAT | [R] | 6 |
-| L-20 | Conservar los borradores descartados y las versiones enviadas de los presupuestos | [R] ⚠ | 4, 11 |
-| L-21 | Registro de auditoría de operaciones | [R] | 1 |
-| L-22 | Aviso de pagos en efectivo de 1.000 € o más | [R] | 9, 20 |
-| L-23 | Aviso de plazos de pago de más de 60 días | [R] | 4 |
-| L-24 | Factura electrónica B2B por la SPFE | [O] desde 6-10-2028 | 15 |
-| L-25 | Facturas simplificadas | [Op] | Según D-05 |
-| L-26 | Facturae para la Administración | [Op] | Posterior |
-| L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | 3, 10, 19 |
-| L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | 2, 5, 11 |
-| L-29 | Información básica de protección de datos al cliente | [O] | 2, 5, 11 |
-| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | 16 |
-| L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | 16, 17, 19, 20 |
+| ID | Requisito | Tipo | Situación | Qué falta |
+|---|---|---|---|---|
+| L-01 | Numeración correlativa por serie, sin huecos ni repeticiones | [O] | Hecho. Lo impide también la base de datos | |
+| L-02 | Serie propia para rectificativas | [O] | Hecho | |
+| L-03 | Contenido completo de la factura | [O] | Hecho. Sin ello no deja emitir | |
+| L-04 | Registro de alta simultáneo a la emisión, en la misma transacción | [O] | Hecho: factura, registro y PDF, o nada | |
+| L-05 | Huella SHA-256 y encadenamiento | [O] | Hecho. Coincide con los tres ejemplos oficiales | Que lo acepte la AEAT |
+| L-06 | QR con tamaño, posición y textos exigidos | [O] | Hecho. 35 mm en el PDF y al imprimir con Windows, y se lee | Medirlo en papel, y cotejarlo en la AEAT |
+| L-07 | Envío automático a la AEAT con control de flujo | [O] | Hecho contra la imitación | **La AEAT real** |
+| L-08 | Cola sin conexión, reintento cada hora como máximo y aviso con el número de pendientes | [O] | Hecho. Incluye respuestas que se pierden | La AEAT real |
+| L-09 | Factura emitida inmutable, también en la base de datos | [O] | Hecho, con disparadores y huella del contenido | |
+| L-10 | Rectificativas, anulaciones y subsanaciones | [O] | Hecho contra la imitación | La AEAT real, y las dudas 2 y 3 |
+| L-11 | Declaración responsable visible y por versión | [O] | Hecho: a la vista en el programa, en PDF y papel. Sin datos completos no se puede compilar la edición real | **Tus datos y tu firma** |
+| L-12 | Número de instalación nuevo al reinstalar o restaurar | [O] | Hecho y comprobado con el instalador | Duda 4 |
+| L-13 | Conservación del PDF original emitido | [O] | Hecho | |
+| L-14 | Datos del emisor y del cliente congelados en cada factura | [O] | Hecho | |
+| L-15 | Seguridad de los datos personales | [O] | Hecho para la versión 1: cifrado, copias, PIN, registro sin datos personales | Dudas 5 |
+| L-16 | Tipos de IVA con fecha de vigencia | [T] | Hecho | |
+| L-17 | Total factura distinto de total a pagar | [T] | Hecho | |
+| L-18 | Exportar el libro de facturas expedidas en el formato de la AEAT | [R] | Hecho. **El validador público de la AEAT dio por correcto** un libro con datos inventados, para IVA y Renta | |
+| L-19 | Validar el NIF contra el censo de la AEAT | [R] | Hecho contra la imitación. Si no se puede preguntar, no estorba | La AEAT real, y la duda 7 |
+| L-20 | Conservar los borradores descartados y las versiones enviadas de los presupuestos | [R] ⚠ | Hecho | |
+| L-21 | Registro de auditoría de operaciones | [R] | Hecho | |
+| L-22 | Aviso de pagos en efectivo de 1.000 € o más | [R] | Hecho | |
+| L-23 | Aviso de plazos de pago de más de 60 días | [R] | Hecho | |
+| L-24 | Factura electrónica B2B por la SPFE | [O] desde 6-10-2028 | **No está.** Fase 15 | Hacerla antes de esa fecha |
+| L-25 | Facturas simplificadas | [Op] | No están | D-05 |
+| L-26 | Facturae para la Administración | [Op] | No está. A la Administración se le factura fuera del programa | |
+| L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | Hecho: sin ella no deja enviarla | |
+| L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | Hecho | |
+| L-29 | Información básica de protección de datos al cliente | [O] | Hecho | Que revises el texto (duda 5) |
+| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | No se aplica: la versión 1 no guarda nada fuera | Etapa 3 |
+| L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | No se aplica: no hay API ni móvil | Etapas 3 y 4 |
+
+> **Pasar las pruebas técnicas no certifica nada.** La Agencia Tributaria no homologa programas: quien responde es el productor, con su declaración. Qué falta antes de facturar está en la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 
 Sobre L-20: la AEAT interpreta que proformas y prefacturas también deben conservarse, por el efecto directo del art. 29.2.j) de la LGT. Por
 prudencia, un borrador se «descarta» y queda guardado, no se destruye.
@@ -823,7 +829,7 @@ Consultadas el 23-12-2026.
 - [RD 1619/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696), texto consolidado a 31-03-2026
 - [Ley 18/2022](https://www.boe.es/buscar/act.php?id=BOE-A-2022-15818), [Ley 56/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-22440) (art. 2 bis),
   [RD 238/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295) y [Orden HAC/1028/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587)
-- [Ley 37/1992, del IVA](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740) — arts. 75, 80, 90, 91 y 161 · [RD 1624/1992](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925) — arts. 63 y 69
+- [Ley 37/1992, del IVA](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740) — arts. 21, 25, 69, 70, 75, 80, 84, 90, 91 y 161 · [RD 1624/1992](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925) — arts. 63, 69 y 79 · [RD 1065/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984) — art. 3.3
 - [RD 439/2007, reglamento del IRPF](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) — arts. 68, 75, 76 y 95 · [Orden HAC/773/2019](https://www.boe.es/buscar/act.php?id=BOE-A-2019-10487)
 - [Código de Comercio](https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627), art. 30 · [Ley 3/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830), art. 4 ·
   [Ley 7/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-13416), art. 7 · [Ley 25/2013](https://www.boe.es/buscar/act.php?id=BOE-A-2013-13722), art. 4

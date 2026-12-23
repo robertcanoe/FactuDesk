@@ -1,6 +1,8 @@
 # Plan de interfaz y experiencia de uso
 
-Pantallas, navegación, textos y flujos del programa de escritorio y, al final ([§12](#12-la-app-del-móvil-etapa-4)), de la futura app del móvil. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final. Los datos son inventados.
+Pantallas, navegación, textos y flujos del programa de escritorio y, al final ([§12](#12-la-app-del-móvil-etapa-4)), de la futura app del móvil. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final: el programa terminado se ve en las imágenes del [manual](MANUAL.md). Los datos son inventados.
+
+La versión 1.0 sigue este plan. Donde al hacerlo se encontró algo mejor, está cambiado aquí.
 
 ## 1. Para quién es
 
@@ -40,7 +42,7 @@ flowchart LR
     G[Configuración] --> CP[Copias de seguridad]
 ```
 
-Al pie de la barra, una línea de estado: «Hacienda ✓», «2 por comunicar» o «Sin conexión». Pulsarla lleva al detalle.
+Al pie de la barra, una línea de estado: «Hacienda al día», «2 por comunicar», «Sin conexión», «1 por revisar» o «Sin certificado». Pulsarla lleva al detalle.
 
 **Clics para lo habitual:**
 
@@ -82,7 +84,7 @@ Los colores se definen como variables de tema. El tema oscuro queda para despué
 - **Inter** (licencia libre), 14 px de base; 13 px como mínimo. Títulos 22 px, cifras de Inicio 26 px.
 - Importes **alineados a la derecha con cifras de ancho fijo**, formato español: `1.234,56 €`.
 - Espaciado en múltiplos de 4 px. Filas de tabla de 40 px. Botones y campos de 36 px de alto como mínimo.
-- Ventana mínima de 1.180 × 680 px: cabe en un portátil de 1366 × 768. Debe funcionar al 125, 150 y 200 % de escala de Windows. Si a esa
+- Pensada para 1.180 × 680 px o más: cabe en un portátil de 1366 × 768. Si la pantalla es más pequeña, se abre a pantalla completa. Debe funcionar al 125, 150 y 200 % de escala de Windows. Si a esa
   escala la pantalla útil es menor que el mínimo (1920 × 1080 al 200 %, por ejemplo), la ventana se adapta y el contenido se desplaza: nada queda fuera de alcance.
 - Iconos de trazo de una sola familia (Lucide o Fluent, ambas libres), siempre con texto, salvo el menú `⋮`.
 
@@ -192,11 +194,12 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 └───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- La búsqueda es única: número, cliente, NIF, concepto o importe. Resultados mientras se escribe.
+- La búsqueda es única: número, cliente, NIF, concepto o importe. Resultados mientras se escribe. En Inicio hay otra caja, que busca en todos los años.
 - Se ordena pulsando la cabecera, también por importe. Los filtros se recuerdan al volver de un detalle.
-- «Más filtros»: cliente, entre fechas e importe.
+- «Más filtros»: entre fechas e importes. Por cliente se busca en la misma caja, o se abre su ficha.
 - Menú `⋮`: abrir o guardar el PDF, imprimir, enviar, registrar cobro, **hacer otra igual**, corregir, generar duplicado.
-- La fila entera abre el detalle.
+- La fila entera abre el detalle, también sus etiquetas.
+- Hay dos vistas más: «Borradores» y «Descartadas». Un borrador descartado se conserva y se puede recuperar.
 - El total no incluye las anuladas.
 
 ### 5.4 Editor de factura
@@ -253,7 +256,7 @@ Los últimos clientes están a un clic, sin escribir nada. «+ Cliente nuevo» a
 
 - Al escribir en «Concepto» se sugieren los productos y servicios guardados. Elegir uno rellena todo; se puede cambiar cualquier dato.
 - Se escribe con el teclado sin tocar el ratón: `Tab` avanza y `Intro` en la última celda crea otra línea.
-- Los importes aceptan coma o punto, y operaciones sencillas: `3*14,95`.
+- Los importes aceptan coma o punto, y operaciones sencillas: `3*14,95`. Las fechas, como las escribe cada uno: `15/1/2027`, `15-1-27`, `15 de enero`, `ayer`. **Lo que no se entiende se señala y no cuenta**: nunca se usa en silencio lo que hubiera antes.
 - El menú de la línea permite duplicar, mover, borrar, añadir descripción larga, **escribir el precio con IVA incluido** y guardar como producto o servicio.
 - La columna «Dto.» aparece solo si se usa.
 - Una línea puede ser negativa, por ejemplo para descontar un anticipo ya facturado. El total no: para eso está «Corregir factura».
@@ -264,7 +267,8 @@ Los últimos clientes están a un clic, sin escribir nada. «+ Cliente nuevo» a
 
 **Más opciones:** numeración distinta de la habitual, retención, suplidos, casos especiales de IVA y nota interna.
 
-**Casos especiales de IVA**, en lenguaje común: «Trabajo exento (formación, sanidad…)», «El IVA lo declara el cliente (por ejemplo, obras para un promotor)», «Cliente de otro país».
+**Casos especiales de IVA**, en lenguaje común: «Exento de IVA (formación, sanidad…)», «El IVA lo declara el cliente», «Servicio a empresa de otro país de la UE»… Están en «Ver todos los casos de IVA». Si un cliente lleva siempre otro IVA, se pone en su ficha y sus facturas ya vienen con él. A una empresa de otro país se le propone el
+suyo, con una explicación.
 
 ### 5.5 Vista previa y emisión
 
@@ -430,7 +434,7 @@ Lista con nombre, precio sin IVA, IVA y unidad. Se crea desde aquí o desde una 
 ┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
 │ Ana Ejemplo           │ Informes                                             Periodo [ 1.er trimestre 2027 ▾ ] │
 │                       │                                                                                        │
-│  Inicio               │ Ventas   Por cliente   ( IVA )   Retenciones   Pendiente y cobrado                     │
+│  Inicio               │ Ventas   Por cliente   ( IVA )   Retenciones   Cobrado   Pendiente                     │
 │  Facturas             │                                                                                        │
 │  Clientes             │ IVA repercutido, 1.er trimestre de 2027                                                │
 │  Presupuestos         │                                                                                        │
@@ -495,7 +499,7 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 ### 5.15 Copias y recuperación
 
 - Muestra la última copia verificada, los destinos y «Hacer copia ahora», que también permite guardarla en otro sitio, como un USB.
-- **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. Si se desactiva, el aviso de Inicio es permanente.
+- **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. No se puede desactivar. Si pasan siete días sin una copia fuera del ordenador, o falta la hoja de recuperación, Inicio lo dice hasta que se resuelve.
 - **Solo discos propios.** Si se elige una carpeta sincronizada: «Esta carpeta se sube a OneDrive. Tus copias y los datos de tus clientes se quedan contigo: elige un USB o una carpeta de este ordenador».
 - **Dos copias que se turnan.** Al configurarlas se propone: «Ten dos USB y guarda siempre uno fuera de casa. Guarda también fuera, en otro sitio, una de las dos hojas de recuperación: sin ella, la copia no se puede abrir».
 - **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.
@@ -564,13 +568,13 @@ Todos responden a tres preguntas: qué ha pasado, qué supone y qué puedo hacer
 
 | Situación | Texto | Acción |
 |---|---|---|
-| Sin conexión | «No hay conexión. Puedes seguir facturando; lo comunicaremos a Hacienda en cuanto vuelva.» | — |
+| Sin conexión | «No hemos podido hablar con Hacienda. Puedes seguir facturando: lo comunicaremos en cuanto se pueda.» | — |
 | Certificado a punto de caducar | «Tu certificado caduca en 12 días. Sin él no podremos comunicar tus facturas.» | Cómo renovarlo |
 | Certificado caducado | «Tu certificado ha caducado. Tus facturas se guardan, pero no se comunican desde el 12/03.» | Elegir otro |
 | NIF mal escrito | «Este NIF no es correcto. Revisa la letra.» | — |
 | Copia fallida | «No hemos podido guardar la copia: el USB «COPIAS» no está conectado. Tus datos siguen bien en este ordenador.» | Reintentar, elegir otro |
 | Correo rechazado | «Gmail no acepta la contraseña. Necesitas una “contraseña de aplicación”.» | Ver cómo |
-| Hora del equipo incorrecta | «El reloj de tu ordenador va 2 horas adelantado. Corrígelo antes de emitir.» | Abrir ajustes de Windows |
+| Hora del equipo incorrecta | «La última vez que hablamos con Hacienda, el reloj de tu ordenador iba 2 horas adelantado.» | Se avisa antes de emitir. La hora se corrige en Windows |
 | Base de datos dañada | «Hemos detectado un problema en tus datos y no vamos a tocarlos. Tu última copia correcta es de ayer, 20:30.» | Restaurar, guardar informe |
 
 ## 8. Pantallas vacías
@@ -586,9 +590,10 @@ Nunca una tabla en blanco. Una frase y un botón: «Aún no tienes facturas. **C
 | `Ctrl+Intro` | Vista previa | `F1` | Ayuda de esta pantalla |
 
 - **Todo** se puede hacer sin ratón, con foco siempre visible y orden lógico.
-- Nombres accesibles en campos, botones e iconos; se prueba con el Narrador de Windows.
+- Nombres accesibles en campos, botones e iconos.
 - Ninguna información depende solo del color. Sin límites de tiempo, salvo el bloqueo.
-- Respeta el tamaño de texto y la reducción de animaciones de Windows. Animaciones de 150 ms como máximo.
+- Respeta la escala de pantalla de Windows. **No** sigue la opción «Tamaño del texto» de Accesibilidad: para verlo más grande hay que subir la escala. Apenas hay animaciones, y ninguna de más de 150 ms.
+- Una prueba comprueba que todo lo que se pulsa tiene nombre, que el teclado llega a todo y que los colores se distinguen. **Falta** probarlo con el Narrador de Windows y una persona que lo use.
 
 ## 10. La factura impresa
 
@@ -606,7 +611,7 @@ La posición del QR la fija la AEAT: al principio y antes del contenido. Un logo
 
 ## 11. Cómo se comprueba
 
-Con **al menos tres personas** del perfil real, sin explicaciones previas:
+**Aún no se ha hecho.** Es lo que falta para saber si de verdad es fácil. Con **al menos tres personas** del perfil real, sin explicaciones previas:
 
 | Tarea | Éxito |
 |---|---|

@@ -1,6 +1,6 @@
 # FactuDesk — Visión general
 
-**Estado: documentación terminada, pendiente de que el usuario la apruebe. No hay código, y no se empieza sin su autorización expresa.**
+**Estado: la versión 1.0 está programada y probada. Todavía no sirve para facturar de verdad:** falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable firmada ([qué falta](DEVELOPMENT_PLAN.md#4-puerta-de-producción)). La API y la app de Android no están empezadas.
 Fecha: 23 de diciembre de 2026.
 
 ## 1. Qué es
@@ -29,10 +29,10 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | **Andalucía** | Ninguna norma propia de facturación. Sí una de consumo: sin local abierto al público, presupuestos y facturas informan de las hojas de quejas | [§4.15](LEGAL_REQUIREMENTS.md#415-clientes-particulares-y-normativa-andaluza) |
 | **Factura electrónica** | Un PDF no lo es. Desde el 6-10-2028, a clientes empresa habrá que enviarles un formato estructurado por la vía oficial | [§4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
 | **Tecnología** | C# con .NET 10, interfaz Avalonia y base de datos SQLite local cifrada. Funciona sin internet. **Nada en la nube, sin servidores ni costes recurrentes** | [ARCHITECTURE](ARCHITECTURE.md) |
-| **Datos** | Una factura emitida no se puede borrar ni cambiar: lo impide la propia base de datos. Diseño **ejecutado y probado** | [DATABASE_DESIGN](DATABASE_DESIGN.md) |
+| **Datos** | Una factura emitida no se puede borrar ni cambiar: lo impide la propia base de datos | [DATABASE_DESIGN](DATABASE_DESIGN.md) |
 | **Interfaz** | Siete secciones, lenguaje corriente, y el programa propone todo lo que puede deducir | [UX_UI_PLAN](UX_UI_PLAN.md) |
 | **Móvil** | Consulta y cobra; solo el ordenador factura. Se hablan a través de una API que guarda los datos cifrados y funciona con el ordenador apagado. **Nada de esto está en la versión 1**, salvo reglas que no cuestan nada | [ARCHITECTURE §16](ARCHITECTURE.md#16-preparado-para-el-futuro) |
-| **Plan** | Cuatro etapas: escritorio, consolidación (versión 1.0), API y Android. Las dos últimas son independientes. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
+| **Plan** | Cuatro etapas: escritorio y consolidación, hechas salvo lo que solo puede comprobar el usuario; API y Android, después e independientes. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
 
 ## 3. Alcance de la versión 1
 
@@ -105,7 +105,7 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | 9 | Enviar la factura en PDF por correo | Desde octubre de 2028 no valdrá para clientes empresa | Sigue valiendo para particulares y extranjeros. Fase 15 para el resto |
 | 10 | **Restaurar** una copia | Faltarían las facturas posteriores: se repetirían números | Tras restaurar, se recuperan de la AEAT y se pregunta por la última antes de permitir facturar |
 | 11 | Reimprimir y reenviar libremente | Solo puede haber un original | Se reutiliza el mismo archivo. Aparte existe «Generar duplicado», con esa palabra |
-| 12 | **Actualizaciones sencillas** | Cada versión necesita su declaración responsable, y Windows desconfía de los programas sin firmar | Pocas versiones, desde una carpeta o un archivo, con firma propia. Se comprueba en el ordenador real en la fase 0 |
+| 12 | **Actualizaciones sencillas** | Cada versión necesita su declaración responsable, y Windows desconfía de los programas sin firmar | Pocas versiones, desde una carpeta, con firma propia. Comprobado en Windows; falta el ordenador del autónomo |
 | 13 | Proteger la base de datos | Hacienda puede exigir acceso | Exportación de todos los datos fiscales en formato abierto |
 | 14 | Convertir el presupuesto en factura «sin volver a introducir los datos» | El IVA aplicable es el del día en que se hace el trabajo | Se copia todo y se avisa si el tipo ha cambiado |
 | 15 | «Facturación total del año» | No dice si es con IVA o sin IVA, ni si cuenta lo no cobrado | Facturado: sin IVA. Pendiente y cobrado: lo que paga el cliente. Se explica en la propia pantalla |
@@ -155,18 +155,18 @@ No estaba pedido y hace falta:
 
 ### Pendientes
 
-Ninguna impide empezar. La última columna dice cuándo hace falta la respuesta. Si no se dice otra cosa, se aplica la propuesta.
+Ninguna ha impedido programar la versión 1.0, que se ha hecho con la propuesta de cada fila. La última columna dice para qué hace falta ya la respuesta.
 
 | ID | Pregunta | Propuesta | Hace falta para |
 |---|---|---|---|
-| D-10 | El ordenador para facturar: ¿es Windows 11? ¿Es el mismo en el que programa? ¿Tiene **activado** el «Control inteligente de aplicaciones»? ¿Hay impresora? ¿Cuántas facturas al año? | Windows 11, un equipo, menos de 1.000 | Terminar la fase 0 |
-| D-07 | ¿Tiene certificado electrónico, y está instalado en ese ordenador? | Obtener el de la FNMT | Terminar la fase 0 |
+| D-10 | El ordenador para facturar: ¿es Windows 11? ¿Es el mismo en el que programa? ¿Tiene **activado** el «Control inteligente de aplicaciones»? ¿Hay impresora? ¿Cuántas facturas al año? | Windows 11, un equipo, menos de 1.000 | Instalarlo |
+| D-07 | ¿Tiene certificado electrónico, y está instalado en ese ordenador? | Obtener el de la FNMT | **Probar con la AEAT**, y facturar |
 | D-04 | ¿A qué se dedica, y en qué epígrafe del IAE está de alta? ¿Módulos o estimación directa? ¿Régimen especial de IVA? ¿Está en el SII, por ejemplo por pedir la devolución mensual del IVA? ¿En qué año empezó? ¿Atiende en un local abierto al público? | Profesional, estimación directa, IVA general, sin SII y sin local | Fase 2 |
-| D-06 | ¿Clientes: empresas, particulares, comunidades, Administración, extranjeros? | Empresas, particulares y comunidades de España | Fase 3 |
-| D-09 | ¿Con qué factura ahora? ¿Ese programa ya comunica las facturas a Hacienda? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Importar solo clientes; cambiar un 1 de enero | Fases 3 y 14 |
-| D-05 | ¿Necesita hacer tiques a clientes que no dan su NIF? | No | Fase 5 |
-| D-13 | ¿Qué asesor fiscal revisará la parte legal? | Imprescindible antes de la primera factura real | Fase 8 y puerta de producción |
-| D-08 | ¿Qué correo usa? | Gmail o dominio propio | Fase 10 |
+| D-06 | ¿Clientes: empresas, particulares, comunidades, Administración, extranjeros? | Todos, salvo la Administración: esa factura va fuera del programa | Nada más, si es así |
+| D-09 | ¿Con qué factura ahora? ¿Ese programa ya comunica las facturas a Hacienda? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Se importan los clientes desde Excel o CSV. Las facturas antiguas, no. Cambiar un 1 de enero | Empezar a usarlo |
+| D-05 | ¿Necesita hacer tiques a clientes que no dan su NIF? | No | Si hace falta, hay que programarlo |
+| D-13 | ¿Qué asesor fiscal revisará la parte legal? | Imprescindible antes de la primera factura real | La puerta de producción |
+| D-08 | ¿Qué correo usa? | Gmail o dominio propio. Con Outlook.com, a través de su programa de correo | Configurarlo |
 | D-18 | ¿Dónde se aloja la API? ¿Qué gasto máximo al mes se acepta? ¿A nombre de quién va la cuenta? | Servicio gestionado en la UE que se apaga cuando no se usa ([comparación](ARCHITECTURE.md#167-dónde-vivirá-la-api-alternativas-y-costes)) | Fase 16 |
 | D-19 | ¿Qué modelo de Samsung es y qué versión de Android tiene? ¿Lo usa solo el autónomo? ¿Cómo se instala la app? | Prueba interna de Google Play, privada: 25 $ una sola vez ([opciones](ARCHITECTURE.md#168-la-app-en-el-samsung)) | Fase 19 |
 
@@ -175,12 +175,12 @@ Ninguna impide empezar. La última columna dice cuándo hace falta la respuesta.
 | Riesgo | Por qué importa | Respuesta |
 |---|---|---|
 | **Facturar de verdad con el programa a medias** | Facturas mal hechas, y multa de 50.000 € por ejercicio cuando la norma sea exigible | Ninguna factura real antes de la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción) |
-| **Windows no deja ejecutarlo** por no estar firmado | Todo el trabajo, bloqueado al final | Se comprueba en el ordenador del autónomo en la [fase 0](DEVELOPMENT_PLAN.md#fase-0--preparación-y-pruebas-técnicas--m) |
+| **Windows no deja ejecutarlo** por no estar firmado | Todo el trabajo, bloqueado al final | **Sigue abierto.** Hay que probar el instalador en el ordenador del autónomo antes de nada más ([cómo](INSTALACION.md#instalar)) |
 | **La normativa vuelve a cambiar** | Tres cambios de plazo en veinte meses | Módulo fiscal separado; revisar en cada versión |
 | **Restaurar mal una copia** | Facturas con números repetidos | Conciliación obligatoria y límites en la base de datos |
 | **Perder la clave de recuperación** | Copias ilegibles | Comprobación al crearla, reimpresión y exportación abierta |
 | **Que el usuario no haga copias** | Años de facturas perdidos | Automáticas, verificadas y con aviso persistente |
-| **La interfaz no resulta tan fácil como parece** | Es la razón de ser del proyecto | Pruebas con personas reales en las fases 4 y 14 |
+| **La interfaz no resulta tan fácil como parece** | Es la razón de ser del proyecto | **Sigue abierto.** Las pruebas automáticas pulsan y escriben, pero no se confunden. Falta que lo usen tres personas |
 | **Todo depende de una persona** | El programa debe durar años | Documentación, pruebas y formatos abiertos |
 | **El móvil complica o retrasa la versión 1** | Es lo que más tienta a adelantar trabajo | Etapas separadas, y prohibido construir nada «por si acaso» |
 | **Perder a la vez el ordenador y la copia** | Todas las copias son locales | Dos USB que se turnan, uno fuera de casa, y la clave de recuperación también |
@@ -200,11 +200,14 @@ Orden de lectura para quien vaya a implementar:
 6. [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md): fases y criterios de aceptación.
 7. [TEST_CASES.md](TEST_CASES.md): casos con resultados exactos, para las pruebas.
 8. [TODO.md](TODO.md): tareas y puntos abiertos.
+9. [EXPERIMENTS.md](EXPERIMENTS.md): qué se ha comprobado de verdad, y qué no.
+
+Para quien lo usa: [MANUAL.md](MANUAL.md), [RECUPERACION.md](RECUPERACION.md), [INSTALACION.md](INSTALACION.md) y [PROTECCION_DE_DATOS.md](PROTECCION_DE_DATOS.md).
 
 En la raíz del repositorio están [README.md](../README.md), que presenta el proyecto, y [CLAUDE.md](../CLAUDE.md), con las reglas de trabajo para quien programe, sea persona o IA.
 
-**Qué se ha comprobado y qué no.** La normativa se ha leído en el BOE y la AEAT. Se han ejecutado el SQL, los cálculos, un juego de datos completo, las huellas oficiales, la validación de un registro contra el esquema de la AEAT y la regla que resuelve los cobros repetidos entre ordenador y móvil. **No** se ha probado nada contra los
-servidores de la AEAT, ni la interfaz, ni la impresión, ni el cifrado: eso es la fase 0. La API y la app solo están diseñadas. Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
+**Qué se ha comprobado y qué no.** La normativa se ha leído en el BOE y la AEAT. Todo lo demás tiene pruebas automáticas que pasan en Windows y Linux, incluido el programa instalado: cálculo, base de datos, registros con las huellas oficiales, PDF y QR, impresión por Windows, copias, restauración en otro equipo, interfaz e instalador. El
+validador público de la AEAT ha dado por bueno el libro de facturas. **No** se ha probado nada contra los servicios de la AEAT, ni en papel, ni en el ordenador del autónomo, ni con personas. La API y la app solo están diseñadas. Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
 
 ## 10. Glosario
 

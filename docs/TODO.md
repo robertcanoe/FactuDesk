@@ -1,17 +1,22 @@
 # Tareas y puntos abiertos
 
-Actualizado el 23-12-2026. **No empezar ninguna tarea de desarrollo hasta que el usuario lo indique.**
+Actualizado el 23-12-2026.
 
-Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar (decir qué).
+Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar lo que se dice.
 
 ## Ahora
 
-- [x] Documentación escrita, revisada y subida al repositorio
-- [x] Revisión del uso propio, y diseño previsto de la API, la sincronización y la app de Android
-- [x] Confirmado quién es el productor; versión 1 exclusivamente local; plazos comprobados tras la convalidación
-- [ ] **El usuario autoriza empezar la etapa 1, por la fase 0**
+La versión 1.0 está programada. **Lo que sigue solo lo puede hacer el usuario**, y en este orden:
 
-Las fases se agrupan en [cuatro etapas](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias): 1, escritorio (0 a 12) · 2, consolidación (13 y 14) · 3, API y sincronización (16 a 18) · 4, Android (19 y 20). La 15 va aparte, por fecha legal.
+- [ ] Instalar la edición de pruebas en el ordenador donde se va a facturar ([cómo](INSTALACION.md#instalar)). Si Windows no la deja abrir, hay que resolverlo antes de nada
+- [ ] Usarla unos días con datos inventados, y que la prueben otras dos personas
+- [ ] Imprimir una factura y medir el QR: entre 30 y 40 mm. Leerlo con el móvil
+- [ ] Conseguir el certificado digital, si no se tiene, y hacer el [experimento E1](EXPERIMENTS.md#e1--hablar-con-la-aeat-de-verdad): el programa hablando con el entorno de pruebas de la AEAT
+- [ ] Reunirse con un asesor con [estas dudas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar)
+- [ ] Restaurar una copia en otro ordenador
+- [ ] Con todo lo anterior, la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
+
+No empezar la API ni la app de Android hasta que el usuario lo pida.
 
 ## Decisiones
 
@@ -26,14 +31,14 @@ Detalle en [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md#7-decisiones).
 - [x] **D-15** App de Android solo complementaria: ni emite facturas ni genera registros. Kotlin y Jetpack Compose, después de la 1.0
 - [x] **D-16** Versión 1 exclusivamente local: SQLite cifrada y copias en discos propios. Sin servidores, nube ni costes recurrentes
 - [x] **D-17** Cuatro etapas; las del móvil, independientes
-- [ ] D-10 Ordenador, control inteligente de aplicaciones, impresora y volumen → terminar la fase 0
-- [ ] D-07 Certificado electrónico → terminar la fase 0
-- [ ] D-04 Actividad y epígrafe del IAE, régimen fiscal, SII, año de inicio y si hay local → fase 2
-- [ ] D-06 Tipos de cliente → fase 3
-- [ ] D-09 Programa actual, histórico y fecha de cambio → fases 3 y 14
-- [ ] D-05 ¿Tiques? → fase 5
-- [ ] D-13 Asesor fiscal → fase 8 y puerta de producción
-- [ ] D-08 Proveedor de correo → fase 10
+- [ ] D-10 Ordenador, control inteligente de aplicaciones, impresora y volumen → instalarlo
+- [ ] D-07 Certificado electrónico → probar con la AEAT
+- [ ] D-04 Actividad y epígrafe del IAE, régimen fiscal, SII, año de inicio y si hay local → se contesta en el asistente. Si es un régimen no cubierto, el programa no sirve
+- [ ] D-06 Tipos de cliente → están todos, salvo facturar a la Administración
+- [ ] D-09 Programa actual, histórico y fecha de cambio → fase 14
+- [ ] D-05 ¿Tiques? → no se han hecho
+- [ ] D-13 Asesor fiscal → puerta de producción
+- [ ] D-08 Proveedor de correo → configurarlo
 - [ ] D-18 Servicio de la API, gasto máximo y titular de la cuenta → fase 16
 - [ ] D-19 Modelo del Samsung, versión de Android y cómo se instala → fase 19
 
@@ -45,7 +50,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 - [ ] Reunión con el asesor (D-13): dudas 1 a 3 y 5
 - [ ] Consulta a la AEAT: duda 4, la cadena al restaurar una copia
-- [ ] En el entorno de pruebas: duda 8 en la fase 5, y dudas 6, 7 y 9 en la 6
+- [ ] En el entorno de pruebas de la AEAT: dudas 6 a 9
 
 **Sin prisa**
 
@@ -58,149 +63,149 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 ## Fase 0 · Preparación y pruebas técnicas
 
-- [ ] F0-01 Estructura de la solución, versiones fijadas, archivo de bloqueo y reglas de estilo
-- [ ] F0-02 Integración continua en Linux y Windows, con auditoría de vulnerabilidades y licencias
-- [ ] F0-03 Descargar XSD, WSDL y PDF de la AEAT con fecha y suma de comprobación
-- [ ] F0-04 Experimento E1: conexión con certificado no exportable
-- [ ] F0-05 Experimento E2: cifrado, copia en caliente y apertura en otro equipo
-- [ ] F0-06 Experimento E3: QR impreso y leído
-- [ ] F0-07 Experimento E4: editor de líneas con teclado
-- [ ] F0-08 Experimento E5: instalar, actualizar desde una carpeta y **arrancar en el ordenador del autónomo**
-- [ ] F0-09 Experimento E6: arranque y memoria
-- [ ] F0-10 `docs/EXPERIMENTS.md` con los resultados y confirmación de A-03, A-04, A-07 y A-10
-- [ ] F0-11 Completar en `CLAUDE.md` las órdenes para compilar y probar
+- [x] F0-01 Estructura de la solución, versiones fijadas, archivo de bloqueo y reglas de estilo
+- [x] F0-02 Integración continua en Linux y Windows, con auditoría de vulnerabilidades y licencias
+- [x] F0-03 Descargar XSD, WSDL y PDF de la AEAT con fecha y suma de comprobación
+- [ ] F0-04 Experimento E1: conexión con la AEAT. **Falta un certificado real.** Con uno de mentira, instalado en Windows y sin poder exportarse, la conexión funciona
+- [x] F0-05 Experimento E2: cifrado, copia en caliente y apertura en otro equipo
+- [~] F0-06 Experimento E3: QR impreso y leído. Hecho en PDF e imprimiendo con Windows; falta en papel
+- [x] F0-07 Experimento E4: editor de líneas con teclado
+- [~] F0-08 Experimento E5: instalar, actualizar desde una carpeta y **arrancar en el ordenador del autónomo**. Falta esto último
+- [x] F0-09 Experimento E6: arranque y memoria
+- [x] F0-10 `docs/EXPERIMENTS.md` con los resultados y confirmación de A-03, A-04, A-07 y A-10
+- [x] F0-11 Completar en `CLAUDE.md` las órdenes para compilar y probar
 
 ## Fase 1 · Dominio y base de datos
 
-- [ ] F1-01 Dinero, porcentajes y redondeo
-- [ ] F1-02 Cálculo de factura, con los casos C-01 a C-16
-- [ ] F1-03 NIF, NIE, CIF y NIF-IVA
-- [ ] F1-04 Migraciones y `001_inicial.sql`
-- [ ] F1-05 Las 84 comprobaciones como pruebas automáticas
-- [ ] F1-06 Clave de la base de datos, protección de Windows y clave de recuperación
-- [ ] F1-07 Auditoría encadenada
-- [ ] F1-08 Reloj sustituible
-- [ ] F1-09 Prueba que vigila las capas: ni SQL en la interfaz, ni dependencias en el dominio
+- [x] F1-01 Dinero, porcentajes y redondeo
+- [x] F1-02 Cálculo de factura, con los casos C-01 a C-16
+- [x] F1-03 NIF, NIE, CIF y NIF-IVA
+- [x] F1-04 Migraciones y `001_inicial.sql`
+- [x] F1-05 Las 84 comprobaciones como pruebas automáticas, menos las 5 del móvil
+- [x] F1-06 Clave de la base de datos, protección de Windows y clave de recuperación
+- [x] F1-07 Auditoría encadenada
+- [x] F1-08 Reloj sustituible
+- [x] F1-09 Prueba que vigila las capas: ni SQL en la interfaz, ni dependencias en el dominio
 
 ## Fase 2 · Aplicación base, asistente y ajustes
 
-- [ ] F2-01 Tema, tipografía y componentes comunes
-- [ ] F2-02 Navegación, avisos e instancia única
-- [ ] F2-03 Mis datos, logotipo y texto al pie
-- [ ] F2-04 Impuestos: preguntas, deducción de valores y fin del 7 %
-- [ ] F2-05 Numeración y series del año nuevo
-- [ ] F2-06 Formas de pago
-- [ ] F2-07 Asistente inicial
-- [ ] F2-08 Accesibilidad y escalado
+- [x] F2-01 Tema, tipografía y componentes comunes
+- [x] F2-02 Navegación, avisos e instancia única
+- [x] F2-03 Mis datos, logotipo y texto al pie
+- [x] F2-04 Impuestos: preguntas, deducción de valores y fin del 7 %
+- [x] F2-05 Numeración y series del año nuevo
+- [x] F2-06 Formas de pago
+- [x] F2-07 Asistente inicial
+- [x] F2-08 Accesibilidad y escalado
 
 ## Fase 3 · Clientes y productos
 
-- [ ] F3-01 Clientes: ficha, validación, duplicados y aceptación del correo
-- [ ] F3-02 Búsqueda sin tildes
-- [ ] F3-03 Archivar, bloquear y exportar datos de un cliente
-- [ ] F3-04 Productos y servicios
-- [ ] F3-05 Importar clientes (según D-09)
+- [x] F3-01 Clientes: ficha, validación, duplicados y aceptación del correo
+- [x] F3-02 Búsqueda sin tildes
+- [x] F3-03 Archivar, bloquear y exportar datos de un cliente
+- [x] F3-04 Productos y servicios
+- [x] F3-05 Importar clientes (según D-09)
 
 ## Fase 4 · Borradores y vista previa
 
-- [ ] F4-01 Elegir cliente, y editor con fecha, líneas y totales
-- [ ] F4-02 Guardado automático, «Guardar borrador» y recuperación
-- [ ] F4-03 Catálogo, precio con IVA incluido y operaciones
-- [ ] F4-04 Casos especiales de IVA y más opciones
-- [ ] F4-05 Plantilla PDF `A4-1` y marca de borrador
-- [ ] F4-06 Vista previa
-- [ ] F4-07 Duplicar y descartar
+- [x] F4-01 Elegir cliente, y editor con fecha, líneas y totales
+- [x] F4-02 Guardado automático, «Guardar borrador» y recuperación
+- [x] F4-03 Catálogo, precio con IVA incluido y operaciones
+- [x] F4-04 Casos especiales de IVA y más opciones
+- [x] F4-05 Plantilla PDF `A4-1` y marca de borrador
+- [x] F4-06 Vista previa
+- [x] F4-07 Duplicar y descartar
 - [ ] F4-08 Primera prueba con dos personas
 
 ## Fase 5 · Emisión con registro fiscal
 
-- [ ] F5-01 Huella, con los tres vectores oficiales
-- [ ] F5-02 Registro de alta y validación contra el XSD
-- [ ] F5-03 Encadenamiento
-- [ ] F5-04 URL y código QR
-- [ ] F5-05 `EmitirFactura` en una transacción
-- [ ] F5-06 PDF definitivo, copia en una carpeta local que ninguna nube sincronice, y duplicado
-- [ ] F5-07 Impresión a escala 100 %
-- [ ] F5-08 Lista de facturas y búsqueda
-- [ ] F5-09 Detalle e historial
-- [ ] F5-10 Pruebas de cierre brusco y de 1.000 emisiones
+- [x] F5-01 Huella, con los tres vectores oficiales
+- [x] F5-02 Registro de alta y validación contra el XSD
+- [x] F5-03 Encadenamiento
+- [x] F5-04 URL y código QR
+- [x] F5-05 `EmitirFactura` en una transacción
+- [~] F5-06 PDF definitivo, copia en una carpeta local que ninguna nube sincronice, y duplicado. Falta verlo rechazar una carpeta en un Windows con OneDrive activado
+- [x] F5-07 Impresión a escala 100 %
+- [x] F5-08 Lista de facturas y búsqueda
+- [x] F5-09 Detalle e historial
+- [x] F5-10 Pruebas de cierre brusco y de 1.000 emisiones
 
 ## Fase 6 · Comunicación con la AEAT
 
-- [ ] F6-01 Elegir, probar y vigilar el certificado
-- [ ] F6-02 Cliente SOAP
-- [ ] F6-03 Cola, control de flujo, reintentos e incidencia
-- [ ] F6-04 Respuestas y mensajes comprensibles
-- [ ] F6-05 Consulta de registros
-- [ ] F6-06 Comprobar el NIF contra el censo
-- [ ] F6-07 Servidor simulado para pruebas
+- [x] F6-01 Elegir, probar y vigilar el certificado
+- [~] F6-02 Cliente SOAP. Falta la AEAT real
+- [~] F6-03 Cola, control de flujo, reintentos e incidencia. Falta la AEAT real
+- [~] F6-04 Respuestas y mensajes comprensibles. Falta la AEAT real
+- [~] F6-05 Consulta de registros. Falta la AEAT real
+- [~] F6-06 Comprobar el NIF contra el censo. Falta la AEAT real
+- [x] F6-07 Servidor simulado para pruebas
 - [ ] F6-08 **Prueba real en el entorno de la AEAT, con evidencias**
-- [ ] F6-09 Pantalla de declaración responsable
-- [ ] F6-10 Valorar la tarea programada para pendientes con el programa cerrado
+- [x] F6-09 Pantalla de declaración responsable
+- [x] F6-10 Valorar la tarea programada para pendientes con el programa cerrado: no se hace, complica y sorprende
 
 ## Fase 7 · Copias y restauración
 
-- [ ] F7-01 Instantánea, verificación y empaquetado
-- [ ] F7-02 Destinos, programación y conservación escalonada
-- [ ] F7-03 Hoja de recuperación, en dos ejemplares
-- [ ] F7-04 Restauración y número de instalación nuevo
-- [ ] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación
-- [ ] F7-06 Facturas perdidas antes de enviarse
-- [ ] F7-07 Exportación en formato abierto
-- [ ] F7-08 **Simulacro en dos equipos**
-- [ ] F7-09 No aceptar destinos de copia sincronizados con una nube, y recordar la segunda copia fuera de casa
+- [x] F7-01 Instantánea, verificación y empaquetado
+- [x] F7-02 Destinos, programación y conservación escalonada
+- [x] F7-03 Hoja de recuperación, en dos ejemplares
+- [x] F7-04 Restauración y número de instalación nuevo
+- [~] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación. Falta la AEAT real
+- [x] F7-06 Facturas perdidas antes de enviarse
+- [x] F7-07 Exportación en formato abierto
+- [~] F7-08 **Simulacro en dos equipos**. Hecho con otra carpeta y otro usuario; falta con dos ordenadores
+- [x] F7-09 No aceptar destinos de copia sincronizados con una nube, y recordar la segunda copia fuera de casa
 
 ## Fase 8 · Correcciones
 
-- [ ] F8-01 Asistente «¿Qué ha pasado?»
-- [ ] F8-02 Rectificativa por diferencias
-- [ ] F8-03 Rectificativa por sustitución
-- [ ] F8-04 Anulación
-- [ ] F8-05 Subsanación
-- [ ] F8-06 Compensaciones automáticas
-- [ ] F8-07 Rectificar facturas del programa anterior
+- [x] F8-01 Asistente «¿Qué ha pasado?»
+- [~] F8-02 Rectificativa por diferencias. Falta la AEAT real
+- [~] F8-03 Rectificativa por sustitución. Falta la AEAT real
+- [~] F8-04 Anulación. Falta la AEAT real
+- [~] F8-05 Subsanación. Falta la AEAT real
+- [x] F8-06 Compensaciones automáticas
+- [~] F8-07 Rectificar facturas del programa anterior: se traen de una en una. Falta la AEAT real
 
 ## Fase 9 · Cobros
 
-- [ ] F9-01 Registrar, anular y devolver, sin que una doble pulsación duplique
-- [ ] F9-02 Situación y vencidas
-- [ ] F9-03 Pendiente por cliente
-- [ ] F9-04 Aviso de efectivo
+- [x] F9-01 Registrar, anular y devolver, sin que una doble pulsación duplique
+- [x] F9-02 Situación y vencidas
+- [x] F9-03 Pendiente por cliente
+- [x] F9-04 Aviso de efectivo
 
 ## Fase 10 · Correo
 
-- [ ] F10-01 Secretos protegidos por Windows
-- [ ] F10-02 Configuración guiada y prueba
-- [ ] F10-03 Envío, historial y casos dudosos
-- [ ] F10-04 Aceptación del cliente, y texto para pedírsela a un particular
-- [ ] F10-05 Abrir en el programa de correo del usuario
+- [x] F10-01 Secretos protegidos por Windows
+- [x] F10-02 Configuración guiada y prueba
+- [~] F10-03 Envío, historial y casos dudosos. Falta con una cuenta de verdad
+- [x] F10-04 Aceptación del cliente, y texto para pedírsela a un particular
+- [x] F10-05 Abrir en el programa de correo del usuario
 
 ## Fase 11 · Presupuestos
 
-- [ ] F11-01 Editor, numeración y PDF
-- [ ] F11-02 Entrega, revisiones y decisión
-- [ ] F11-03 Conversión en factura
+- [x] F11-01 Editor, numeración y PDF
+- [x] F11-02 Entrega, revisiones y decisión
+- [x] F11-03 Conversión en factura
 
 ## Fase 12 · Inicio, informes y exportación
 
-- [ ] F12-01 Inicio
-- [ ] F12-02 Informes, con el juego de datos completo
-- [ ] F12-03 Excel y CSV
-- [ ] F12-04 Libro de facturas expedidas (`EXPEDIDAS_INGRESOS`)
-- [ ] F12-05 Importación de prueba en el Pre303
+- [x] F12-01 Inicio
+- [x] F12-02 Informes, con el juego de datos completo
+- [x] F12-03 Excel y CSV
+- [x] F12-04 Libro de facturas expedidas (`EXPEDIDAS_INGRESOS`)
+- [ ] F12-05 Importación de prueba en el Pre303: hay que entrar con certificado. El validador público de la AEAT sí acepta el libro
 
 ## Fase 13 · Pruebas completas, seguridad e instalador
 
-- [ ] F13-01 PIN, bloqueo y recuperación
-- [ ] F13-02 Instalador, y número de instalación nuevo al reinstalar
-- [ ] F13-03 Actualización desde carpeta o archivo, con firma propia
-- [ ] F13-04 Guion para publicar una versión
-- [ ] F13-05 Ayuda y plantilla de protección de datos
-- [ ] F13-06 Informe para soporte sin datos personales
-- [ ] F13-07 Revisión de seguridad
-- [ ] F13-08 Repaso completo con el programa instalado: casos, juego de datos y flujos
-- [ ] F13-09 Repetir el simulacro de restauración con el instalador definitivo
-- [ ] F13-10 Corregir lo encontrado, y lista de fallos menores aceptada por el usuario
+- [x] F13-01 PIN, bloqueo y recuperación
+- [x] F13-02 Instalador, y número de instalación nuevo al reinstalar
+- [x] F13-03 Actualización desde carpeta o archivo, con firma propia
+- [x] F13-04 Guion para publicar una versión
+- [x] F13-05 Ayuda y plantilla de protección de datos
+- [x] F13-06 Informe para soporte sin datos personales
+- [x] F13-07 Revisión de seguridad
+- [~] F13-08 Repaso completo con el programa instalado: casos, juego de datos y flujos. El programa instalado se comprueba solo y emite con el teclado; el resto se prueba sin instalar
+- [~] F13-09 Repetir el simulacro de restauración con el instalador definitivo. Hecho en el mismo equipo; falta en otro
+- [~] F13-10 Corregir lo encontrado, y lista de fallos menores aceptada por el usuario: [abajo](#limitaciones-conocidas)
 
 ## Puerta de producción
 
@@ -266,6 +271,17 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F20-04 Instalar y actualizar por la vía elegida
 - [ ] F20-05 Un mes de uso real
 
+## Limitaciones conocidas
+
+Ninguna afecta a importes, numeración, registros ni copias.
+
+- Con Outlook.com, Hotmail y Microsoft 365 no se envía desde el programa: se abre el correo habitual y el PDF se arrastra
+- Una factura recuperada de Hacienda no trae sus líneas. El PDF se le puede añadir a mano
+- No sigue la opción «Tamaño del texto» de Windows, solo la escala de pantalla
+- Volver a ejecutar el instalador cuenta como reinstalar, y empieza otra cadena de registros. Actualizar desde dentro, no
+- Windows avisa al instalar, porque el programa no lleva una firma comprada
+- Los PDF de la carpeta Facturas no van cifrados: están para abrirlos
+
 ## Con fecha
 
 - [ ] **20 de mayo de 2027:** alta del autónomo en Hoj@, si trabaja para particulares (fuera de este programa)
@@ -285,4 +301,5 @@ Se apuntan aquí en lugar de hacerlas. Ninguna está aprobada.
 - Modo consulta para una inspección
 - Recordatorios de pago
 - Avisos en el móvil cuando vence una factura
-- Que la versión real solo emita con el NIF del productor: refuerza el uso propio aunque el código sea público
+- Letra más grande desde Configuración
+- Una tarea de Windows que comunique lo pendiente con el programa cerrado

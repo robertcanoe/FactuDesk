@@ -3,8 +3,7 @@
 Cómo se construye el programa y por qué. Los requisitos legales están en [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md) y las tablas en
 [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 
-Versiones y licencias comprobadas en NuGet y en la documentación oficial el **23-12-2026**. Las decisiones marcadas ◐ se confirman con una prueba
-técnica en la fase 0, antes de construir nada encima.
+Describe la versión 1.0 tal como está hecha, a 23-12-2026. Lo que se comprobó con pruebas técnicas, con su resultado, está en [EXPERIMENTS.md](EXPERIMENTS.md). Las secciones 16 y siguientes son planes para después.
 
 ## 1. Decisiones principales
 
@@ -12,18 +11,18 @@ técnica en la fase 0, antes de construir nada encima.
 |---|---|---|---|
 | A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso. **La versión 1, sin servidor, nube, suscripciones ni costes recurrentes** | Funciona sin red; nada que administrar | **Decidida** |
 | A-02 | C# sobre **.NET 10 LTS** | Usa directamente el almacén de certificados de Windows, que VERI\*FACTU necesita. Soporte hasta el 14-11-2028 | **Decidida** |
-| A-03 | Interfaz con **Avalonia 12** | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | **Decidida** ◐ |
-| A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | **Decidida** ◐ |
-| A-05 | Programa «solo VERI\*FACTU» | Cumple con menos mecanismos y menos riesgo | Propuesta |
-| A-06 | Emitir es **una transacción local**; todo lo que usa la red va después | La factura nunca depende de internet | Propuesta |
-| A-07 | Clave de cifrado protegida por Windows **y** por una clave de recuperación impresa | Si se rompe el ordenador, las copias se abren en otro | Propuesta ◐ |
-| A-08 | Los PDF se guardan dentro de la base de datos | Una sola copia lo protege todo | Propuesta |
-| A-09 | Cuatro bibliotecas de proyecto más la interfaz, sin microservicios, *plugins* ni mediadores | Lo mantiene una persona | Propuesta |
-| A-10 | Actualizaciones desde una carpeta o un archivo, sin servidor ni descarga pública | Es para un solo usuario: menos piezas y nada que exponer | Propuesta ◐ |
+| A-03 | Interfaz con **Avalonia 12** | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | **Decidida** y comprobada |
+| A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | **Decidida** y comprobada |
+| A-05 | Programa «solo VERI\*FACTU» | Cumple con menos mecanismos y menos riesgo | Hecha |
+| A-06 | Emitir es **una transacción local**; todo lo que usa la red va después | La factura nunca depende de internet | Hecha |
+| A-07 | Clave de cifrado protegida por Windows **y** por una clave de recuperación impresa | Si se rompe el ordenador, las copias se abren en otro | Hecha y comprobada |
+| A-08 | Los PDF se guardan dentro de la base de datos | Una sola copia lo protege todo | Hecha |
+| A-09 | Cuatro bibliotecas de proyecto más la interfaz, sin microservicios, *plugins* ni mediadores | Lo mantiene una persona | Hecha |
+| A-10 | Actualizaciones desde una carpeta o un archivo, sin servidor ni descarga pública | Es para un solo usuario: menos piezas y nada que exponer | Hecha y comprobada |
 | A-11 | La futura app de Android consulta y apunta cobros **a través de una API**. No emite facturas, no genera registros de facturación y no toca la base de datos | Una numeración, una cadena y una sola fuente de verdad: el ordenador | **Decidida** |
 | A-12 | Esa API será un buzón propio y mínimo, con los datos cifrados de extremo a extremo | Funciona con el ordenador apagado, y quien la aloja no puede leer nada | Propuesta. Se confirma en la fase 16 |
 
-«Decidida»: confirmada por el usuario el 23-12-2026. «Propuesta»: se da por aprobada al aprobar esta documentación.
+«Decidida»: confirmada por el usuario el 23-12-2026. «Hecha»: propuesta en el diseño y puesta en práctica en la versión 1.0.
 
 ## 2. Qué condiciona el diseño
 
@@ -84,23 +83,24 @@ Revisado el 23-12-2026. **Sí, sin cambios.**
 | Pieza | Elección | Licencia | Notas |
 |---|---|---|---|
 | Lenguaje y plataforma | C#, .NET 10 LTS (10.0.16) | MIT | Pasar a .NET 12 LTS (prevista para noviembre de 2027) antes de noviembre de 2028 |
-| Interfaz | Avalonia 12.2.2, con `Avalonia.Controls.DataGrid` 12.1.2 | MIT | `TreeDataGrid` **no** declara licencia MIT: no usarlo |
+| Interfaz | Avalonia 12.2.1 | MIT | Las tablas son listas propias, sin `DataGrid`: se leen mejor y hacen lo justo. `TreeDataGrid` **no** declara licencia MIT |
 | Patrón de vistas | CommunityToolkit.Mvvm 8.4.2 | MIT | |
-| Base de datos | `Microsoft.Data.Sqlite.Core` (línea 10.0) + Dapper 2.1.100 | MIT / Apache-2.0 | SQL explícito; sin Entity Framework: en datos fiscales interesa ver cada sentencia |
-| Cifrado | `SQLite3MC.PCLRaw.bundle` 2.8.0 ◐ | MIT | Sustituye a `bundle_e_sqlcipher`, **obsoleto** en NuGet |
+| Base de datos | `Microsoft.Data.Sqlite.Core` 10.0.16 | MIT | SQL explícito, sin Entity Framework: en datos fiscales interesa ver cada sentencia. Una clase de 150 líneas hace de Dapper y, además, se niega a guardar un importe como número de coma flotante |
+| Cifrado | `SQLite3MC.PCLRaw.bundle` 2.8.0 | MIT | Sustituye a `bundle_e_sqlcipher`, **obsoleto** en NuGet |
 | PDF | QuestPDF 2026.9.2 | Community | Gratis si los ingresos anuales no llegan a 1 M USD; permite uso comercial y distribución |
-| Código QR | QRCoder 1.10.0 | MIT | |
-| Ver e imprimir PDF | PDFtoImage 6.1.0 + `System.Drawing.Printing` ◐ | MIT | Impresión solo en Windows |
-| Correo | MailKit 5.2.0 | MIT | |
+| Código QR | QRCoder 1.9.0 | MIT | |
+| Ver e imprimir PDF | PDFium 152 (`bblanchon.PDFium`), llamado directamente, y `System.Drawing.Printing` | BSD y Apache-2.0 / MIT | Bastan ocho funciones: sobra una biblioteca intermedia. Se imprime solo en Windows |
+| Correo | MailKit 5.0.0 | MIT | |
 | Excel | ClosedXML 0.105.1 | MIT | |
-| Actualizaciones | Velopack 1.2.161 ◐ | MIT | Instala por usuario, sin permisos de administrador |
-| Registro de errores | Serilog 4.4.2 | Apache-2.0 | |
+| Instalador y actualizaciones | Velopack 1.2.161 | MIT | Instala por usuario, sin permisos de administrador |
+| Registro de errores | Propio | — | Tacha los datos personales antes de escribir. Con una biblioteca habría que hacerlo igual |
 | Pruebas | xUnit v3, Avalonia.Headless, PdfPig, ZXing.Net | MIT / Apache-2.0 | ZXing lee el QR del PDF generado |
 
 El gráfico de Inicio son doce barras: se dibuja a mano, sin biblioteca de gráficos.
 
-Son las últimas versiones a 23-12-2026. Varias se publicaron esa misma quincena (MailKit, QRCoder, PDFtoImage, Avalonia): al empezar hay que aplicarles la política de
-dependencias de más abajo.
+Las versiones exactas están en `Directory.Packages.props`. De varias (Avalonia, QRCoder, MailKit) había otra más nueva publicada esa misma quincena: se ha usado la anterior, por la política de más abajo.
+
+**Sin contenedor de inyección de dependencias.** Una clase, `Programa`, crea las piezas y las une: se lee de arriba abajo y no hay nada que configurar.
 
 **Descartadas por licencia:**
 
@@ -165,42 +165,44 @@ src/
   FactuDesk.Dominio/              Dinero, cálculo de factura, NIF, estados. Sin dependencias externas.
   FactuDesk.Aplicacion/           Casos de uso y contratos (interfaces) de lo que necesita de fuera.
   FactuDesk.Fiscal.Verifactu/     Registros, huella, cadena, XML, QR, envío y respuestas de la AEAT.
-  FactuDesk.Infraestructura/      SQLite, migraciones, PDF, impresión, correo, copias, Excel, secretos.
+  FactuDesk.Infraestructura/      SQLite, migraciones, PDF, impresión, correo, copias, Excel, claves.
   FactuDesk.Escritorio/           Vistas, modelos de vista, arranque y composición.
-tests/                            Un proyecto de pruebas por biblioteca, más pruebas de extremo a extremo.
-recursos/aeat/                    XSD y WSDL oficiales, con su fecha de descarga.
+tests/                            Un proyecto de pruebas por biblioteca. Las de la interfaz pulsan y escriben en la ventana.
+recursos/aeat/                    XSD y WSDL oficiales, con su fecha de descarga y su suma.
+herramientas/                     Crear el instalador, abrir una copia sin el programa y reunir las licencias.
 ```
 
 **Regla de dependencias:** `Dominio ← Aplicacion ← {Fiscal, Infraestructura} ← Escritorio`. La imponen las referencias entre proyectos. La interfaz no
 contiene cálculos ni SQL: lo vigila una prueba automática desde la fase 1.
 
-### Casos de uso principales
+### Servicios
 
-| Módulo | Casos de uso |
+Cada uno reúne los casos de uso de un tema. El código que enseña la pantalla no hace nada más que llamarlos.
+
+| Servicio | Qué hace |
 |---|---|
-| Facturas | `GuardarBorrador`, `DescartarBorrador`, `DuplicarComoBorrador`, `VistaPrevia`, **`EmitirFactura`**, `GenerarDuplicado` |
-| Correcciones | `CorregirFactura` (elige rectificativa, anulación o subsanación) |
-| Cobros | `RegistrarCobro`, `AnularCobro`, `RegistrarDevolucion` |
-| Configuración | `GuardarDatosEmisor`, `GuardarSerie`, `CrearSeriesDelAnio` |
-| Clientes y conceptos | `GuardarCliente`, `BuscarClientes`, `BloquearCliente`, `ExportarDatosDeCliente`, `GuardarArticulo` |
-| Presupuestos | `GuardarPresupuesto`, `EntregarPresupuesto`, `MarcarDecision`, `ConvertirEnFactura` |
-| AEAT | `EnviarPendientes`, `ConsultarRegistros`, `ComprobarCertificado`, `ComprobarNif` |
-| Copias | `HacerCopia`, `VerificarCopia`, `RestaurarCopia`, `ConciliarConAeat` |
-| Correo | `EnviarDocumento` |
-| Informes | `ResumenInicio`, `InformeVentas`, `InformeIva`, `InformeRetenciones`, `InformeCobros`, `ExportarLibroAeat` |
+| `ServicioFacturas` | Borradores, vista previa, **`Emitir`**, duplicados, y adjuntar el PDF de una factura recuperada |
+| `ServicioCorrecciones` | De «¿qué ha pasado?» a rectificativa o anulación |
+| `ServicioCobros` | Registrar, anular y prever el efecto antes de hacerlo |
+| `ServicioPresupuestos` | Entregar, revisiones, decisión y convertir en factura |
+| `ServicioClientes`, `ServicioArticulos`, `ImportadorClientes` | Fichas, archivar, bloquear e importar |
+| `ServicioConfiguracion`, `ServicioInicio`, `ServicioInformes` | Ajustes, avisos de Inicio, informes y libro de facturas |
+| `ServicioBloqueo`, `ServicioIntegridad`, `ServicioCorreo` | PIN, comprobar que nada se ha cambiado por fuera, y correo |
+| `ServicioHacienda`, `ServicioConciliacion` (módulo fiscal) | Comunicar, consultar, comprobar NIF y certificado, y conciliar tras restaurar |
+| `ServicioCopias`, `AlmacenDatos`, `ServicioExportacion` (infraestructura) | Copias, abrir los datos y llevárselos en formato abierto |
 
 ### Contratos que permiten cambiar piezas
 
-`IUnidadDeTrabajo` (una transacción), `IModuloFiscal`, `IRepositorioFacturas`, `IGeneradorPdf`, `IImpresora`, `ICorreo`, `ICopias`, `IProteccionSecretos`, `ICertificados`, `IReloj`. Se crean
-porque hay una razón concreta para sustituirlas (otro territorio fiscal, otro correo, pruebas), no por costumbre.
+`IBaseDatos` (una transacción), `IModuloFiscal`, `IGeneradorPdf`, `IImpresora`, `IEnviadorCorreo`, `ISecretos`, `IProtectorLocal`, `ICertificados`, `ITransporteAeat`, `IReloj`. Se crean
+porque hay una razón concreta para sustituirlas (otro territorio fiscal, otro sistema, pruebas), no por costumbre.
 
 ## 7. Comunicación entre componentes
 
-- **Llamadas directas** dentro del proceso. La interfaz invoca casos de uso asíncronos.
+- **Llamadas directas** dentro del proceso. Los servicios son síncronos y sencillos; es la interfaz quien los ejecuta fuera del hilo de la pantalla, para que no se pare.
 - **Un caso de uso no abre ventanas.** Si necesita una confirmación («vas a cobrar más de lo pendiente»), la devuelve como resultado, y pregunta quien lo llamó.
 - **La base de datos es la cola.** Un registro sin respuesta está «por enviar»; un correo en `PENDIENTE` está «por mandar». Si el programa se cierra, al
   abrirse continúa donde estaba. No hay colas en memoria que perder.
-- **Avisos internos** para refrescar la pantalla: `FacturaEmitida`, `RegistroRespondido`, `CopiaTerminada`, `ConexionCambiada`.
+- **Dos avisos internos**, de las tareas de fondo a la pantalla: Hacienda ha contestado, y copia hecha. Si la pantalla está ocupada, se pone al día al terminar.
 - **Un solo escritor.** Todas las escrituras pasan por una conexión serializada; las lecturas van por conexiones aparte (modo WAL).
 - **Una sola instancia abierta.** La segunda trae al frente la primera.
 
@@ -210,7 +212,7 @@ porque hay una razón concreta para sustituirlas (otro territorio fiscal, otro c
 sequenceDiagram
     actor U as Usuario
     participant I as Interfaz
-    participant E as EmitirFactura
+    participant E as ServicioFacturas
     participant F as Módulo fiscal
     participant B as Base de datos
     participant S as Segundo plano
@@ -278,15 +280,17 @@ La especificación completa está en [LEGAL_REQUIREMENTS.md §6](LEGAL_REQUIREME
 
 | Componente | Responsabilidad |
 |---|---|
-| `GeneradorRegistros` | Traduce una factura congelada a `RegistroAlta` o `RegistroAnulacion`, y valida contra el XSD |
-| `CalculadoraHuella` | Función pura. Se prueba con los tres vectores de la AEAT |
-| `Cadena` | Obtiene el registro anterior de la instalación activa y comprueba el último enlace |
+| `ModuloVerifactu` | Traduce una factura congelada a su registro, lo encadena con el anterior de la instalación activa y comprueba las cadenas |
+| `RegistroXml`, `EsquemasAeat` | Escribe el XML y lo valida contra el XSD oficial **antes** de guardarlo |
+| `Huella` | Función pura. Se prueba con los tres vectores de la AEAT |
 | `UrlQr` | Compone la URL de cotejo |
-| `ClienteAeat` | SOAP sobre `HttpClient`, con el certificado del almacén de Windows |
-| `RemisionPendiente` | Decide qué enviar, cuándo y qué hacer con cada respuesta |
-| `ComprobadorNif` | Pregunta a la AEAT si el NIF de un cliente está en el censo |
+| `Mensajes`, `TransporteHttps` | SOAP sobre `HttpClient`, con el certificado del almacén de Windows |
+| `ServicioHacienda` | Decide qué enviar, cuándo y qué hacer con cada respuesta. Pregunta por el NIF de un cliente |
+| `ServicioConciliacion` | Después de restaurar: qué facturas faltan |
+| `ExplicadorErrores` | De un código de la AEAT a algo que se entienda y se pueda resolver |
+| `DeclaracionResponsable` | Los apartados obligatorios, con los datos que se pusieron al compilar |
 
-Los sobres SOAP se escriben y leen con `XmlWriter` y `XDocument` a partir de plantillas propias. Los XSD solo se usan para validar. Se evita generar clases desde el
+Los sobres SOAP se escriben y leen con `XElement` y `XDocument`. Los XSD solo se usan para validar. Se evita generar clases desde el
 WSDL: producen mucho código difícil de controlar byte a byte, y aquí lo que se guarda es exactamente lo que se envía.
 
 ### Situación de cada registro
@@ -313,7 +317,7 @@ stateDiagram-v2
 5. Si falla la red: reintentar a 1, 5, 15, 30 y 60 minutos, y después **cada hora**.
 
 **Al cerrar con registros pendientes:** si hay red, se espera a terminar unos segundos. Si no, se avisa: «Quedan 2 facturas por comunicar a Hacienda.
-Se enviarán cuando vuelvas a abrir el programa». **[R]** Una tarea programada de Windows, del propio usuario, puede abrir el programa en segundo plano cada hora mientras quede algo pendiente. Se valora en la fase 6.
+Se enviarán cuando vuelvas a abrir el programa». No se ha añadido una tarea programada de Windows que lo abra a escondidas: complica y sorprende. Se queda en la lista de ideas.
 
 ### Entorno de pruebas y de producción
 
@@ -399,8 +403,8 @@ El productor (`SistemaInformatico`) y el emisor son la misma persona, como en es
 ## 10. PDF e impresión
 
 - **Una plantilla, A4, con versión** (`A4-1`). La factura guarda qué versión usó. Las antiguas nunca se regeneran.
-- Tipografía incrustada con licencia libre (Inter o similar): el PDF se ve igual en cualquier equipo.
-- **El borrador lleva marca de agua** «BORRADOR — SIN VALIDEZ FISCAL», sin número ni QR.
+- Tipografía incrustada con licencia libre (Lato): el PDF se ve igual en cualquier equipo. Se guarda como **PDF/A-3B**, pensado para conservarse muchos años.
+- **El borrador lleva marca de agua** «BORRADOR SIN VALIDEZ FISCAL», sin número ni QR.
 - **Previsualizar** muestra las páginas como imágenes dentro del programa; no depende de tener un lector de PDF.
 - **Imprimir** usa el PDF guardado, a **escala 100 %**. Ajustar a página podría dejar el QR por debajo de 30 mm.
 - El logotipo se reduce al importarlo (600 px de ancho) y se guarda como PNG o JPEG. No se admite SVG.
@@ -429,6 +433,8 @@ La contraseña se protege con Windows (DPAPI, usuario actual) en un archivo **fu
 pedir.
 
 ## 12. Copias de seguridad
+
+Cómo recuperarlas, su formato exacto y qué se ha probado: [RECUPERACION.md](RECUPERACION.md).
 
 ### 12.1 Qué contiene una copia
 
@@ -466,7 +472,7 @@ Copiar el archivo de la base de datos sin más **no es una copia**: puede pillar
 | Destino no disponible (USB sin conectar) | Se guarda en local y se avisa |
 | Carpeta sincronizada con una nube | No se acepta ([por qué](#nada-se-guarda-en-la-nube)) |
 
-La frecuencia, los destinos y el número de copias se cambian en Configuración. Una copia manual se puede guardar en cualquier carpeta local.
+La frecuencia y los destinos se cambian en Configuración. Una copia manual se puede guardar en cualquier carpeta local.
 
 **Lo que las copias locales no cubren:** un robo o un incendio puede llevarse a la vez el ordenador y la copia. La ayuda y la hoja de recuperación recomiendan **dos USB que se turnan, con uno siempre fuera de casa**. Van cifrados: quien encuentre uno no
 puede leerlo. Por lo mismo, **tampoco sirve de nada sin la clave de recuperación**: hace falta otra hoja fuera de casa, en un sitio distinto del USB. Y la AEAT conserva los datos esenciales de cada factura.
@@ -481,7 +487,7 @@ El riesgo real de cifrar es perder la clave. Si solo la protegiera Windows, **al
 - La clave cifrada se guarda también junto a los datos (`recuperacion.json`). Si Windows deja de poder abrir la suya, por ejemplo al restablecer la contraseña de la cuenta, basta con la hoja: no hace falta una copia.
 - El asistente inicial imprime **dos ejemplares de la hoja de recuperación**, uno para casa y otro para fuera, y pide escribir dos de los grupos para confirmar que se guardó. No se puede omitir en silencio.
 - Se puede volver a imprimir desde Configuración: el programa la conserva dentro de la propia base cifrada.
-- **Red de seguridad adicional:** «Exportar todo en formato abierto» crea una carpeta con los PDF, un Excel y los XML, legible sin el programa.
+- **Red de seguridad adicional:** «Exportar todo» crea un ZIP con los PDF, un Excel, los registros en XML y todas las tablas en CSV, legible sin el programa. Y una copia normal se puede abrir sin FactuDesk ([cómo](RECUPERACION.md#abrir-una-copia-sin-el-programa)).
 
 ### 12.4 Restaurar
 
@@ -547,28 +553,41 @@ recuperación.
 El RD 1007/2023 pide separar la información fiscal de otra confidencial. En VERI\*FACTU se presume cumplido. La exportación abierta cubre lo necesario. Queda en la lista de ideas «Abrir en modo consulta»: solo facturas y registros, sin notas internas ni
 clientes sin facturas.
 
+### 13.4 Revisión de seguridad del 23-12-2026
+
+| Qué se ha mirado | Resultado |
+|---|---|
+| Dependencias, directas e indirectas | Ninguna con vulnerabilidades conocidas ni retirada. La integración continua falla si aparece una |
+| Secretos y datos personales en el repositorio y en **toda su historia** | Ninguno. Los NIF, nombres y correos son inventados |
+| SQL | Todos los datos van como parámetros. Lo único que se compone son nombres de tablas, columnas y orden, de listas fijas |
+| XML de fuera | Sin DTD ni entidades externas, y validado con los esquemas oficiales |
+| Copias y Excel de fuera | De una copia solo se sacan sus archivos conocidos, a una carpeta propia, y se comprueba su suma antes de abrirla. Una celda que empieza por `=` no se ejecuta |
+| Claves | Al azar, de 256 bits, y borradas de la memoria al terminar. Comparaciones en tiempo constante. PIN y hoja, con PBKDF2 y 600.000 vueltas |
+| Red | Solo sale hacia la AEAT y el correo, siempre con TLS y comprobando el certificado. No escucha en ningún puerto |
+| Registro de errores | Tacha NIF, correos, importes, números de factura y lo que va entre comillas. Un nombre suelto dentro de un mensaje de otra biblioteca podría pasar: por eso el informe de errores se puede leer antes de mandarlo |
+| Lo que **no** protege | Los PDF de la carpeta Facturas, que están para abrirlos. Contra quien ya ha entrado en la cuenta de Windows no hay defensa: para eso, contraseña y BitLocker |
+
+Es una revisión propia. No la ha hecho nadie de fuera.
+
 ## 14. Instalación, firma y actualizaciones
 
 Es un programa para **un solo usuario**: no hacen falta tienda, servidor de descargas ni certificado de firma comprado.
 
 - **Instalador por usuario**, sin permisos de administrador. Incluye .NET: no hay que instalar nada más. Se copia a mano, con un USB o una carpeta local.
-- **Actualizar, de dos formas:**
-  1. **Carpeta de actualizaciones** (opcional), local o de red propia. El programa la mira al abrir y ofrece la versión nueva.
-  2. **«Instalar una versión nueva…»** en Configuración: se elige el archivo.
-
-  En ambos casos comprueba la firma del paquete, hace una copia verificada y aplica el cambio **al volver a abrir**, nunca mientras se trabaja. Se puede posponer. Velopack ya
-  admite carpetas locales y de red como origen (`SimpleFileSource`).
+- **Actualizar desde el programa:** «Instalar una versión nueva…», en Ayuda y versión, y se elige la carpeta donde se publicó: local, de un USB o de la red propia. Hace una copia, trae el paquete a una carpeta privada, comprueba allí la firma y las
+  sumas, lo instala y vuelve a abrirse. No busca nada solo ni mira en internet. También sirve ejecutar el instalador nuevo, con la diferencia que se explica abajo.
 - **No se publican instaladores en el repositorio**, que es público: sería ponerlos a disposición de cualquiera ([por qué importa](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)).
 - **Reinstalar cambia el número de instalación; actualizar, no.** Así lo exige la AEAT. El programa guarda una marca en su propia carpeta, que sobrevive a las actualizaciones y desaparece al
-  desinstalar. Si al arrancar no coincide con la de la base de datos, cierra la instalación anterior y empieza una cadena nueva. ◐ Se comprueba en el experimento E5.
+  desinstalar. Si no coincide con la de la base de datos, al emitir la siguiente factura cierra la instalación anterior y empieza una cadena nueva. Comprobado: actualizar desde el programa la conserva; ejecutar otra vez el instalador la borra, y
+  cuenta como reinstalación ([experimento E5](EXPERIMENTS.md#e5--instalar-actualizar-y-desinstalar)).
 - **Cada versión lleva su declaración responsable.** Publicar una actualización es también un acto legal: conviene agrupar cambios en pocas versiones.
 
 ### La firma propia de los paquetes
 
-La clave privada la guarda el autónomo, **fuera del repositorio** y con copia. Se firma en su equipo, no en la integración continua. Cuesta unas decenas de líneas con las clases de .NET y evita
-instalar un archivo manipulado o equivocado. No sirve para Windows: para eso está lo siguiente.
+`herramientas/publicar.cs` crea la primera vez una clave ECDSA P-256 que se queda en el ordenador de quien publica, protegida por Windows, y firma con ella el índice de versiones, que a su vez lleva la suma SHA-256 de cada paquete. La clave pública va dentro del programa: no instala nada que
+no cumpla las dos cosas. Evita instalar un archivo manipulado o equivocado. No sirve para Windows: para eso está lo siguiente.
 
-Como publica e instala la misma persona, esta firma aporta menos que si el programa se entregara a otra. En la fase 13 se decide si basta con comprobar la suma SHA-256 del archivo.
+Si se pierde la clave no pasa nada grave: la versión siguiente se instala con su instalador, y lleva la clave nueva.
 
 ### Windows puede bloquear un programa sin firmar
 
@@ -594,7 +613,7 @@ programa. No se decide hasta saberlo.
 
 - Registro local rotativo, 30 días. **Sin** nombres, NIF, importes, XML ni contraseñas: solo identificadores internos y códigos.
 - Mensajes con tres partes: qué ha pasado, qué significa para ti y qué puedes hacer. El detalle técnico, plegado.
-- «Guardar informe para soporte» enseña su contenido **antes** de guardarlo. Nada se envía solo.
+- «Guardar un informe de errores…» crea un ZIP con textos que se pueden abrir y leer antes de mandárselo a nadie. Nada se envía solo.
 - Sin telemetría.
 
 ## 16. Preparado para el futuro

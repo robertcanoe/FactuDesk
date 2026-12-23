@@ -3,7 +3,7 @@
 **Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, exclusivamente local: sin servidores, nube ni costes recurrentes. La 3 y la 4, la API y la app de Android, son
 **independientes**: van después y no condicionan a las primeras. Las tareas sueltas, con su casilla, están en [TODO.md](TODO.md).
 
-**Nada de esto está empezado.** Espera el visto bueno del usuario.
+**Las etapas 1 y 2 están hechas**, salvo lo que solo puede comprobar el usuario. Falta la [puerta de producción](#4-puerta-de-producción) y la fase 14. Las etapas 3 y 4 no están empezadas.
 
 ## 1. Cómo se trabaja
 
@@ -105,6 +105,31 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | H5 | 18 | Un móvil simulado consulta y cobra con el ordenador apagado, y todo cuadra al encenderlo |
 | H6 | 20 | La app, en el Samsung y en uso |
 
+### Situación a 23-12-2026
+
+«Hecha» quiere decir que cumple sus criterios de aceptación con pruebas que se repiten en cada cambio, en Windows y Linux. La última columna dice qué criterio **no** se ha podido comprobar, y por qué.
+
+| Fase | Situación | Qué falta |
+|---|---|---|
+| 0 · Pruebas técnicas | Hecha, menos el experimento E1 | Hablar con la AEAT: hace falta un certificado. Medir el QR en papel. Arrancar en el ordenador del autónomo. [Resultados](EXPERIMENTS.md) |
+| 1 · Dominio y base de datos | Hecha | |
+| 2 · Aplicación base, asistente y ajustes | Hecha | |
+| 3 · Clientes y productos | Hecha | |
+| 4 · Borradores y vista previa | Hecha | Que dos personas ajenas al proyecto rellenen una factura sin ayuda |
+| 5 · Emisión con registro fiscal | Hecha | Comprobar en un Windows con OneDrive activado que se rechazan sus carpetas. La función de Windows que lo dice se usa, pero solo se ha probado sin OneDrive |
+| 6 · Comunicación con la AEAT | Programada y probada contra una **imitación** | **La AEAT de verdad:** ni una factura aceptada, ni el QR cotejado. Es lo más importante que queda |
+| 7 · Copias y restauración | Hecha | Repetir el simulacro con dos ordenadores de verdad y la AEAT |
+| 8 · Correcciones | Programada y probada contra la imitación | La AEAT de verdad, y que el asesor confirme `R1` o `R4` |
+| 9 · Cobros | Hecha | |
+| 10 · Correo | Hecha, contra un servidor de prueba con cifrado | Una cuenta de Gmail y otra de un dominio propio |
+| 11 · Presupuestos | Hecha | |
+| 12 · Inicio, informes y exportación | Hecha. El validador de la AEAT acepta el libro | Importarlo en el Pre303: hay que entrar con certificado |
+| 13 · Pruebas completas, seguridad e instalador | Hecha en los Windows de la integración continua | El ordenador del autónomo, y una cuenta de Windows sin permisos de administrador |
+| 14 · Piloto y versión 1.0 | Sin empezar | Es de quien lo usa: tres personas, y un trimestre de facturas reales |
+| 15 a 20 | Sin empezar | |
+
+---
+
 ## 3. Fases
 
 El tamaño es relativo (S, M, L, XL). No se dan plazos: dependen de quién lo haga y con cuánta dedicación.
@@ -191,7 +216,7 @@ recuperación.
 **Aceptación.**
 
 - Los casos C-01 a C-16 dan exactamente esos céntimos, y la tabla de NIF, ese resultado.
-- Las 84 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) son pruebas automáticas en verde, **con la base cifrada**.
+- Las 84 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas), salvo las 5 de la ampliación para el móvil, son pruebas automáticas en verde, **con la base cifrada**.
 - Un archivo cifrado no se abre sin clave y se abre en otro equipo con la clave de recuperación.
 - Alterar una fila de `auditoria` por fuera se detecta.
 - El programa se niega a abrir una base más nueva que él o con una migración modificada.
@@ -878,7 +903,7 @@ Antes de emitir **la primera factura real**, todas:
 - [ ] Simulacro de restauración superado en otro equipo
 - [ ] Certificado del autónomo instalado y probado en producción
 - [ ] Copia automática funcionando en un disco distinto, y otra copia fuera de casa. Hoja de recuperación impresa, con un segundo ejemplar en otro sitio
-- [ ] Protección de datos: registro de actividades de tratamiento hecho
+- [ ] Protección de datos: registro de actividades de tratamiento hecho ([modelo](PROTECCION_DE_DATOS.md))
 - [ ] Numeración inicial acordada: última factura del programa anterior y fecha de cambio
 
 Hasta entonces, el autónomo sigue facturando con su programa actual. No es buena idea cambiar de programa a mitad de trimestre.

@@ -1,0 +1,90 @@
+# Instalar y publicar FactuDesk
+
+Para quien lo desarrolla y lo usa, que es la misma persona. Quien solo lo usa tiene el [manual](MANUAL.md).
+
+## Dos ediciones
+
+Se elige **al compilar**. Un programa ya compilado no puede cambiar de una a otra: así una factura de prueba no acaba nunca en la Hacienda de verdad.
+
+| | Pruebas | Real |
+|---|---|---|
+| Agencia Tributaria | Entorno de pruebas | Producción. **Lo que se envía tiene efectos** |
+| Facturas | Con la marca «DOCUMENTO DE PRUEBA SIN VALIDEZ» | De verdad |
+| Emitir sin certificado | Sí, quedan por comunicar | No |
+| Datos | `%LOCALAPPDATA%\FactuDeskPruebasDatos` | `%LOCALAPPDATA%\FactuDeskDatos` |
+| PDF | `Facturas de prueba`, en tu carpeta de usuario | `Facturas` |
+| Para compilarla | Nada | `productor.props` con tus datos |
+
+Las dos pueden estar instaladas a la vez. No comparten nada, y la copia de una no se abre en la otra.
+
+## Qué hace falta para compilar
+
+Windows 11 y el [SDK de .NET 10](https://dotnet.microsoft.com/download). La edición de pruebas se puede compilar también en Linux.
+
+```text
+git clone https://github.com/robertcanoe/FactuDesk.git
+cd FactuDesk
+dotnet test --solution FactuDesk.slnx
+dotnet run herramientas/publicar.cs -- pruebas
+```
+
+Al terminar dice dónde está el instalador: `publicado\pruebas\FactuDeskPruebas-win-Setup.exe`.
+
+## Instalar
+
+Doble clic en `…-win-Setup.exe`. No pide permisos de administrador y no hay que instalar nada más. Deja un acceso directo en el escritorio y otro en el menú Inicio.
+
+**Windows avisará de que no conoce el programa**, porque no lleva una firma comprada. Con SmartScreen: «Más información» → «Ejecutar de todas formas». Hay otra protección, el **control inteligente de aplicaciones**, que en algunos equipos con Windows 11 recién
+instalado bloquea sin dejar elegir. Mírala antes en *Seguridad de Windows → Control de aplicaciones y navegador*. Si está activada, las opciones están en [ARCHITECTURE §14](ARCHITECTURE.md#14-instalación-firma-y-actualizaciones).
+
+**Desinstalar no borra tus datos.** Siguen en su carpeta. Para borrarlos hay que hacerlo a mano, y las facturas hay que conservarlas.
+
+## Antes de la primera factura real
+
+**No compiles la edición real hasta tener todo esto.** El programa pasa sus pruebas técnicas, pero eso no lo hace legal por sí solo.
+
+- [ ] La [reunión con el asesor](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar), con las respuestas a las dudas abiertas.
+- [ ] El **experimento E1**: el programa hablando con el entorno de pruebas de la AEAT con tu certificado, y sus respuestas revisadas. [Cómo se hace](EXPERIMENTS.md#e1--hablar-con-la-aeat-de-verdad).
+- [ ] La [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción) completa.
+- [ ] Una copia restaurada en otro ordenador, con tu hoja.
+- [ ] Una factura impresa en tu impresora y su QR medido con una regla: entre 30 y 40 mm.
+
+### Tus datos de productor
+
+La ley te considera productor del programa, y cada versión lleva dentro una **declaración responsable** firmada por ti.
+
+1. Copia `productor.ejemplo.props` como `productor.props`.
+2. Rellénalo. La fecha es la del día en que suscribes la declaración de **esa** versión.
+3. `git status` no debe mostrarlo: está excluido. **No lo subas nunca.**
+
+```text
+dotnet run herramientas/publicar.cs -- produccion
+```
+
+Exige que no haya cambios sin confirmar en git: la versión que declaras tiene que poder recuperarse. Ejecuta todas las pruebas antes de empaquetar. En `LEEME.txt` quedan el código exacto y la suma del instalador; guárdalo con la declaración.
+
+Sube el número en `Directory.Build.props` antes de cada versión. Cada una es un acto legal nuevo: agrupa los cambios.
+
+**Con la primera edición real instalada,** abre Configuración → Ayuda y versión → «Verla», léela entera, imprímela y fírmala.
+
+## Actualizar
+
+Lo mejor es hacerlo **desde el programa**: Configuración → Ayuda y versión → «Instalar una versión nueva…», y elegir la carpeta `publicado\…`. Hace una copia, comprueba que la versión la has firmado tú, la instala y vuelve a abrirse.
+
+La firma la pone `publicar.cs` con una clave que crea la primera vez y que se queda en tu ordenador, en `%APPDATA%\FactuDesk publicación`, protegida por Windows. Si la pierdes, la versión siguiente se instala con su instalador.
+
+**Volver a ejecutar el instalador también funciona**, y no toca los datos, pero para la AEAT es una reinstalación: el programa empieza otra serie de registros con otro número de instalación. Lo hace solo y no hay que hacer nada; aun así, mejor actualizar desde dentro.
+
+Si una versión cambia la base de datos, al abrirla se hace antes una copia aparte.
+
+## Los instaladores no se publican
+
+Ni en GitHub ni en ningún sitio. Ofrecer el programa a otros, aunque sea gratis, te convierte en productor **para ellos**, con otras obligaciones ([LEGAL_REQUIREMENTS §5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)). La integración continua crea uno para probarlo y lo tira.
+
+## Comprobar lo instalado
+
+```text
+"%LOCALAPPDATA%\FactuDeskPruebas\current\FactuDesk.exe" --autoprueba C:\Temp\prueba
+```
+
+Crea datos inventados en esa carpeta, emite una factura, la dibuja, hace y restaura una copia, y abre la ventana. El resultado queda en `autoprueba.txt`. No toca tus datos.

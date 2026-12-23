@@ -8,6 +8,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 La versión 1.0 está programada. **Lo que sigue solo lo puede hacer el usuario**, y en este orden:
 
+- [ ] Probarla en un entorno aislado, con datos inventados y sin certificado ([paso a paso](PRUEBA_AISLADA.md))
 - [ ] Instalar la edición de pruebas en el ordenador donde se va a facturar ([cómo](INSTALACION.md#instalar)). Si Windows no la deja abrir, hay que resolverlo antes de nada
 - [ ] Usarla unos días con datos inventados, y que la prueben otras dos personas
 - [ ] Imprimir una factura y medir el QR: entre 30 y 40 mm. Leerlo con el móvil

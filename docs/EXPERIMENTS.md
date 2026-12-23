@@ -101,7 +101,7 @@ Esto valida el formato del libro. **No tiene nada que ver con VERI\*FACTU.**
 
 ## Las pruebas automáticas
 
-Casi quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
+Unas quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
 
 | Qué | Cómo |
 |---|---|
@@ -112,6 +112,7 @@ Casi quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a un
 | Operaciones al azar | Facturar, cobrar, corregir, anular y presupuestar sin orden, con la AEAT simulada fallando a ratos. Facturas, cobros, informes, Inicio y lo que consta en la AEAT cuentan siempre lo mismo. En cada cambio, 450; se han probado casi 13.000, unos veinte años de trabajo |
 | Pulsaciones al azar | Pulsar, elegir y escribir cualquier cosa en cualquier sitio, unas 15.000 veces: ningún error inesperado y los datos, íntegros. Solo se ejecuta si se pide (`AlAzarPruebas`) |
 | Interfaz | Una ventana sin pantalla en la que se pulsa, se despliega y se escribe. Lo de dentro es todo de verdad salvo Hacienda, la impresora y el correo |
+| La guía de la prueba aislada | Se sigue al pie de la letra, sin certificado: cada texto y cada cifra que dice [la guía](PRUEBA_AISLADA.md) tiene que ser lo que sale en la pantalla |
 | Programa instalado | En dos Windows, con una cuenta de administrador y con otra que no lo es: se instala, emite una factura con el teclado, hace y restaura una copia, se actualiza y se desinstala |
 
 **Cobertura: 92 % de las líneas** (dominio 98 %, casos de uso 97 %, módulo fiscal 93 %, infraestructura 91 %, interfaz 89 %), medida en Linux. Lo que falta es sobre todo lo que solo corre en Windows, que se ejecuta en la integración continua pero no se cuenta: imprimir, el almacén de certificados, el arranque

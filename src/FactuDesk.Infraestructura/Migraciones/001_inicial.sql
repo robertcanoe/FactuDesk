@@ -306,8 +306,7 @@ CREATE TABLE factura_linea (
   importe_c       INTEGER NOT NULL DEFAULT 0,
   tratamiento_id  INTEGER REFERENCES tratamiento_fiscal(id),
   lleva_retencion INTEGER NOT NULL DEFAULT 1 CHECK (lleva_retencion IN (0,1)),
-  UNIQUE (factura_id, orden),
-  CHECK (clase <> 'CONCEPTO' OR (cantidad_e4 IS NOT NULL AND precio_e4 IS NOT NULL AND tratamiento_id IS NOT NULL))
+  UNIQUE (factura_id, orden)   -- un borrador puede estar a medias: que no falte nada se comprueba al emitir
 ) STRICT;
 
 -- Una fila por cada combinación de régimen, calificación y tipo. La AEAT admite 12 como máximo.
@@ -542,6 +541,9 @@ BEGIN
                                   FROM factura_relacion r JOIN factura o ON o.id = r.relacionada_id
                                  WHERE r.factura_id = NEW.id AND r.clase = 'RECTIFICA')
                   WHERE b <> NEW.base_rectificada_c OR q <> NEW.cuota_rectificada_c OR g <> coalesce(NEW.recargo_rectificado_c, 0));
+  SELECT RAISE(ABORT, 'LINEA_INCOMPLETA')
+   WHERE EXISTS (SELECT 1 FROM factura_linea WHERE factura_id = NEW.id AND clase = 'CONCEPTO'
+                    AND (cantidad_e4 IS NULL OR precio_e4 IS NULL OR tratamiento_id IS NULL));
   SELECT RAISE(ABORT, 'FACTURA_SIN_DESGLOSE')
    WHERE NOT EXISTS (SELECT 1 FROM factura_impuesto WHERE factura_id = NEW.id);
   SELECT RAISE(ABORT, 'DESGLOSE_NO_CUADRA')

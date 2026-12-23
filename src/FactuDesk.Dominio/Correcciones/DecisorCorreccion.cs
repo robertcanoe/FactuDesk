@@ -60,8 +60,8 @@ public static class DecisorCorreccion
         ArgumentNullException.ThrowIfNull(f);
         if (f.Estado != EstadoFactura.Emitida) return "Solo se anulan facturas emitidas.";
         if (f.Procedencia == Procedencia.Importada) return "Esta factura es de tu programa anterior: hay que anularla allí.";
-        if (tieneCobros) return "Esta factura tiene cobros: el trabajo existió. Hay que rectificarla, no anularla.";
         if (tieneRectificativas) return "Esta factura ya está corregida por otra. No se puede anular.";
+        if (tieneCobros) return "Esta factura tiene cobros: el trabajo existió. Hay que rectificarla, no anularla.";
         if (enviadaAlCliente) return "Esta factura se ha enviado al cliente. Hay que rectificarla, no anularla.";
         return null;
     }

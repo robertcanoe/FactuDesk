@@ -80,6 +80,9 @@ public class EsquemaPruebas
         b.NoDeja("CHECK", () => b.Emitir(d, 1, 1, "2027-01-16", nif: null));
         b.NoDeja("CHECK", () => b.Emitir(d, 1, 1, "2027-01-16", direccion: null));
         b.NoDeja("FACTURA_EN_NEGATIVO", () => b.Emitir(b.Borrador(-2000, -420), 1, 1, "2027-01-20"));
+        b.Sql.Ejecutar($"UPDATE factura_linea SET precio_e4 = NULL WHERE factura_id = {d}"); // Un borrador a medias se guarda
+        b.NoDeja("LINEA_INCOMPLETA", () => b.Emitir(d, 1, 1, "2027-01-16"));
+        b.Sql.Ejecutar($"UPDATE factura_linea SET precio_e4 = 1000000 WHERE factura_id = {d}");
         b.Sql.Ejecutar($"UPDATE factura_impuesto SET cuota_c = 2000 WHERE factura_id = {d}");
         b.NoDeja("DESGLOSE_NO_CUADRA", () => b.Emitir(d, 1, 1, "2027-01-16"));
     });

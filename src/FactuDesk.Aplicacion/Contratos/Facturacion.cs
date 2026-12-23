@@ -93,9 +93,15 @@ public interface IFacturas
 
     /// <summary>Las que corrigen o sustituyen a esta.</summary>
     IReadOnlyList<FacturaResumen> QueCorrigen(long id);
+
+    /// <summary>Un borrador a medias que corrige a esta factura.</summary>
+    long? BorradorQueCorrige(long id);
     FacturaResumen? PorNumero(string numSerie, int anio);
     long? DePresupuesto(long presupuestoId);
     DateOnly? UltimaFecha(long serieId);
+
+    /// <summary>Id de las facturas emitidas con este programa, para repasar su integridad.</summary>
+    IReadOnlyList<long> Emitidas();
 }
 
 public interface ICobros

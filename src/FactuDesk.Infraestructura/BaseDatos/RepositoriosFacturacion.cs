@@ -105,6 +105,12 @@ internal sealed class RepositorioFacturas(Sql sql) : IFacturas
     public IReadOnlyList<FacturaResumen> QueCorrigen(long id) => sql.Lista(
         $"{Resumenes} {Columnas} JOIN factura_relacion r ON r.factura_id = l.id WHERE r.relacionada_id = @id AND l.estado = 'EMITIDA' ORDER BY l.id", LeerResumen, ("id", id));
 
+    public long? BorradorQueCorrige(long id) => sql.Valor<long?>(
+        "SELECT f.id FROM factura f JOIN factura_relacion r ON r.factura_id = f.id WHERE r.relacionada_id = @id AND f.estado = 'BORRADOR' ORDER BY f.id DESC LIMIT 1", ("id", id));
+
+    public IReadOnlyList<long> Emitidas() =>
+        sql.Lista("SELECT id FROM factura WHERE procedencia = 'PROPIA' AND estado IN ('EMITIDA','ANULADA') ORDER BY id", f => f.Entero("id"));
+
     public FacturaResumen? PorNumero(string numSerie, int anio) => sql.Uno(
         $"{Resumenes} {Columnas} WHERE l.num_serie = @n AND substr(l.fecha, 1, 4) = @a AND l.estado IN ('EMITIDA','ANULADA')", LeerResumen, ("n", numSerie), ("a", anio.ToString("0000", CultureInfo.InvariantCulture)));
 

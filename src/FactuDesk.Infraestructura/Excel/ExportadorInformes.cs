@@ -86,7 +86,7 @@ public sealed class ExportadorInformes : IExportador
     };
 
     /// <summary>Un texto que empieza como una fórmula se neutraliza: Excel la ejecutaría al abrir el CSV.</summary>
-    private static string Campo(string texto)
+    internal static string Campo(string texto)
     {
         if (texto.Length > 0 && texto[0] is '=' or '+' or '@' or '\t' || (texto.Length > 1 && texto[0] == '-' && !char.IsAsciiDigit(texto[1]))) texto = "'" + texto;
         return texto.IndexOfAny([';', '"', '\r', '\n']) >= 0 ? $"\"{texto.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : texto;

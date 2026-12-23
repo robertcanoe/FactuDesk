@@ -39,6 +39,15 @@ internal sealed class Sql(SqliteConnection conexion, SqliteTransaction? transacc
         return lector.Read() ? mapa(new Fila(lector)) : null;
     }
 
+    /// <summary>Una llamada por fila, sin guardarlas en memoria. Si no hay ninguna, una sola con el lector vacío, para poder leer los nombres.</summary>
+    public void Recorrer(string sql, Action<SqliteDataReader> accion, params ReadOnlySpan<(string Nombre, object? Valor)> parametros)
+    {
+        using var orden = Preparar(sql, parametros);
+        using var lector = orden.ExecuteReader();
+        if (!lector.HasRows) accion(lector);
+        while (lector.Read()) accion(lector);
+    }
+
     /// <summary>Primer valor de la primera fila; el valor por defecto si no hay filas o es nulo.</summary>
     public T? Valor<T>(string sql, params ReadOnlySpan<(string Nombre, object? Valor)> parametros)
     {

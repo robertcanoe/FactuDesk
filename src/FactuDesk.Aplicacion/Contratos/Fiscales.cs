@@ -112,6 +112,9 @@ public interface IRegistrosFiscales
     /// <summary>Los que faltan por comunicar, en orden de generación y de una sola instalación: primero los de la más antigua.</summary>
     IReadOnlyList<RegistroFacturacion> Pendientes(int maximo);
     int ContarPendientes();
+
+    /// <summary>Los que faltan por comunicar de todas las instalaciones.</summary>
+    IReadOnlyList<RegistroFacturacion> TodosLosPendientes();
     DateTimeOffset? PendienteMasAntiguo();
     IReadOnlyList<SituacionRegistro> DeFactura(long facturaId);
     IReadOnlyList<SituacionRegistro> PorResolver(int maximo);

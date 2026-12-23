@@ -37,6 +37,13 @@ internal sealed class PdfDePrueba : IGeneradorPdf
     public List<DocumentoImprimible> Dibujados { get; } = [];
     public DocumentoImprimible Ultimo => Dibujados[^1];
     public bool Falla { get; set; }
+    public HojaImprimible? UltimaHoja { get; private set; }
+
+    public byte[] Generar(HojaImprimible hoja)
+    {
+        UltimaHoja = hoja;
+        return Encoding.UTF8.GetBytes("%PDF hoja");
+    }
 
     public byte[] Generar(DocumentoImprimible documento)
     {
@@ -101,9 +108,13 @@ internal sealed class Entorno : IDisposable
 {
     private readonly string _carpeta = Path.Combine(Path.GetTempPath(), "factudesk-" + Guid.NewGuid().ToString("N"));
 
-    public Entorno(bool conDatos = true, Func<Entorno, IModuloFiscal>? fiscal = null, IGeneradorPdf? pdf = null)
+    /// <param name="copiaDe">Empieza con los datos que tenía otro entorno: como restaurar una copia.</param>
+    public Entorno(bool conDatos = true, Func<Entorno, IModuloFiscal>? fiscal = null, IGeneradorPdf? pdf = null, (string Ruta, byte[] Clave)? copiaDe = null)
     {
-        var clave = BaseDatosSqlite.NuevaClave();
+        var clave = copiaDe?.Clave ?? BaseDatosSqlite.NuevaClave();
+        Directory.CreateDirectory(_carpeta);
+        if (copiaDe is { } origen) File.Copy(origen.Ruta, Path.Combine(_carpeta, "facturacion.db"));
+        Clave = clave;
         Bd = new BaseDatosSqlite(Path.Combine(_carpeta, "facturacion.db"), clave, Reloj);
         CadenaConexion = $"Data Source={Bd.Ruta};Password=raw:{Convert.ToHexStringLower(clave)};Pooling=False";
         Bd.Preparar();
@@ -145,6 +156,16 @@ internal sealed class Entorno : IDisposable
     public IGeneradorPdf Dibujante { get; }
     public BaseDatosSqlite Bd { get; }
     public string CadenaConexion { get; }
+    public byte[] Clave { get; }
+    public string Carpeta => _carpeta;
+
+    /// <summary>Una copia de los datos en este momento.</summary>
+    public (string Ruta, byte[] Clave) Copiar()
+    {
+        var ruta = Path.Combine(_carpeta, $"copia-{Guid.NewGuid():N}.db");
+        Bd.CopiarEn(ruta, Clave);
+        return (ruta, Clave);
+    }
     public ServicioConfiguracion Configuracion { get; }
     public ServicioClientes Clientes { get; }
     public ServicioArticulos Articulos { get; }

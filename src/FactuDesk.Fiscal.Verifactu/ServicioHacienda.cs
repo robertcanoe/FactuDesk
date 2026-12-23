@@ -218,7 +218,11 @@ public sealed class ServicioHacienda(IBaseDatos bd, ModuloVerifactu modulo, ICer
         {
             var id = RegistroXml.EslabonDe(EsquemasAeat.LeerSeguro(r.Xml).Root!);
             if (!lineas.TryGetValue((id.NumSerie, id.FechaExpedicion, r.Clase == ClaseRegistro.Anulacion), out var cola) || !cola.TryDequeue(out var l)) continue; // Sin noticias: sigue pendiente
-            if (l is { Resultado: ResultadoRegistro.Incorrecto, Codigo: 3000 or 3001 })
+            if (l is { Resultado: ResultadoRegistro.Incorrecto, Codigo: 3001 } && r.Clase == ClaseRegistro.Anulacion)
+            {
+                resultados.Add(new ResultadoLinea(r.Id, ResultadoRegistro.Correcto, null, null)); // Se pedía anularla y anulada está
+            }
+            else if (l is { Resultado: ResultadoRegistro.Incorrecto, Codigo: 3000 })
             {
                 if (await YaConstabaAsync(r, l, emisor, certificado, cancelacion).ConfigureAwait(false) is not { } comprobado) continue; // No se ha podido comprobar: se reintentará
                 resultados.Add(comprobado);
@@ -247,10 +251,8 @@ public sealed class ServicioHacienda(IBaseDatos bd, ModuloVerifactu modulo, ICer
             return null;
         }
 
-        // Una factura anulada conserva la huella de la anulación, no la del alta.
-        var esLaNuestra = consta is not null && (consta.Huella == r.Huella || (consta.Anulado && r.Clase == ClaseRegistro.Anulacion));
-        if (!esLaNuestra) return new ResultadoLinea(r.Id, ResultadoRegistro.Incorrecto, l.Codigo, l.Descripcion);
-        return consta!.Estado == "AceptadoConErrores" ? new ResultadoLinea(r.Id, ResultadoRegistro.AceptadoConErrores, consta.CodigoError, consta.DescripcionError) : new ResultadoLinea(r.Id, ResultadoRegistro.Correcto, null, null);
+        if (consta is null || consta.Huella != r.Huella) return new ResultadoLinea(r.Id, ResultadoRegistro.Incorrecto, l.Codigo, l.Descripcion);
+        return consta.Estado == "AceptadoConErrores" ? new ResultadoLinea(r.Id, ResultadoRegistro.AceptadoConErrores, consta.CodigoError, consta.DescripcionError) : new ResultadoLinea(r.Id, ResultadoRegistro.Correcto, null, null);
     }
 
     private async Task<IReadOnlyList<RegistroAeat>> ConsultarMesAsync(DatosEmisor emisor, X509Certificate2 certificado, int anio, int mes, string? numSerie, DateOnly? desde, DateOnly? hasta, CancellationToken cancelacion)

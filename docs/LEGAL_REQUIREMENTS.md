@@ -597,7 +597,8 @@ configuración, no de la factura.
 |---|---|---|
 | El alta inicial fue **rechazada** | Alta | `Subsanacion = S`, `RechazoPrevio = X` |
 | El alta fue **aceptada** (con o sin errores) y hay que corregir un dato interno | Alta | `Subsanacion = S` |
-| El NIF del cliente **es correcto** pero no está en el censo (una empresa recién creada, por ejemplo) | Alta | Los de una de las dos filas anteriores, y el cliente en `IDOtro` con `CodigoPais = ES` e `IDType = 07` («no censado») ⚠ |
+| El NIF del cliente **es correcto** pero no está en el censo, y es una **persona física** | Alta | Los de una de las dos filas anteriores, y el cliente en `IDOtro` con `CodigoPais = ES` e `IDType = 07` («no censado») ⚠ |
+| Lo mismo, pero el cliente es una **entidad** (una empresa recién creada, por ejemplo) | Alta | La AEAT no admite «no censado» para entidades (error 1131). Se espera a que figure y se vuelve a comunicar, con los campos de una de las dos primeras filas |
 | Una subsanación fue rechazada y el registro original sí consta | Alta | `Subsanacion = S`, `RechazoPrevio = S` |
 | Anular una factura que consta en la AEAT | Anulación | — |
 | Repetir una anulación que fue rechazada | Anulación | `RechazoPrevio = S` |

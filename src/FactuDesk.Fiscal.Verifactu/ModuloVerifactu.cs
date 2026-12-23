@@ -110,7 +110,9 @@ public sealed class ModuloVerifactu(DatosProductor productor, EntornoAeat entorn
         ArgumentNullException.ThrowIfNull(sesion);
         var actual = sesion.Registros.InstalacionActiva();
         var identificador = marca.Leer();
-        return actual is not null && actual.Marca == identificador ? actual : AbrirInstalacion(sesion, actual is null ? MotivoInstalacion.Instalacion : MotivoInstalacion.Reinstalacion);
+        if (actual is not null && actual.Marca == identificador) return actual;
+        // Reinstalar a mitad de una restauración no la da por terminada.
+        return AbrirInstalacion(sesion, actual is null ? MotivoInstalacion.Instalacion : sesion.Preferencias().ConciliacionDesde is null ? MotivoInstalacion.Reinstalacion : MotivoInstalacion.Restauracion);
     }
 
     /// <summary>Cierra la cadena actual y empieza otra con un número de instalación que no se repite.</summary>

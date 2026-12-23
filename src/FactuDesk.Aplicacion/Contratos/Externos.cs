@@ -49,6 +49,9 @@ public interface ICertificados
 public interface IGeneradorPdf
 {
     byte[] Generar(DocumentoImprimible documento);
+
+    /// <summary>Una hoja de texto: la de recuperación o la declaración responsable.</summary>
+    byte[] Generar(HojaImprimible hoja);
 }
 
 /// <summary>Copia de los PDF en una carpeta normal, para que el usuario los tenga a mano sin abrir el programa.</summary>
@@ -58,4 +61,7 @@ public interface ICarpetaFacturas
 
     /// <summary>Guarda el PDF en la carpeta de su año y devuelve la ruta. Si ya estaba, no lo duplica.</summary>
     string Guardar(int anio, string nombreArchivo, byte[] contenido);
+
+    /// <summary>El PDF de una factura, si sigue en la carpeta. Sirve para reconstruirla después de restaurar una copia.</summary>
+    byte[]? Buscar(int anio, string numSerie);
 }

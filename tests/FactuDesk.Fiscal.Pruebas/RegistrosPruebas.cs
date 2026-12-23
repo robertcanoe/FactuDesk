@@ -20,7 +20,7 @@ internal static class Montaje
     /// <summary>Productor ficticio: la misma Ana Ejemplo que factura, como en el proyecto real.</summary>
     public static readonly DatosProductor Productor = new()
     {
-        NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "C/ Inventada 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new DateOnly(2027, 1, 1),
+        NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "C/ Inventada 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new DateOnly(2027, 1, 1), LugarDeclaracion = "Córdoba",
     };
 
     public static Entorno Crear(MarcaDePrueba? marca = null, EntornoAeat entorno = EntornoAeat.Pruebas, DatosProductor? productor = null) =>
@@ -239,7 +239,7 @@ public class RegistrosPruebas
         Assert.StartsWith("https://www2.agenciatributaria.gob.es/", e.Registros(e.Emitir(b).Id).Single().UrlQr, StringComparison.Ordinal);
 
         using var sinDeclaracion = Montaje.Crear(entorno: EntornoAeat.Produccion, productor: Montaje.Productor with { FechaDeclaracion = null, IdSistema = "ñ1" });
-        Assert.Contains("Código del programa, Fecha de la declaración", sinDeclaracion.Bd.Leer(sinDeclaracion.Modulo().PorQueNoSePuedeEmitir), StringComparison.Ordinal);
+        Assert.Contains("Código del programa, Fecha y lugar de la declaración", sinDeclaracion.Bd.Leer(sinDeclaracion.Modulo().PorQueNoSePuedeEmitir), StringComparison.Ordinal);
         using var deOtro = Montaje.Crear(entorno: EntornoAeat.Produccion, productor: Montaje.Productor with { Nif = "12345678Z" });
         Assert.Contains("uso propio", deOtro.Bd.Leer(deOtro.Modulo().PorQueNoSePuedeEmitir), StringComparison.Ordinal);
     }

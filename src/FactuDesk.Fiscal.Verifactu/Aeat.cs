@@ -55,8 +55,9 @@ public sealed record DatosProductor
     public string IdSistema { get; init; } = "";
     public string Version { get; init; } = "";
 
-    /// <summary>Fecha en que se suscribe la declaración responsable de esta versión.</summary>
+    /// <summary>Fecha y lugar en que se suscribe la declaración responsable de esta versión.</summary>
     public DateOnly? FechaDeclaracion { get; init; }
+    public string LugarDeclaracion { get; init; } = "";
 
     /// <summary>Lo que falta o no vale. Con algo pendiente, el programa no debe emitir facturas reales.</summary>
     public IReadOnlyList<string> Validar()
@@ -68,7 +69,7 @@ public sealed record DatosProductor
         if (IdSistema.Length != 2 || !IdSistema.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c))) faltas.Add("Código del programa");
         if (Version.Length is 0 or > 50) faltas.Add("Versión");
         if (string.IsNullOrWhiteSpace(Direccion) || string.IsNullOrWhiteSpace(Localidad)) faltas.Add("Dirección del productor");
-        if (FechaDeclaracion is null) faltas.Add("Fecha de la declaración responsable");
+        if (FechaDeclaracion is null || string.IsNullOrWhiteSpace(LugarDeclaracion)) faltas.Add("Fecha y lugar de la declaración responsable");
         return faltas;
     }
 }

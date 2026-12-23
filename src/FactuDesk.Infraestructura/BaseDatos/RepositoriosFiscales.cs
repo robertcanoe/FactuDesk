@@ -54,6 +54,8 @@ internal sealed class RepositorioRegistros(Sql sql) : IRegistrosFiscales
          ORDER BY r.secuencia LIMIT @n
         """, Leer, ("n", maximo));
 
+    public IReadOnlyList<RegistroFacturacion> TodosLosPendientes() => sql.Lista($"SELECT r.* FROM registro_facturacion r WHERE {SinResultado} ORDER BY r.id", Leer);
+
     public int ContarPendientes() => sql.Valor<int>($"SELECT count(*) FROM registro_facturacion r WHERE {SinResultado}");
 
     public DateTimeOffset? PendienteMasAntiguo() =>

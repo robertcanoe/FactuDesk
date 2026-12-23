@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../Comun/*.cs" LinkBase="Comun" />
+    <Using Include="FactuDesk.Pruebas" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/FactuDesk.Fiscal.Verifactu/FactuDesk.Fiscal.Verifactu.csproj" />
+    <ProjectReference Include="../../src/FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
   </ItemGroup>
 </Project>

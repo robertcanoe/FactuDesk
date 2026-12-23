@@ -3,7 +3,7 @@ using FactuDesk.Dominio;
 using FactuDesk.Dominio.Emisor;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Dominio.Series;
-using static FactuDesk.Aplicacion.Pruebas.Entorno;
+using static FactuDesk.Pruebas.Entorno;
 
 namespace FactuDesk.Aplicacion.Pruebas;
 
@@ -104,10 +104,10 @@ public class FacturasPruebas
     {
         using var e = new Entorno();
         var b = e.Borrador(e.Norte, e.Linea("1", "100"));
-        e.Fiscal.Impedimento = "Falta el certificado.";
+        e.FiscalSimple.Impedimento = "Falta el certificado.";
         Assert.Equal((NivelAviso.Impide, "Falta el certificado."), (e.Facturas.Revisar(b)[0].Nivel, e.Facturas.Revisar(b)[0].Texto));
         Assert.Throws<ReglaNegocioException>(() => e.Emitir(b));
-        e.Fiscal.Impedimento = null;
+        e.FiscalSimple.Impedimento = null;
 
         e.Configuracion.GuardarPerfil(new PerfilFiscal { RegimenIva = RegimenIva.NoCubierto });
         Assert.Contains("régimen especial", Assert.Throws<ReglaNegocioException>(() => e.Emitir(b)).Message, StringComparison.Ordinal);

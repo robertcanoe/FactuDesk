@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- No es de la AEAT. SuministroInformacion.xsd importa el esquema de firma del W3C, que VERI*FACTU no usa (los registros
+     no se firman). Esto declara solo el elemento al que se refiere, para no depender de internet al validar. -->
+<schema xmlns="http://www.w3.org/2001/XMLSchema" targetNamespace="http://www.w3.org/2000/09/xmldsig#" elementFormDefault="qualified">
+  <element name="Signature"/>
+</schema>

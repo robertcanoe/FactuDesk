@@ -100,6 +100,9 @@ public sealed record ResultadoLinea(long RegistroId, ResultadoRegistro Resultado
 public interface IRegistrosFiscales
 {
     InstalacionSif? InstalacionActiva();
+
+    /// <summary>Todas, de la más antigua a la actual. Cada una con su cadena.</summary>
+    IReadOnlyList<InstalacionSif> Instalaciones();
     void AbrirInstalacion(InstalacionSif nueva);
     void CerrarInstalacion(long id, DateTimeOffset cuando);
     RegistroFacturacion? Ultimo(long instalacionId);
@@ -113,7 +116,16 @@ public interface IRegistrosFiscales
     IReadOnlyList<SituacionRegistro> DeFactura(long facturaId);
     IReadOnlyList<SituacionRegistro> PorResolver(int maximo);
     EnvioAeat? UltimoEnvio();
+
+    /// <summary>Envíos seguidos que han acabado sin respuesta o rechazados enteros. Cero si el último fue bien.</summary>
+    int FallosSeguidos();
+
+    /// <summary>¿Se intentó enviar antes este registro y no se supo el resultado?</summary>
+    bool TuvoIntentoSinRespuesta(long registroId);
     long IniciarEnvio(EnvioAeat envio, IReadOnlyList<long> registros);
+
+    /// <summary>Un envío a medias de una sesión que se cortó queda como «sin respuesta»: sus registros se volverán a enviar.</summary>
+    void CerrarEnviosInterrumpidos(DateTimeOffset cuando);
     void TerminarEnvio(EnvioAeat envio, IReadOnlyList<ResultadoLinea> resultados);
 
     /// <summary>Registros de una instalación, para comprobar su cadena.</summary>

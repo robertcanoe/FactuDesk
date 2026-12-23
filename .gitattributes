@@ -4,3 +4,6 @@
 *.ico binary
 *.ttf binary
 *.pdf binary
+# Documentos oficiales de la AEAT: se guardan byte a byte para poder comprobar su suma
+recursos/aeat/*.xsd -text
+recursos/aeat/*.wsdl -text

@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <EmbeddedResource Include="../../recursos/aeat/*.xsd" LogicalName="aeat/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="FactuDesk.Fiscal.Pruebas" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../FactuDesk.Aplicacion/FactuDesk.Aplicacion.csproj" />
   </ItemGroup>
 </Project>

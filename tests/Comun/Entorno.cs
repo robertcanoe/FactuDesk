@@ -21,7 +21,7 @@ using FactuDesk.Dominio.Facturas;
 using FactuDesk.Dominio.Tiempo;
 using FactuDesk.Infraestructura.BaseDatos;
 
-namespace FactuDesk.Aplicacion.Pruebas;
+namespace FactuDesk.Pruebas;
 
 internal sealed class RelojMovil : IReloj
 {
@@ -80,7 +80,20 @@ internal sealed class CertificadosDePrueba : ICertificados
     public List<CertificadoInfo> Lista { get; } = [];
     public IReadOnlyList<CertificadoInfo> Disponibles() => Lista;
     public CertificadoInfo? Buscar(string huella) => Lista.FirstOrDefault(c => c.Huella == huella);
-    public X509Certificate2? Abrir(string huella) => null;
+    public X509Certificate2? Abrir(string huella) => Buscar(huella) is null ? null : Propio(huella);
+
+    /// <summary>Firmado por sí mismo y sin ningún valor: se crea en cada prueba y no se guarda.</summary>
+    public static X509Certificate2 Propio(string nombre) => X509CertificateLoader.LoadPkcs12(Hechos.GetOrAdd(nombre, Hacer), null);
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> Hechos = new();
+
+    private static byte[] Hacer(string nombre)
+    {
+        using var clave = RSA.Create(2048);
+        var peticion = new CertificateRequest($"CN={nombre}", clave, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var firmado = peticion.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        return firmado.Export(X509ContentType.Pfx);
+    }
 }
 
 /// <summary>El programa completo sin ventanas, sobre una base de datos cifrada de verdad. Ana Ejemplo Ficticio no existe.</summary>
@@ -88,20 +101,22 @@ internal sealed class Entorno : IDisposable
 {
     private readonly string _carpeta = Path.Combine(Path.GetTempPath(), "factudesk-" + Guid.NewGuid().ToString("N"));
 
-    public Entorno(bool conDatos = true)
+    public Entorno(bool conDatos = true, Func<Entorno, IModuloFiscal>? fiscal = null, IGeneradorPdf? pdf = null)
     {
         var clave = BaseDatosSqlite.NuevaClave();
         Bd = new BaseDatosSqlite(Path.Combine(_carpeta, "facturacion.db"), clave, Reloj);
         CadenaConexion = $"Data Source={Bd.Ruta};Password=raw:{Convert.ToHexStringLower(clave)};Pooling=False";
         Bd.Preparar();
-        Fiscal = new FiscalDePrueba(Reloj);
+        FiscalSimple = new FiscalDePrueba(Reloj);
+        Fiscal = fiscal?.Invoke(this) ?? FiscalSimple;
+        Dibujante = pdf ?? Pdf;
         Configuracion = new ServicioConfiguracion(Bd, Reloj);
         Clientes = new ServicioClientes(Bd, Reloj);
         Articulos = new ServicioArticulos(Bd, Reloj);
-        Facturas = new ServicioFacturas(Bd, Reloj, Fiscal, Pdf, Edicion);
+        Facturas = new ServicioFacturas(Bd, Reloj, Fiscal, Dibujante, Edicion);
         Correcciones = new ServicioCorrecciones(Bd, Reloj, Fiscal);
         Cobros = new ServicioCobros(Bd, Reloj);
-        Presupuestos = new ServicioPresupuestos(Bd, Reloj, Pdf, Edicion);
+        Presupuestos = new ServicioPresupuestos(Bd, Reloj, Dibujante, Edicion);
         Informes = new ServicioInformes(Bd, Reloj);
         Inicio = new ServicioInicio(Bd, Reloj, Certificados, Edicion);
         Integridad = new ServicioIntegridad(Bd, Fiscal);
@@ -125,7 +140,9 @@ internal sealed class Entorno : IDisposable
     public RelojMovil Reloj { get; } = new();
     public PdfDePrueba Pdf { get; } = new();
     public CertificadosDePrueba Certificados { get; } = new();
-    public FiscalDePrueba Fiscal { get; }
+    public FiscalDePrueba FiscalSimple { get; }
+    public IModuloFiscal Fiscal { get; }
+    public IGeneradorPdf Dibujante { get; }
     public BaseDatosSqlite Bd { get; }
     public string CadenaConexion { get; }
     public ServicioConfiguracion Configuracion { get; }

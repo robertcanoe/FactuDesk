@@ -279,8 +279,11 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
     {
         var forma = s.Catalogos.FormasPago().FirstOrDefault(p => p.Id == f.FormaPagoId);
         var descripcion = Normalizador.UnaLinea(string.Join("; ", f.Lineas.Where(l => l.Clase == ClaseLinea.Concepto).Select(l => l.Descripcion)), 500);
+        // En módulos la factura es igual; solo cambia la clave de régimen que se comunica (lista L8A de la AEAT).
+        var enModulos = s.Preferencias().PerfilFiscal.RegimenIva == RegimenIva.Simplificado;
         return f with
         {
+            Impuestos = enModulos ? [.. f.Impuestos.Select(i => i is { ClaveRegimen: "01", Calificacion: "S1" or "S2" } ? i with { ClaveRegimen = "20" } : i)] : f.Impuestos,
             FormaPagoTexto = forma?.TextoFactura,
             IbanTexto = forma is { MuestraIban: true } ? emisor.Iban : null,
             DescripcionOperacion = descripcion.Length == 0 ? null : descripcion,

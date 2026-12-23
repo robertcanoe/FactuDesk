@@ -23,6 +23,13 @@ internal sealed class RepositorioRegistros(Sql sql) : IRegistrosFiscales
 
     public InstalacionSif? InstalacionActiva() => sql.Uno("SELECT * FROM instalacion_sif WHERE activa = 1", LeerInstalacion);
 
+    public IReadOnlyList<InstalacionSif> Instalaciones() => sql.Lista("SELECT * FROM instalacion_sif ORDER BY id", LeerInstalacion);
+
+    public int FallosSeguidos() => sql.Valor<int>("SELECT count(*) FROM envio_aeat WHERE id > coalesce((SELECT max(id) FROM envio_aeat WHERE estado = 'RESPONDIDO'), 0) AND estado <> 'EN_CURSO'");
+
+    public bool TuvoIntentoSinRespuesta(long registroId) => sql.Valor<bool>(
+        "SELECT EXISTS (SELECT 1 FROM envio_aeat_registro r JOIN envio_aeat e ON e.id = r.envio_id WHERE r.registro_id = @r AND r.resultado IS NULL AND e.estado IN ('SIN_RESPUESTA', 'EN_CURSO'))", ("r", registroId));
+
     public void AbrirInstalacion(InstalacionSif n) => sql.Ejecutar(
         "INSERT INTO instalacion_sif (numero_instalacion, motivo, marca, activa, creada_en) VALUES (@n, @m, @marca, 1, @t)",
         ("n", n.NumeroInstalacion), ("m", n.Motivo), ("marca", n.Marca), ("t", n.CreadaEn));
@@ -72,6 +79,9 @@ internal sealed class RepositorioRegistros(Sql sql) : IRegistrosFiscales
         foreach (var r in registros) sql.Ejecutar("INSERT INTO envio_aeat_registro (envio_id, registro_id) VALUES (@e, @r)", ("e", id), ("r", r));
         return id;
     }
+
+    public void CerrarEnviosInterrumpidos(DateTimeOffset cuando) =>
+        sql.Ejecutar("UPDATE envio_aeat SET estado = 'SIN_RESPUESTA', terminado_en = @t, error = 'El programa se cerró durante el envío' WHERE estado = 'EN_CURSO'", ("t", cuando));
 
     public void TerminarEnvio(EnvioAeat e, IReadOnlyList<ResultadoLinea> resultados)
     {

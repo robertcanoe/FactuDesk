@@ -7,7 +7,7 @@ using FactuDesk.Dominio;
 using FactuDesk.Dominio.Articulos;
 using FactuDesk.Dominio.Clientes;
 using FactuDesk.Dominio.Emisor;
-using static FactuDesk.Aplicacion.Pruebas.Entorno;
+using static FactuDesk.Pruebas.Entorno;
 
 namespace FactuDesk.Aplicacion.Pruebas;
 

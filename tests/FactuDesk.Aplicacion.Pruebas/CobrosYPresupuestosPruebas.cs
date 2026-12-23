@@ -3,7 +3,7 @@ using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Dominio;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Dominio.Presupuestos;
-using static FactuDesk.Aplicacion.Pruebas.Entorno;
+using static FactuDesk.Pruebas.Entorno;
 
 namespace FactuDesk.Aplicacion.Pruebas;
 

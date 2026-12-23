@@ -3,7 +3,7 @@ using FactuDesk.Aplicacion.Informes;
 using FactuDesk.Dominio.Cobros;
 using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Dominio.Facturas;
-using static FactuDesk.Aplicacion.Pruebas.Entorno;
+using static FactuDesk.Pruebas.Entorno;
 
 namespace FactuDesk.Aplicacion.Pruebas;
 

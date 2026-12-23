@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -218,6 +220,36 @@ public class AccionesPruebas
         Assert.True(e.SePuedePulsar("Registrar cobro…"));
         await e.TeclaAsync(Key.Escape);
         await Escenario.HastaAsync(() => e.SeLee("Cobrada"));
+    }
+
+    /// <summary>Entre pulsar el botón y soltarlo pasa una décima de segundo. Si justo entonces contesta Hacienda, la pulsación no se puede perder.</summary>
+    [AvaloniaTheory]
+    [InlineData("F-2027-0001")]
+    [InlineData("Más acciones")]
+    public async Task Una_pulsacion_no_se_pierde_porque_llegue_una_novedad(string donde)
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await e.ComunicadoAsync();
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Any());
+        var blanco = donde == "Más acciones" ? e.Boton(donde)! : e.Visibles<TextBlock>(t => t.Text == donde).First();
+        var punto = blanco.TranslatePoint(new Point(blanco.Bounds.Width / 2, blanco.Bounds.Height / 2), e.Ventana)!.Value;
+        e.Ventana.MouseMove(punto);
+        e.Ventana.MouseDown(punto, MouseButton.Left);
+        e.P.Cobros.Registrar(new Aplicacion.Cobros.PeticionCobro(Guid.NewGuid(), id, 106m, new DateOnly(2027, 1, 15), 1), confirmado: true);
+        await e.Pagina.PonerAlDiaAsync();
+        await e.CalmaAsync();
+        e.Ventana.MouseUp(punto, MouseButton.Left);
+        await e.CalmaAsync();
+        if (donde == "Más acciones")
+        {
+            await Escenario.HastaAsync(() => e.SePuedePulsar("Corregir…"));
+            await e.TeclaAsync(Key.Escape);
+            await Escenario.HastaAsync(() => e.SeLee("Cobrada")); // Y al cerrarlo, la novedad se ve
+        }
+        else await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura);
     }
 
     [AvaloniaFact]

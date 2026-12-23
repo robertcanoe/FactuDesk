@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace FactuDesk.Escritorio.Controles;
@@ -99,6 +100,15 @@ public static class Fila
             Ejecutar(lista, lista.SelectedItem);
             k.Handled = true;
         }, RoutingStrategies.Tunnel);
+
+        // Entre pulsar y soltar no se renueva la lista: la fila sería otra y no se abriría. Si no se llega a soltar aquí, se libera sola
+        IDisposable? pulsada = null;
+        lista.AddHandler(InputElement.PointerPressedEvent, (_, _) =>
+        {
+            pulsada?.Dispose();
+            if ((pulsada = (lista.DataContext as Modelos.Pagina)?.Retener()) is { } esta) DispatcherTimer.RunOnce(esta.Dispose, TimeSpan.FromSeconds(1));
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        lista.AddHandler(InputElement.PointerReleasedEvent, (_, _) => Dispatcher.UIThread.Post(() => pulsada?.Dispose()), RoutingStrategies.Tunnel, handledEventsToo: true);
     });
 
     public static ICommand? GetAbrir(ListBox lista) => lista.GetValue(AbrirProperty);
@@ -123,7 +133,7 @@ public static class MenuDeFila
             if (sePuede) menu.Items.Add(texto == "-" ? new Separator() : new MenuItem { Header = texto, Command = orden, CommandParameter = ancla.DataContext });
         menu.ShowAt(ancla);
         if (!menu.IsOpen || ancla.FindLogicalAncestorOfType<UserControl>()?.DataContext is not Modelos.Pagina pagina) return;
-        pagina.Retenida = true;
-        menu.Closed += (_, _) => pagina.Retenida = false;
+        var retencion = pagina.Retener();
+        menu.Closed += (_, _) => retencion.Dispose();
     }
 }

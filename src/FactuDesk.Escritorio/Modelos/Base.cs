@@ -204,22 +204,34 @@ public abstract partial class Pagina(Programa programa, IAnfitrion anfitrion) : 
     public virtual Task CargarAsync() => Task.CompletedTask;
 
     private bool _hayNovedades;
-    private bool _retenida;
+    private int _retenciones;
 
     /// <summary>Algo ha cambiado por detrás. Si la pantalla está ocupada, se pone al día en cuanto acabe: ninguna novedad se pierde.</summary>
     public Task PonerAlDiaAsync()
     {
-        _hayNovedades = Ocupado || _retenida;
+        _hayNovedades = Ocupado || _retenciones > 0;
         return _hayNovedades ? Task.CompletedTask : CargarAsync();
     }
 
-    /// <summary>Mientras se está eligiendo en un menú no se cambia lo que hay debajo: se cerraría en la cara. Se suelta al cerrarlo.</summary>
-    internal bool Retenida
+    /// <summary>
+    /// Mientras se pulsa una fila o se elige en su menú no se cambia lo que hay debajo: el menú se cerraría en la cara, y la pulsación se
+    /// perdería. Se libera con lo que devuelve.
+    /// </summary>
+    internal IDisposable Retener()
     {
-        set
+        _retenciones++;
+        return new Retencion(this);
+    }
+
+    private sealed class Retencion(Pagina pagina) : IDisposable
+    {
+        private bool _liberada;
+
+        public void Dispose()
         {
-            _retenida = value;
-            if (!value) AlQuedarLibre();
+            if (_liberada) return;
+            _liberada = true;
+            if (--pagina._retenciones == 0) pagina.AlQuedarLibre();
         }
     }
 

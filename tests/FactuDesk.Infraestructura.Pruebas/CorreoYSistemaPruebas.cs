@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using FactuDesk.Aplicacion.Configuracion;
@@ -267,6 +268,66 @@ public class SistemaPruebas
         using var c = new CarpetaTemporal();
         Assert.Equal(nube, new Nubes().QuienSincroniza(c.En(nombre, "dentro", "no existe aún")));
     }
+
+    /// <summary>Registra una carpeta igual que OneDrive y comprueba que el programa lo nota, se llame como se llame. Solo en Windows.</summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Windows_dice_si_a_una_carpeta_la_sincroniza_una_nube()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Solo en Windows");
+        using var c = new CarpetaTemporal();
+        var carpeta = Directory.CreateDirectory(c.En("Mis cosas")).FullName;
+        var aparte = Directory.CreateDirectory(c.En("Aparte")).FullName;
+        Assert.Null(new Nubes().QuienSincroniza(carpeta));
+        var (nombre, version) = (Marshal.StringToHGlobalUni("Nube de prueba"), Marshal.StringToHGlobalUni("1.0"));
+        try
+        {
+            var registro = new CF_SYNC_REGISTRATION { StructSize = Marshal.SizeOf<CF_SYNC_REGISTRATION>(), ProviderName = nombre, ProviderVersion = version, ProviderId = Guid.NewGuid() };
+            var normas = new CF_SYNC_POLICIES { StructSize = Marshal.SizeOf<CF_SYNC_POLICIES>(), Hydration = 2, Population = 2 }; // Todo descargado
+            var resultado = CfRegisterSyncRoot(carpeta, ref registro, ref normas, 0);
+            Assert.SkipUnless(resultado == 0, $"Este Windows no deja registrar una nube: 0x{resultado:X8}");
+            Assert.Equal("una nube", new Nubes().QuienSincroniza(carpeta));
+            Assert.Equal("una nube", new Nubes().QuienSincroniza(Path.Combine(carpeta, "Facturas", "2027")));
+            Assert.Null(new Nubes().QuienSincroniza(aparte));
+            Assert.Equal(0, CfUnregisterSyncRoot(carpeta));
+            Assert.Null(new Nubes().QuienSincroniza(carpeta));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(nombre);
+            Marshal.FreeHGlobal(version);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CF_SYNC_REGISTRATION
+    {
+        public int StructSize;
+        public nint ProviderName;
+        public nint ProviderVersion;
+        public nint SyncRootIdentity;
+        public int SyncRootIdentityLength;
+        public nint FileIdentity;
+        public int FileIdentityLength;
+        public Guid ProviderId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CF_SYNC_POLICIES
+    {
+        public int StructSize;
+        public int Hydration;
+        public int Population;
+        public int InSync;
+        public int HardLink;
+        public int PlaceholderManagement;
+    }
+
+    [DllImport("cldapi", CharSet = CharSet.Unicode)]
+    private static extern int CfRegisterSyncRoot(string ruta, ref CF_SYNC_REGISTRATION registro, ref CF_SYNC_POLICIES normas, int opciones);
+
+    [DllImport("cldapi", CharSet = CharSet.Unicode)]
+    private static extern int CfUnregisterSyncRoot(string ruta);
 
     [Theory]
     [InlineData("programador", "A05", "763")]

@@ -20,13 +20,14 @@ public class CadenaLargaPruebas
 
         for (var i = 0; i < Facturas; i++)
         {
-            e.Reloj.Ahora = e.Reloj.Ahora.AddHours(6);
+            e.Reloj.Ahora = e.Reloj.Ahora.AddHours(18); // De enero de 2027 a febrero de 2029
             e.Emitir(e.Borrador(i % 3 == 0 ? e.Marta : e.Norte, e.Linea("1", (10 + i % 90).ToString(CultureInfo.InvariantCulture))));
         }
 
         // Cada año empieza en el 1 y no se salta ninguno
         var emitidas = e.Facturas.Listar(new FiltroFacturas { Limite = 5000 });
         Assert.Equal(Facturas, emitidas.Count);
+        Assert.Equal([2029, 2028, 2027], emitidas.Select(f => f.Fecha!.Value.Year).Distinct());
         Assert.All(emitidas.GroupBy(f => f.Fecha!.Value.Year), anio =>
             Assert.Equal(Enumerable.Range(1, anio.Count()).Select(n => $"F-{anio.Key}-{n:0000}"), anio.Select(f => f.NumSerie!).Order(StringComparer.Ordinal)));
 

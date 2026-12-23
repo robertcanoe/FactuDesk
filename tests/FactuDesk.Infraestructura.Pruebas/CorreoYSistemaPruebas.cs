@@ -324,3 +324,42 @@ public class SistemaPruebas
         Assert.Contains("No encontramos la impresora", Assert.Throws<ImpresionException>(() => new ImpresoraWindows().Imprimir(new GeneradorPdf().Generar(PdfPruebas.Ejemplo()), "x", "No existe")).Message, StringComparison.Ordinal);
     }
 }
+
+public class RegistroErroresPruebas
+{
+    [Theory]
+    [InlineData("El NIF 12345678Z no vale", "El NIF [número] no vale")]
+    [InlineData("No se encuentra «Marta Gil»", "No se encuentra «…»")]
+    [InlineData("Could not find file 'C:\\Users\\ana\\datos.db'", "Could not find file «…»")]
+    [InlineData("C:\\Users\\ana\\FactuDeskDatos\\x", "C:\\Users\\[usuario]\\FactuDeskDatos\\x")]
+    [InlineData("rechazado marta@ejemplo.example ahora", "rechazado [correo] ahora")]
+    [InlineData("la F-2027-0014 de 1.234,56 €", "la [número] de [número] €")]
+    [InlineData("cuenta ES91 2100 0418 4502 0005 1332", "cuenta [número]")]
+    [InlineData("timeout after 30 s", "timeout after 30 s")]
+    public void No_deja_datos_personales(string mensaje, string anotado) => Assert.Equal(anotado, RegistroErrores.Tachar(mensaje));
+
+    [Fact]
+    public void Anota_el_fallo_y_hace_un_informe_sin_la_base_de_datos()
+    {
+        using var carpeta = new CarpetaTemporal();
+        var registro = new RegistroErrores(carpeta.En("registros"), "1.0.0");
+        try
+        {
+            throw new InvalidOperationException("Falla con marta@ejemplo.example", new IOException("disco \"USB de Ana\""));
+        }
+        catch (InvalidOperationException e)
+        {
+            registro.Anotar("Prueba", e);
+        }
+
+        registro.GuardarInforme(carpeta.En("informe.zip"));
+        using var zip = System.IO.Compression.ZipFile.OpenRead(carpeta.En("informe.zip"));
+        Assert.Equal(2, zip.Entries.Count);
+        using var lector = new StreamReader(zip.Entries.First(x => x.Name.EndsWith(".log", StringComparison.Ordinal)).Open());
+        var texto = lector.ReadToEnd();
+        Assert.Contains("InvalidOperationException", texto, StringComparison.Ordinal);
+        Assert.Contains(nameof(Anota_el_fallo_y_hace_un_informe_sin_la_base_de_datos), texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("marta", texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("USB de Ana", texto, StringComparison.Ordinal);
+    }
+}

@@ -52,6 +52,9 @@ public interface IGeneradorPdf
 
     /// <summary>Una hoja de texto: la de recuperación o la declaración responsable.</summary>
     byte[] Generar(HojaImprimible hoja);
+
+    /// <summary>Varias hojas en un solo PDF, cada una en su página.</summary>
+    byte[] Generar(IReadOnlyList<HojaImprimible> hojas);
 }
 
 /// <summary>Copia de los PDF en una carpeta normal, para que el usuario los tenga a mano sin abrir el programa.</summary>

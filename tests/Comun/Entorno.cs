@@ -39,6 +39,8 @@ internal sealed class PdfDePrueba : IGeneradorPdf
     public bool Falla { get; set; }
     public HojaImprimible? UltimaHoja { get; private set; }
 
+    public byte[] Generar(IReadOnlyList<HojaImprimible> hojas) => Generar(hojas[0]);
+
     public byte[] Generar(HojaImprimible hoja)
     {
         UltimaHoja = hoja;

@@ -41,22 +41,27 @@ public sealed class GeneradorPdf : IGeneradorPdf
             .WithSettings(Ajustes).GeneratePdf();
     }
 
-    public byte[] Generar(HojaImprimible hoja)
+    public byte[] Generar(HojaImprimible hoja) => Generar([hoja]);
+
+    public byte[] Generar(IReadOnlyList<HojaImprimible> hojas)
     {
-        ArgumentNullException.ThrowIfNull(hoja);
-        return Document.Create(d => d.Page(p =>
+        ArgumentNullException.ThrowIfNull(hojas);
+        return Document.Create(d =>
         {
-            Formato(p, 10.5f);
-            p.Content().Column(c =>
+            foreach (var hoja in hojas) d.Page(p =>
             {
-                c.Spacing(11);
-                c.Item().Text(hoja.Titulo).FontSize(17).Bold();
-                if (hoja.Subtitulo is not null) c.Item().Text(hoja.Subtitulo).FontColor(Suave);
-                foreach (var b in hoja.Bloques) Bloque(c.Item(), b);
-                if (hoja.Pie is not null) c.Item().Text(hoja.Pie).FontSize(Pie).FontColor(Suave);
+                Formato(p, 10.5f);
+                p.Content().Column(c =>
+                {
+                    c.Spacing(11);
+                    c.Item().Text(hoja.Titulo).FontSize(17).Bold();
+                    if (hoja.Subtitulo is not null) c.Item().Text(hoja.Subtitulo).FontColor(Suave);
+                    foreach (var b in hoja.Bloques) Bloque(c.Item(), b);
+                    if (hoja.Pie is not null) c.Item().Text(hoja.Pie).FontSize(Pie).FontColor(Suave);
+                });
+                NumeroDePagina(p.Footer());
             });
-            NumeroDePagina(p.Footer());
-        })).WithMetadata(new DocumentMetadata { Title = hoja.Titulo, Language = "es-ES", Creator = "FactuDesk", Producer = "FactuDesk" }).WithSettings(Ajustes).GeneratePdf();
+        }).WithMetadata(new DocumentMetadata { Title = hojas[0].Titulo, Language = "es-ES", Creator = "FactuDesk", Producer = "FactuDesk" }).WithSettings(Ajustes).GeneratePdf();
     }
 
     /// <summary>PDF/A: pensado para conservarse durante años y abrirse igual.</summary>

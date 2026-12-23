@@ -27,7 +27,7 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | **Uso propio** | **No quita** las obligaciones: hace falta un programa adaptado y una declaración responsable en cada versión. **La firma el propio autónomo, que es el productor.** Sí quita lo que es solo de quien vende programas | [§5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio) |
 | **Plazos** | Programa adaptado **antes del 6-10-2028**, confirmado tras la convalidación del RDL 43/2026. Se puede empezar antes | [Calendario](LEGAL_REQUIREMENTS.md#2-calendario) |
 | **Andalucía** | Ninguna norma propia de facturación. Sí una de consumo: sin local abierto al público, presupuestos y facturas informan de las hojas de quejas | [§4.15](LEGAL_REQUIREMENTS.md#415-clientes-particulares-y-normativa-andaluza) |
-| **Factura electrónica** | Un PDF no lo es. Desde el 6-10-2028, a clientes empresa habrá que enviarles un formato estructurado por la vía oficial | [§4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
+| **Factura electrónica** | Un PDF no lo es. Entre empresas habrá que **emitirlas y recibirlas** en un formato estructurado, por la vía oficial, **desde el 6-10-2028**. Comunicar estados y pagos, por ser persona física, **desde el 6-10-2029** | [§4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
 | **Tecnología** | C# con .NET 10, interfaz Avalonia y base de datos SQLite local cifrada. Funciona sin internet. **Nada en la nube, sin servidores ni costes recurrentes** | [ARCHITECTURE](ARCHITECTURE.md) |
 | **Datos** | Una factura emitida no se puede borrar ni cambiar: lo impide la propia base de datos | [DATABASE_DESIGN](DATABASE_DESIGN.md) |
 | **Interfaz** | Siete secciones, lenguaje corriente, y el programa propone todo lo que puede deducir | [UX_UI_PLAN](UX_UI_PLAN.md) |
@@ -42,7 +42,7 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 
 | Fuera de la versión 1 | Motivo |
 |---|---|
-| Factura electrónica estructurada | No es obligatoria hasta octubre de 2028 y faltan especificaciones. Tiene fase propia, la 15, y fecha límite |
+| Factura electrónica estructurada | No es obligatoria hasta el 6 de octubre de 2028 y faltan especificaciones. Tiene fase propia, la 15, y fecha límite |
 | Tiques (facturas simplificadas) | No se pedían. Se incorporan si hacen falta (D-05) |
 | País Vasco y Navarra | Otra normativa, que aquí no se aplica |
 | Canarias, Ceuta y Melilla | No hacen falta: el domicilio fiscal está en Córdoba |

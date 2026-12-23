@@ -30,7 +30,7 @@ Describe la versión 1.0 tal como está hecha, a 23-12-2026. Lo que se comprobó
    y de la comodidad.
 2. **El usuario no es informático.** No sabe qué es un puerto SMTP ni un certificado. Cada fallo debe decirle qué pasa y qué hacer.
 3. **Lo desarrolla, lo mantiene y lo usa la misma persona**, con ayuda de una IA. Menos piezas, menos dependencias.
-4. **Debe durar.** La normativa ya obliga a volver sobre él en 2028 y 2029.
+4. **Debe durar.** La normativa ya obliga a volver sobre él en 2028.
 5. **Habrá una app en el móvil, pero después.** No puede retrasar ni complicar la versión 1. Hoy solo se prepara lo que no cuesta nada ([§16](#16-preparado-para-el-futuro)).
 
 ## 3. Alternativas estudiadas
@@ -625,7 +625,7 @@ Lo que se deja preparado cuesta casi nada. Lo demás **no se construye**.
 | Función futura | Qué queda preparado | Qué faltaría |
 |---|---|---|
 | **App de Android y sincronización** | Las seis reglas de [§16.3](#163-qué-cumple-ya-la-versión-1) | API, sincronización y app: **etapas 3 y 4**, en los apartados siguientes |
-| Factura electrónica B2B (obligatoria en 2028) | Unidades, formas de pago y categorías de IVA codificadas; tipo de cliente; `documento.clase = FACTURA_ELECTRONICA` | Generar UBL y conectarse a la SPFE. **Fase 15** |
+| Emitir facturas electrónicas B2B (obligatorio desde el 6-10-2028) | Unidades, formas de pago y categorías de IVA codificadas; tipo de cliente; `documento.clase = FACTURA_ELECTRONICA` | Generar UBL y conectarse a la SPFE. **Fase 15** |
 | Dos ordenadores que emiten | Emisión en un solo punto | Son dos SIF, con cadenas y series distintas. No está previsto |
 | Varias personas | `auditoria.usuario` | Identidad y permisos |
 | Banca y conciliación | Cobros con referencia y fecha | Importar Norma 43 y proponer coincidencias |

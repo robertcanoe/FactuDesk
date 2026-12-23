@@ -692,7 +692,9 @@ herramientas/                          publicar.ps1: compila, firma el paquete y
 
 ### Fase 15 · Factura electrónica entre empresas — XL
 
-**Objetivo.** Cumplir la obligación que empieza el **6 de octubre de 2028**. Conviene **empezarla a principios de 2028**, y no antes de que la AEAT cierre las especificaciones.
+**Objetivo.** Emitir por la vía oficial las facturas a empresas españolas, obligatorio desde el **6 de octubre de 2028**. Conviene **empezarla a principios de 2028**, y no antes de que la AEAT cierre las especificaciones.
+
+**Fuera de esta fase.** Recibir las facturas electrónicas de los proveedores, obligatorio el mismo día, y comunicar sus estados y pagos, obligatorio para una persona física desde el **6 de octubre de 2029**. FactuDesk no lleva gastos: se hace en la solución pública de la AEAT.
 
 **Leer antes.** [LEGAL_REQUIREMENTS.md §4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026), y las especificaciones de la SPFE que existan entonces.
 
@@ -700,7 +702,7 @@ herramientas/                          publicar.ps1: compila, firma el paquete y
 
 **Archivos.** Biblioteca nueva, `Fiscal.FacturaElectronica/{Ubl,Spfe}`, y ampliación de la emisión y del detalle.
 
-**Funcionalidades.** Generar la factura en UBL según EN 16931, con los datos que falten (categorías de IVA y tipo de retención). Enviarla a la solución pública con el certificado. Consultar si el cliente la acepta y la paga. Distinguir a quién se le manda electrónica y a quién PDF.
+**Funcionalidades.** Generar la factura en UBL según EN 16931, con los datos que falten (categorías de IVA y tipo de retención). Enviarla a la solución pública con el certificado. Consultar si el cliente la acepta y la paga: una sociedad lo comunica desde 2028; otro autónomo, desde el 6-10-2029. Distinguir a quién se le manda electrónica y a quién PDF.
 
 **Dependencias.** Fase 14. Especificaciones de la SPFE y confirmación de que un programa de escritorio puede conectarse directamente.
 

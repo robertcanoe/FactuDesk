@@ -288,9 +288,9 @@ Ninguna afecta a importes, numeración, registros ni copias.
 - [ ] **20 de mayo de 2027:** alta del autónomo en Hoj@, si trabaja para particulares (fuera de este programa)
 - [ ] **Durante 2027:** Google extiende a todo el mundo el registro de las apps instaladas fuera de su tienda. Afecta a la etapa 4
 - [ ] **Principios de 2028:** empezar la fase 15, factura electrónica. Pasa por delante de las etapas 3 y 4
-- [ ] **6 de octubre de 2028:** obligatorios VERI\*FACTU y la factura electrónica con clientes empresa
+- [ ] **6 de octubre de 2028:** obligatorios VERI\*FACTU y la factura electrónica entre empresas, tanto **emitirla** (fase 15) como **recibirla** (fuera de este programa)
 - [ ] **Antes de noviembre de 2028:** cambiar de versión de .NET (la 10 deja de tener soporte el 14-11-2028)
-- [ ] **6 de octubre de 2029:** comunicar el pago de las facturas electrónicas recibidas (fuera de este programa)
+- [ ] **6 de octubre de 2029:** obligatorio para una persona física comunicar los **estados y pagos** de las facturas electrónicas recibidas (fuera de este programa)
 
 ## Ideas
 

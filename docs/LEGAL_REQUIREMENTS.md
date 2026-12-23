@@ -43,10 +43,11 @@ Cada requisito lleva una etiqueta:
    reintenta el envío al menos cada hora y se avisa de cuántos faltan. No contradice el requisito de trabajar sin red.
 7. **La fecha de expedición no se elige.** Debe coincidir con el momento en que se genera el registro. Lo que el usuario
    indica es la **fecha de la operación**.
-8. **Un PDF no es la factura electrónica obligatoria.** Desde el **6 de octubre de 2028**, las facturas a empresas y
-   profesionales establecidos en España deberán emitirse en formato estructurado y viajar por una plataforma privada o por la
+8. **Un PDF no es la factura electrónica obligatoria.** Desde el **6 de octubre de 2028**, las facturas entre empresas y
+   profesionales establecidos en España deberán **emitirse y recibirse** en formato estructurado, por una plataforma privada o por la
    solución pública de la AEAT. Enviarlas por correo electrónico en PDF **no servirá** para esos clientes. Seguirá
-   sirviendo para particulares y clientes extranjeros.
+   sirviendo para particulares y clientes extranjeros. **Comunicar los estados y los pagos** es aparte: para una persona física, desde el
+   **6 de octubre de 2029**.
 9. **Una factura emitida no se borra ni se modifica nunca.** Se corrige con una factura rectificativa (casi siempre), con
    un registro de anulación (solo si la factura no debió existir) o con una subsanación (errores internos del registro).
 10. **Córdoba es territorio común:** se aplica la normativa estatal completa y la gestiona la AEAT. Andalucía no tiene normas propias de
@@ -74,11 +75,14 @@ Cada requisito lleva una etiqueta:
 | 20-05-2027 | Alta en Hoj@, si trabaja para particulares | El autónomo, no el programa | Orden de la Junta de Andalucía de 24-4-2026 |
 | 06-10-2027 | Factura electrónica B2B obligatoria para quien facture más de 8 M€. Durante 12 meses deben acompañarla de un PDF | Grandes proveedores del autónomo | RD 238/2026, DF 4.ª y DT 2.ª |
 | **06-10-2028** | **Antes de este día, el autónomo debe usar un programa adaptado a VERI\*FACTU** | **Usuarios** | RD 1007/2023, DF 4.ª (redacción del RDL 43/2026) |
-| **06-10-2028** | **Factura electrónica B2B obligatoria para el resto** | **El autónomo, con clientes empresa** | RD 238/2026, DF 4.ª.1.b) |
-| 06-10-2029 | Las personas físicas deben comunicar el pago o rechazo de las facturas electrónicas **recibidas** | El autónomo como cliente | RD 238/2026, DT 3.ª |
+| **06-10-2028** | **Factura electrónica B2B obligatoria para el resto: emitirlas y recibirlas** | **El autónomo, con clientes y proveedores empresa** | RD 238/2026, art. 6.1 y DF 4.ª.1.b) |
+| **06-10-2029** | **Comunicar los estados y los pagos** de las facturas electrónicas recibidas. Un año más tarde, por ser persona física y no pasar de 8 M€. Hasta entonces es voluntario | El autónomo, como cliente de sus proveedores | RD 238/2026, arts. 10 y 12, y DT 3.ª |
 
 **De dónde sale el 6 de octubre de 2028.** La orden de la solución pública entró en vigor el 6-10-2026. El RD 238/2026 da 24 meses desde ese día a quien no pasa de 8 millones, y el RD 1007/2023 remite a ese mismo plazo. La AEAT lo resume así:
 «los obligados tributarios deberán tener adaptados sus SIF **antes del 6 de octubre de 2028**». Comprobado el 23-12-2026 en los tres textos del BOE y en las dos páginas de la AEAT.
+
+**Y el 6 de octubre de 2029.** Ese aplazamiento de 24 meses alcanza a emitir y a recibir. Para informar de los estados, la disposición transitoria 3.ª da **doce meses más**, y solo a las personas físicas y a las entidades en atribución de rentas que no pasen de 8 millones. Una **sociedad** del
+mismo tamaño lo hace desde 2028. La AEAT lo dice igual en su calendario: «a los 24 meses (6 de octubre de 2028)» y «a los 36 meses (6 de octubre de 2029)». Comprobado el 23-12-2026 en el texto del BOE y en la página de la AEAT.
 
 **El RDL 43/2026**, que fijó ese plazo, está en vigor desde el 26-11-2026 y **lo convalidó la Diputación Permanente del Congreso el 22-12-2026**. Figuraba en el [orden del día oficial](https://www.congreso.es/backoffice_doc/atp/orden_dia/DP_013_122026.pdf), y el
 resultado lo publican [dos](https://www.eldiariodemadrid.es/politica/congreso-prorroga-impuesto-banca-medidas-fiscales-autonomos-verifactu-2028/20261222161817150113.html) [medios](https://aqui.madrid/diputacion-permanente-cinco-decretos-diciembre-2026). El acuerdo
@@ -192,8 +196,18 @@ Desarrollada en [§6](#6-especificación-verifactu-para-implementar). Puntos pro
 
 ### 4.5 Factura electrónica entre empresas (Ley 18/2022, RD 238/2026 y Orden HAC/1028/2026)
 
-- **[O] Desde el 6-10-2028** para este autónomo, en operaciones con empresarios o profesionales establecidos en España.
-  Quedan fuera los particulares, los clientes extranjeros y las facturas simplificadas sin datos del cliente.
+Para un autónomo **persona física** que no pasa de 8 millones hay **dos fechas**:
+
+| Obligación | Desde | Norma | ¿La cubrirá este programa? |
+|---|---|---|---|
+| **Emitir** las facturas a empresarios y profesionales establecidos en España | **6-10-2028** | Art. 6.1 y DF 4.ª.1.b) | Sí, en la **fase 15** |
+| **Recibir** las de sus proveedores | **6-10-2028** | Las mismas. Si no se acuerda con el proveedor una plataforma privada, se entiende que se elige la solución pública (art. 6.1) | No: no lleva gastos. Se ven en la solución pública |
+| **Comunicar los estados y los pagos** de las que recibe: si la acepta o la rechaza, cuándo la ha pagado entera, y las fechas | **6-10-2029**. Antes es voluntario | Arts. 10 y 12, y **DT 3.ª** | No, por lo mismo. Se puede hacer en el formulario gratuito de la AEAT |
+
+- El plazo para comunicar cada estado es de 4 días naturales, sin contar sábados, domingos ni festivos nacionales (arts. 10.3 y 12.3).
+- **Quien emite no está obligado a comunicar el cobro.** Puede hacerlo si quiere (art. 12.4).
+- **Los clientes que sean sociedades** sí deben comunicar desde 2028 si aceptan y cuándo pagan las facturas de este autónomo: la DT 3.ª no las incluye.
+- Quedan fuera los particulares, los clientes extranjeros y las facturas simplificadas sin datos del cliente.
 - **[T]** Mensaje estructurado según el modelo europeo **EN 16931**, en sintaxis UBL, CII, EDIFACT o Facturae.
 - **[O]** Solo hay **dos vías**: una plataforma privada que cumpla los requisitos, o la **solución pública de facturación electrónica (SPFE)** de la
   AEAT, gratuita. La AEAT dice expresamente que **no valen** el correo electrónico ni las conexiones directas entre
@@ -202,9 +216,6 @@ Desarrollada en [§6](#6-especificación-verifactu-para-implementar). Puntos pro
   archivos adjuntos embebidos.
 - **Este programa no puede ser «plataforma privada»**: exige ISO/IEC 27001, protocolos AS2 o AS4 e interconexión con
   cualquier otra plataforma. El camino es **conectarse directamente a la SPFE** con el certificado del autónomo.
-- **[O] Desde el 6-10-2029**, las personas físicas deben comunicar el pago o rechazo de las facturas electrónicas que
-  **reciban**, en 4 días naturales sin contar sábados, domingos ni festivos nacionales. Afecta a facturas de proveedores, que
-  este programa no gestiona; se puede hacer en el formulario gratuito de la AEAT.
 - **Se complementa con VERI\*FACTU, no lo sustituye.** La factura estructurada debe salir de un programa adaptado y llevar la URL del QR como
   campo.
 
@@ -369,7 +380,7 @@ La pregunta útil no es «¿se vende?», sino «¿quién hace qué?». Unas obli
 | No **tener** un programa sin certificar o alterado: 50.000 € por ejercicio | Quien factura | **Sí**, cuando sea exigible | LGT 201 bis.2 y 4 |
 | Dejar que la AEAT acceda a los registros, con las claves necesarias | Quien factura | **Sí** | RD 1007/2023, art. 14.1 |
 | Facturación, IVA, IRPF, libros registro, conservación, efectivo y protección de datos | Quien factura | **Sí**, igual que con cualquier programa | [§4](#4-qué-exige-cada-norma) |
-| Factura electrónica con clientes empresa desde el 6-10-2028 | Quien factura | **Sí** | [§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
+| Factura electrónica con otras empresas: emitirla y recibirla desde el 6-10-2028, y comunicar estados y pagos desde el 6-10-2029 | Quien factura | **Sí** | [§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
 | Integridad, conservación, trazabilidad e inalterabilidad de los registros | Quien factura y quien produce | **Sí** | LGT 29.2.j) y RD 1007/2023, art. 8. Cómo se cumple: [§6](#6-especificación-verifactu-para-implementar) |
 | Declaración responsable en cada versión, visible en el programa | Quien produce | **Sí** | Art. 13.1 y 13.2. La AEAT, sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación». Y añade: «Si el software hubiera sido desarrollado por la propia empresa, será esta la que deba certificarlo» |
 | Guardar las declaraciones de **todas** las versiones y enseñarlas si las piden | Quien produce | **Sí** | Art. 13.3 |
@@ -755,7 +766,7 @@ mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([exp
 | L-21 | Registro de auditoría de operaciones | [R] | Hecho | |
 | L-22 | Aviso de pagos en efectivo de 1.000 € o más | [R] | Hecho | |
 | L-23 | Aviso de plazos de pago de más de 60 días | [R] | Hecho | |
-| L-24 | Factura electrónica B2B por la SPFE | [O] desde 6-10-2028 | **No está.** Fase 15 | Hacerla antes de esa fecha |
+| L-24 | Emitir facturas electrónicas B2B por la SPFE. Recibirlas, y comunicar estados y pagos, queda fuera del programa ([§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026)) | [O] desde 6-10-2028 | **No está.** Fase 15 | Hacerla antes de esa fecha |
 | L-25 | Facturas simplificadas | [Op] | No están | D-05 |
 | L-26 | Facturae para la Administración | [Op] | No está. A la Administración se le factura fuera del programa | |
 | L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | Hecho: sin ella no deja enviarla | |

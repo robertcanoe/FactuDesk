@@ -52,6 +52,10 @@ wevtutil sl Security /ms:209715200
 auditpol /set /subcategory:$conexiones /success:enable /failure:enable | Out-Null
 $comienzo = Get-Date
 
+# Las carpetas del ordenador en las que cualquier cuenta puede dejar algo, como están antes de empezar
+function Comunes { @(Get-ChildItem 'C:\ProgramData', 'C:\Users\Public', 'C:\Windows\Temp' -Recurse -Force -File -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\' -Force) }
+$comunes = [Collections.Generic.HashSet[string]]::new([string[]]@(Comunes | ForEach-Object FullName))
+
 Write-Host '── El instalador'
 $instalador = Join-Path $Uno 'FactuDeskPruebas-win-Setup.exe'
 Write-Host "SHA-256: $((Get-FileHash $instalador).Hash.ToLowerInvariant()) · versión: $((Get-Item $instalador).VersionInfo.FileVersion) · firma digital: $((Get-AuthenticodeSignature $instalador).Status)"
@@ -102,7 +106,9 @@ $firmas = @(Get-ChildItem $programa -Recurse -Include *.exe, *.dll | Get-Authent
 Write-Host "Archivos por firma digital: $(($firmas | Group-Object Status | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ' · ')"
 $raras = @($firmas | Where-Object { "$($_.Status)" -notin 'Valid', 'NotSigned' } | ForEach-Object { "$(Split-Path $_.Path -Leaf) ($($_.Status))" })
 Comprobar "los firmados por su fabricante siguen intactos $($raras -join ', ')" ($raras.Count -eq 0)
-Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { Write-Host "  $((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" }
+Write-Host '::group::Suma de cada archivo instalado, para compararlos con los de otro instalador'
+Get-ChildItem (Join-Path $programa 'current') -File | ForEach-Object { Write-Host "suma $((Get-FileHash $_.FullName).Hash.ToLowerInvariant()) $($_.Name)" }
+Write-Host '::endgroup::'
 $propios = Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($_.FullName)) }
 Comprobar 'lo propio no lleva dentro carpetas, cuentas ni enlaces de quien lo compila' ($propios.Count -eq 5 -and -not ($propios -cmatch 'MPDB|\.pdb|githubusercontent|\\Users\\|/home/'))
 Comprobar 'incluye las licencias' ((Test-Path (Join-Path $programa 'current\LICENCIAS.txt')) -and (Test-Path (Join-Path $programa 'current\LICENCIAS-dotnet.txt')))
@@ -281,9 +287,14 @@ Get-Content (Join-Path $publica 'registro.txt') | Where-Object { $_.Trim() } | F
 Comprobar 'ya no consta como programa instalado' (-not (Select-String -Path (Join-Path $publica 'registro.txt') -Pattern 'Uninstall\\FactuDesk' -Quiet))
 net user $otro /delete | Out-Null
 Remove-Item -Recurse -Force $publica, $entrega
-$fuera = @('C:\ProgramData', 'C:\Users\Public', 'C:\Windows\Temp' | Get-ChildItem -Recurse -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\' -Force) | Where-Object Name -match 'factudesk|velopack' | ForEach-Object FullName
+$nuevos = @(Comunes | Where-Object { -not $comunes.Contains($_.FullName) })
+# .NET apunta en una carpeta suya, con archivos vacíos, qué bibliotecas usan los programas. Lo hace con todos
+$marcas = @($nuevos | Where-Object FullName -match '\\NetFramework\\BreadcrumbStore\\')
+Write-Host "Marcas de .NET: $($marcas.Count), $(($marcas | Measure-Object Length -Sum).Sum + 0) bytes en total. $(($marcas | Select-Object -First 4 | ForEach-Object Name) -join ' · ')"
+Comprobar 'las marcas de .NET están vacías y no nombran a FactuDesk' (-not ($marcas | Where-Object { $_.Length -gt 0 -or $_.Name -match 'factudesk' }))
+$fuera = @($nuevos | Where-Object { $_.FullName -match 'factudesk|velopack' -and $_.FullName -notmatch '\\BreadcrumbStore\\' } | ForEach-Object FullName)
 $fuera | ForEach-Object { Write-Host "      $_" }
-Comprobar 'ni ha dejado nada en las carpetas comunes del ordenador' (@($fuera).Count -eq 0)
+Comprobar 'ni ha dejado nada en las carpetas comunes del ordenador' ($fuera.Count -eq 0)
 }
 
 Write-Host '── ¿Con quién ha hablado?'

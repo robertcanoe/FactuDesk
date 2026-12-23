@@ -12,7 +12,7 @@ Una prueba personal de la **edición de pruebas**, con datos inventados y **sin 
 
 En tu Windows de siempre, **sin abrirlo todavía**:
 
-1. Crea la carpeta `C:\FactuDeskPrueba` y pon en ella los archivos de la entrega: `FactuDeskPruebas-win-Setup.exe`, `LEEME.txt`, [`prueba-aislada.wsb`](../herramientas/prueba-aislada.wsb) y esta guía en PDF, para tenerla a mano sin internet.
+1. Crea la carpeta `C:\FactuDeskPrueba` y pon en ella los archivos de la entrega: `FactuDeskPruebas-win-Setup.exe`, `LEEME.txt`, [`prueba-aislada.wsb`](../herramientas/prueba-aislada.wsb) y esta guía en PDF, para tenerla a mano sin internet. Si al descargarlo el navegador avisa de que no lo conoce, elige conservarlo: abrirlo es otra cosa, y viene después de comprobar la suma.
 2. En el menú Inicio abre **Terminal** (o PowerShell) y escribe:
 
 <!-- suma -->
@@ -134,6 +134,8 @@ Por último, sal de la cuenta y quítala desde la tuya: *Configuración → Cuen
 | Los PDF | `%USERPROFILE%\Facturas de prueba` | Tú, en el paso 2 |
 | El registro técnico del instalador, sin datos de facturación | `%LOCALAPPDATA%\velopack` | Tú, en el paso 2 |
 | Copias, hojas y archivos exportados | Donde los guardaras. En un USB, los `.copia` y `factudesk-destino.txt` | Tú, en el paso 3 |
+
+El programa no escribe nada más. Windows y .NET sí apuntan por su cuenta, como con cualquier programa, cuáles se abren y qué bibliotecas usan. Ahí no hay datos tuyos ni de tus facturas.
 
 ## 8. Apunta el resultado
 

@@ -477,7 +477,8 @@ El riesgo real de cifrar es perder la clave. Si solo la protegiera Windows, **al
 
 - La base de datos se cifra con una clave aleatoria de 256 bits.
 - Esa clave se guarda dos veces: protegida por la cuenta de Windows (uso diario, invisible) y cifrada con una **clave de recuperación** (AES-256-GCM, clave derivada con PBKDF2-SHA256).
-- La clave de recuperación la genera el programa: 26 caracteres en grupos, sin letras confundibles.
+- La clave de recuperación la genera el programa: 25 caracteres en cinco grupos de cinco, sin letras confundibles. Equivale a 120 bits al azar; el último carácter es de control y detecta una letra mal copiada.
+- La clave cifrada se guarda también junto a los datos (`recuperacion.json`). Si Windows deja de poder abrir la suya, por ejemplo al restablecer la contraseña de la cuenta, basta con la hoja: no hace falta una copia.
 - El asistente inicial imprime **dos ejemplares de la hoja de recuperación**, uno para casa y otro para fuera, y pide escribir dos de los grupos para confirmar que se guardó. No se puede omitir en silencio.
 - Se puede volver a imprimir desde Configuración: el programa la conserva dentro de la propia base cifrada.
 - **Red de seguridad adicional:** «Exportar todo en formato abierto» crea una carpeta con los PDF, un Excel y los XML, legible sin el programa.

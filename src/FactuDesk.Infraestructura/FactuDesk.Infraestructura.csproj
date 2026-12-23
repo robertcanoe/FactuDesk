@@ -2,7 +2,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
-    <PackageReference Include="Dapper" />
     <PackageReference Include="QuestPDF" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="bblanchon.PDFium.Win32" />
@@ -11,6 +10,10 @@
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="System.Drawing.Common" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migraciones/*.sql" LogicalName="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="FactuDesk.Infraestructura.Pruebas" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../FactuDesk.Aplicacion/FactuDesk.Aplicacion.csproj" />

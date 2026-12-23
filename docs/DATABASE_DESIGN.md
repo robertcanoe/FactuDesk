@@ -320,6 +320,7 @@ CREATE TABLE factura (
   fecha_expedicion      TEXT,
   fecha_operacion       TEXT,
   fecha_vencimiento     TEXT,
+  dias_vencimiento      INTEGER CHECK (dias_vencimiento BETWEEN 0 AND 365),   -- en el borrador; la fecha se fija al emitir
   emisor_version_id     INTEGER REFERENCES emisor_version(id),
 
   cliente_id            INTEGER REFERENCES cliente(id),
@@ -618,7 +619,7 @@ BEGIN SELECT RAISE(ABORT, 'FACTURA_TRANSICION_NO_VALIDA'); END;
 
 -- Salta si una sentencia intenta escribir en una columna protegida, aunque el valor sea el mismo.
 CREATE TRIGGER factura_emitida_inmutable BEFORE UPDATE OF
-  uid, procedencia, tipo, serie_id, numero, num_serie, fecha_expedicion, fecha_operacion, fecha_vencimiento,
+  uid, procedencia, tipo, serie_id, numero, num_serie, fecha_expedicion, fecha_operacion, fecha_vencimiento, dias_vencimiento,
   emisor_version_id, cliente_id, cliente_tipo, cliente_nombre, cliente_id_tipo, cliente_id_numero, cliente_id_pais,
   cliente_direccion, cliente_codigo_postal, cliente_localidad, cliente_provincia, cliente_pais,
   descripcion_operacion, observaciones, forma_pago_id, forma_pago_texto, iban_texto, tipo_rectificativa,
@@ -820,10 +821,11 @@ SELECT f.id AS factura_id, f.fecha_expedicion,
        f.base_total_c    - coalesce(o.base_c, 0)      AS base_c,
        f.cuota_total_c   - coalesce(o.cuota_c, 0)     AS cuota_c,
        f.recargo_total_c - coalesce(o.recargo_c, 0)   AS recargo_c,
+       f.base_retencion_c - coalesce(o.base_retencion_c, 0) AS base_retencion_c,
        f.retencion_c     - coalesce(o.retencion_c, 0) AS retencion_c
   FROM factura f
   LEFT JOIN (SELECT r.factura_id, sum(x.base_total_c) AS base_c, sum(x.cuota_total_c) AS cuota_c,
-                    sum(x.recargo_total_c) AS recargo_c, sum(x.retencion_c) AS retencion_c
+                    sum(x.recargo_total_c) AS recargo_c, sum(x.base_retencion_c) AS base_retencion_c, sum(x.retencion_c) AS retencion_c
                FROM factura_relacion r JOIN factura x ON x.id = r.relacionada_id
               WHERE r.clase = 'RECTIFICA' GROUP BY r.factura_id) o
          ON o.factura_id = f.id AND f.tipo_rectificativa = 'S'

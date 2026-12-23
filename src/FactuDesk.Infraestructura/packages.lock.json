@@ -27,12 +27,6 @@
           "SixLabors.Fonts": "[1.0.0, 3.0.0)"
         }
       },
-      "Dapper": {
-        "type": "Direct",
-        "requested": "[2.1.100, )",
-        "resolved": "2.1.100",
-        "contentHash": "zKwgGfxkDIVLGU2WIsl57DwTgj17+fa5v0u2eiVMxU92GXN2fRIn2M8QMGtyGFrPSbVOYKgGFxAxEFL6CB9tTw=="
-      },
       "MailKit": {
         "type": "Direct",
         "requested": "[5.0.0, )",

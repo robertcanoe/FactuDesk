@@ -1,0 +1,779 @@
+-- Migración inicial. Es el SQL de docs/DATABASE_DESIGN.md, secciones 4 a 7. Una prueba comprueba que coinciden.
+
+CREATE TABLE migracion (
+  version      INTEGER PRIMARY KEY,
+  nombre       TEXT NOT NULL,
+  sha256       TEXT NOT NULL,
+  aplicada_en  TEXT NOT NULL
+) STRICT;
+
+-- Preferencias sueltas: régimen fiscal, año de inicio, si hay local abierto al público, tiempo de bloqueo, carpeta de PDF, frecuencia de copias...
+CREATE TABLE ajuste (
+  clave          TEXT PRIMARY KEY,
+  valor          TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL
+) STRICT;
+
+-- Cada cambio en los datos del autónomo crea una fila nueva. La vigente es la de id más alto.
+CREATE TABLE emisor_version (
+  id               INTEGER PRIMARY KEY,
+  nombre_fiscal    TEXT NOT NULL CHECK (length(nombre_fiscal) BETWEEN 1 AND 120),
+  nombre_comercial TEXT,
+  nif              TEXT NOT NULL CHECK (length(nif) = 9),
+  direccion        TEXT NOT NULL,
+  codigo_postal    TEXT NOT NULL,
+  localidad        TEXT NOT NULL,
+  provincia        TEXT NOT NULL,
+  pais             TEXT NOT NULL DEFAULT 'ES' CHECK (length(pais) = 2),
+  telefono         TEXT,
+  email            TEXT,
+  web              TEXT,
+  iban             TEXT,
+  texto_pie        TEXT,                   -- hojas de reclamaciones, protección de datos, número de colegiado…
+  logo             BLOB,
+  logo_mime        TEXT,
+  creado_en        TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE unidad (
+  codigo      TEXT PRIMARY KEY,   -- UN/ECE Rec. 20, exigido por la factura electrónica
+  nombre      TEXT NOT NULL,
+  abreviatura TEXT NOT NULL,
+  orden       INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+-- Traduce «IVA 21 %» o «Cliente de otro país de la UE» a las claves de la AEAT.
+CREATE TABLE tratamiento_fiscal (
+  id                INTEGER PRIMARY KEY,
+  codigo            TEXT NOT NULL,
+  nombre            TEXT NOT NULL,
+  impuesto          TEXT NOT NULL DEFAULT '01' CHECK (impuesto IN ('01','02','03','05')),
+  clave_regimen     TEXT NOT NULL,
+  calificacion      TEXT CHECK (calificacion IN ('S1','S2','N1','N2')),
+  exencion          TEXT CHECK (exencion IN ('E1','E2','E3','E4','E5','E6','E7','E8')),
+  tipo_bp           INTEGER CHECK (tipo_bp BETWEEN 0 AND 10000),
+  recargo_bp        INTEGER CHECK (recargo_bp BETWEEN 0 AND 10000),
+  mencion           TEXT,
+  categoria_en16931 TEXT CHECK (categoria_en16931 IN ('S','Z','E','AE','K','G','O','L','M','N','D','F')),
+  motivo_vatex      TEXT,
+  vigente_desde     TEXT NOT NULL,
+  vigente_hasta     TEXT,
+  visible           INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0,1)),
+  orden             INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (codigo, vigente_desde),
+  CHECK ((calificacion IS NULL) <> (exencion IS NULL)),
+  CHECK (calificacion IS NOT 'S1' OR tipo_bp IS NOT NULL),
+  CHECK (calificacion IS NOT 'S2' OR tipo_bp = 0),
+  CHECK (calificacion IS 'S1' OR recargo_bp IS NULL),
+  CHECK (coalesce(calificacion, 'E') IN ('S1','S2') OR tipo_bp IS NULL)
+) STRICT;
+
+CREATE TABLE forma_pago (
+  id               INTEGER PRIMARY KEY,
+  nombre           TEXT NOT NULL UNIQUE,
+  codigo_en16931   TEXT,                    -- UNTDID 4461
+  texto_factura    TEXT NOT NULL,
+  muestra_iban     INTEGER NOT NULL DEFAULT 0 CHECK (muestra_iban IN (0,1)),
+  es_efectivo      INTEGER NOT NULL DEFAULT 0 CHECK (es_efectivo IN (0,1)),
+  dias_vencimiento INTEGER NOT NULL DEFAULT 0 CHECK (dias_vencimiento BETWEEN 0 AND 365),
+  activa           INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1)),
+  orden            INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+-- Una fila por serie y año. El código lleva el año: así cada año es una serie distinta y no se repite ningún número.
+CREATE TABLE serie (
+  id               INTEGER PRIMARY KEY,
+  uso              TEXT NOT NULL CHECK (uso IN ('FACTURA','RECTIFICATIVA','SIMPLIFICADA','PRESUPUESTO')),
+  prefijo          TEXT NOT NULL,
+  ejercicio        INTEGER NOT NULL CHECK (ejercicio BETWEEN 2024 AND 2100),
+  codigo           TEXT NOT NULL UNIQUE CHECK (length(codigo) BETWEEN 1 AND 30 AND codigo NOT GLOB '*[^A-Z0-9/-]*'),
+  digitos          INTEGER NOT NULL DEFAULT 4 CHECK (digitos BETWEEN 1 AND 9),
+  primer_numero    INTEGER NOT NULL DEFAULT 1 CHECK (primer_numero >= 1),
+  siguiente_numero INTEGER NOT NULL DEFAULT 1 CHECK (siguiente_numero >= 1),
+  predeterminada   INTEGER NOT NULL DEFAULT 0 CHECK (predeterminada IN (0,1)),   -- la que se propone al facturar
+  activa           INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1)),           -- 0 = ya no se ofrece
+  creada_en        TEXT NOT NULL
+) STRICT;
+CREATE UNIQUE INDEX ux_serie_predeterminada ON serie (uso, ejercicio) WHERE predeterminada = 1;
+
+CREATE TABLE correo_cuenta (
+  id               INTEGER PRIMARY KEY CHECK (id = 1),
+  servidor         TEXT NOT NULL,
+  puerto           INTEGER NOT NULL CHECK (puerto BETWEEN 1 AND 65535),
+  seguridad        TEXT NOT NULL CHECK (seguridad IN ('TLS','STARTTLS')),
+  usuario          TEXT NOT NULL,
+  autenticacion    TEXT NOT NULL CHECK (autenticacion IN ('CONTRASENA','OAUTH2')),
+  remitente_nombre TEXT NOT NULL,
+  remitente_email  TEXT NOT NULL,
+  secreto_ref      TEXT NOT NULL           -- nombre del secreto protegido por Windows; nunca la contraseña
+) STRICT;
+
+CREATE TABLE cliente (
+  id                INTEGER PRIMARY KEY,
+  uid               TEXT NOT NULL UNIQUE,
+  tipo              TEXT NOT NULL CHECK (tipo IN ('EMPRESA','PARTICULAR','ENTIDAD','ADMINISTRACION')),
+  nombre            TEXT NOT NULL CHECK (length(nombre) BETWEEN 1 AND 120),
+  nombre_busqueda   TEXT NOT NULL,         -- en minúsculas y sin tildes
+  id_tipo           TEXT NOT NULL DEFAULT 'NIF' CHECK (id_tipo IN ('NIF','02','03','04','05','06','07')),
+  id_numero         TEXT CHECK (length(id_numero) BETWEEN 1 AND 20),
+  id_pais           TEXT NOT NULL DEFAULT 'ES' CHECK (length(id_pais) = 2),
+  direccion         TEXT,
+  codigo_postal     TEXT,
+  localidad         TEXT,
+  provincia         TEXT,
+  pais              TEXT NOT NULL DEFAULT 'ES' CHECK (length(pais) = 2),
+  email             TEXT,
+  email_aceptado_en TEXT,                  -- cuándo aceptó recibir facturas por correo; NULL = no consta. A un particular hay que pedírselo expresamente
+  telefono          TEXT,
+  observaciones     TEXT,
+  lleva_retencion   INTEGER NOT NULL DEFAULT 0 CHECK (lleva_retencion IN (0,1)),
+  tratamiento_id    INTEGER REFERENCES tratamiento_fiscal(id),
+  forma_pago_id     INTEGER REFERENCES forma_pago(id),
+  dias_vencimiento  INTEGER CHECK (dias_vencimiento BETWEEN 0 AND 365),
+  estado            TEXT NOT NULL DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO','ARCHIVADO','BLOQUEADO')),
+  nif_comprobado_en TEXT,
+  creado_en         TEXT NOT NULL,
+  actualizado_en    TEXT NOT NULL
+) STRICT;
+CREATE INDEX ix_cliente_nombre ON cliente (nombre_busqueda);
+CREATE INDEX ix_cliente_numero ON cliente (id_numero);
+
+CREATE TABLE articulo (
+  id              INTEGER PRIMARY KEY,
+  uid             TEXT NOT NULL UNIQUE,
+  nombre          TEXT NOT NULL,
+  nombre_busqueda TEXT NOT NULL,
+  descripcion     TEXT NOT NULL,
+  precio_e4       INTEGER NOT NULL DEFAULT 0,
+  unidad_codigo   TEXT NOT NULL REFERENCES unidad(codigo),
+  tratamiento_id  INTEGER NOT NULL REFERENCES tratamiento_fiscal(id),
+  lleva_retencion INTEGER NOT NULL DEFAULT 1 CHECK (lleva_retencion IN (0,1)),
+  usos            INTEGER NOT NULL DEFAULT 0,
+  archivado       INTEGER NOT NULL DEFAULT 0 CHECK (archivado IN (0,1)),
+  creado_en       TEXT NOT NULL,
+  actualizado_en  TEXT NOT NULL
+) STRICT;
+CREATE INDEX ix_articulo_nombre ON articulo (nombre_busqueda);
+
+CREATE TABLE presupuesto (
+  id                INTEGER PRIMARY KEY,
+  uid               TEXT NOT NULL UNIQUE,
+  estado            TEXT NOT NULL DEFAULT 'BORRADOR'
+                    CHECK (estado IN ('BORRADOR','ENTREGADO','ACEPTADO','RECHAZADO','FACTURADO','DESCARTADO')),
+  serie_id          INTEGER REFERENCES serie(id),
+  numero            INTEGER,
+  num_serie         TEXT UNIQUE,
+  revision_doc      INTEGER NOT NULL DEFAULT 0,   -- sube con cada PDF entregado; los anteriores se conservan
+  fecha             TEXT NOT NULL,
+  valido_hasta      TEXT,
+  emisor_version_id INTEGER REFERENCES emisor_version(id),
+  cliente_id        INTEGER REFERENCES cliente(id),
+  titulo            TEXT,
+  observaciones     TEXT,
+  nota_interna      TEXT,
+  retencion_bp      INTEGER NOT NULL DEFAULT 0 CHECK (retencion_bp BETWEEN 0 AND 10000),
+  base_total_c      INTEGER NOT NULL DEFAULT 0,
+  cuota_total_c     INTEGER NOT NULL DEFAULT 0,
+  recargo_total_c   INTEGER NOT NULL DEFAULT 0,
+  total_c           INTEGER NOT NULL DEFAULT 0,
+  retencion_c       INTEGER NOT NULL DEFAULT 0,
+  suplidos_c        INTEGER NOT NULL DEFAULT 0,
+  total_pagar_c     INTEGER NOT NULL DEFAULT 0,
+  decidido_en       TEXT,
+  creado_en         TEXT NOT NULL,
+  actualizado_en    TEXT NOT NULL,
+  revision          INTEGER NOT NULL DEFAULT 1,
+  CHECK (total_c = base_total_c + cuota_total_c + recargo_total_c),
+  CHECK (total_pagar_c = total_c - retencion_c + suplidos_c),
+  CHECK (estado IN ('BORRADOR','DESCARTADO') OR num_serie IS NOT NULL)
+) STRICT;
+CREATE INDEX ix_presupuesto_cliente ON presupuesto (cliente_id);
+
+CREATE TABLE presupuesto_linea (
+  id              INTEGER PRIMARY KEY,
+  presupuesto_id  INTEGER NOT NULL REFERENCES presupuesto(id),
+  orden           INTEGER NOT NULL,
+  clase           TEXT NOT NULL DEFAULT 'CONCEPTO' CHECK (clase IN ('CONCEPTO','TEXTO','SUPLIDO')),
+  articulo_id     INTEGER REFERENCES articulo(id),
+  descripcion     TEXT NOT NULL,
+  cantidad_e4     INTEGER,
+  unidad_codigo   TEXT REFERENCES unidad(codigo),
+  precio_e4       INTEGER,
+  descuento_bp    INTEGER NOT NULL DEFAULT 0 CHECK (descuento_bp BETWEEN 0 AND 10000),
+  importe_c       INTEGER NOT NULL DEFAULT 0,
+  tratamiento_id  INTEGER REFERENCES tratamiento_fiscal(id),
+  lleva_retencion INTEGER NOT NULL DEFAULT 1 CHECK (lleva_retencion IN (0,1)),
+  UNIQUE (presupuesto_id, orden)
+) STRICT;
+
+CREATE TABLE factura (
+  id                    INTEGER PRIMARY KEY,
+  uid                   TEXT NOT NULL UNIQUE,
+  estado                TEXT NOT NULL DEFAULT 'BORRADOR'
+                        CHECK (estado IN ('BORRADOR','DESCARTADA','EMITIDA','ANULADA')),
+  -- PROPIA: emitida aquí. RECUPERADA: reconstruida desde la AEAT tras restaurar. IMPORTADA: de otro programa.
+  procedencia           TEXT NOT NULL DEFAULT 'PROPIA' CHECK (procedencia IN ('PROPIA','RECUPERADA','IMPORTADA')),
+  tipo                  TEXT NOT NULL DEFAULT 'F1' CHECK (tipo IN ('F1','F2','F3','R1','R2','R3','R4','R5')),
+  serie_id              INTEGER REFERENCES serie(id),
+  numero                INTEGER,
+  num_serie             TEXT CHECK (length(num_serie) BETWEEN 1 AND 60),
+  fecha_expedicion      TEXT,
+  fecha_operacion       TEXT,
+  fecha_vencimiento     TEXT,
+  dias_vencimiento      INTEGER CHECK (dias_vencimiento BETWEEN 0 AND 365),   -- en el borrador; la fecha se fija al emitir
+  emisor_version_id     INTEGER REFERENCES emisor_version(id),
+
+  cliente_id            INTEGER REFERENCES cliente(id),
+  cliente_tipo          TEXT CHECK (cliente_tipo IN ('EMPRESA','PARTICULAR','ENTIDAD','ADMINISTRACION')),
+  cliente_nombre        TEXT,
+  cliente_id_tipo       TEXT,
+  cliente_id_numero     TEXT,
+  cliente_id_pais       TEXT,
+  cliente_direccion     TEXT,
+  cliente_codigo_postal TEXT,
+  cliente_localidad     TEXT,
+  cliente_provincia     TEXT,
+  cliente_pais          TEXT,
+
+  descripcion_operacion TEXT CHECK (length(descripcion_operacion) <= 500),
+  observaciones         TEXT,               -- se imprime
+  forma_pago_id         INTEGER REFERENCES forma_pago(id),
+  forma_pago_texto      TEXT,
+  iban_texto            TEXT,
+
+  tipo_rectificativa    TEXT CHECK (tipo_rectificativa IN ('S','I')),
+  motivo_rectificacion  TEXT,
+  base_rectificada_c    INTEGER,
+  cuota_rectificada_c   INTEGER,
+  recargo_rectificado_c INTEGER,
+
+  retencion_bp          INTEGER NOT NULL DEFAULT 0 CHECK (retencion_bp BETWEEN 0 AND 10000),
+  base_total_c          INTEGER NOT NULL DEFAULT 0,
+  cuota_total_c         INTEGER NOT NULL DEFAULT 0,
+  recargo_total_c       INTEGER NOT NULL DEFAULT 0,
+  total_factura_c       INTEGER NOT NULL DEFAULT 0,   -- lo que ve la AEAT
+  base_retencion_c      INTEGER NOT NULL DEFAULT 0,
+  retencion_c           INTEGER NOT NULL DEFAULT 0,
+  suplidos_c            INTEGER NOT NULL DEFAULT 0,
+  total_pagar_c         INTEGER NOT NULL DEFAULT 0,   -- lo que paga el cliente
+
+  presupuesto_id        INTEGER REFERENCES presupuesto(id),
+  copiada_de_id         INTEGER REFERENCES factura(id),
+  plantilla             TEXT,
+  huella_contenido      TEXT,               -- SHA-256 de cabecera, líneas y desglose
+  texto_busqueda        TEXT NOT NULL DEFAULT '',   -- número, cliente, NIF y conceptos, en minúsculas y sin tildes
+  emitida_en            TEXT,
+
+  -- Lo único que se puede cambiar después de emitir
+  nota_interna          TEXT,               -- no se imprime
+  anulada_en            TEXT,
+  motivo_anulacion      TEXT,
+  creada_en             TEXT NOT NULL,
+  actualizada_en        TEXT NOT NULL,
+  revision              INTEGER NOT NULL DEFAULT 1,
+
+  CHECK (total_factura_c = base_total_c + cuota_total_c + recargo_total_c),
+  CHECK (total_pagar_c = total_factura_c - retencion_c + suplidos_c),
+  CHECK ((tipo IN ('R1','R2','R3','R4','R5')) = (tipo_rectificativa IS NOT NULL)),
+  CHECK (tipo_rectificativa IS NOT 'S' OR (base_rectificada_c IS NOT NULL AND cuota_rectificada_c IS NOT NULL)),
+  -- Un borrador no tiene número. Una emitida tiene todo lo obligatorio.
+  CHECK (estado NOT IN ('BORRADOR','DESCARTADA') OR (num_serie IS NULL AND numero IS NULL AND emitida_en IS NULL)),
+  CHECK (estado IN ('BORRADOR','DESCARTADA') OR (num_serie IS NOT NULL AND fecha_expedicion IS NOT NULL AND emitida_en IS NOT NULL)),
+  CHECK (procedencia <> 'PROPIA' OR estado IN ('BORRADOR','DESCARTADA') OR
+         (serie_id IS NOT NULL AND numero IS NOT NULL AND emisor_version_id IS NOT NULL
+          AND cliente_nombre IS NOT NULL AND descripcion_operacion IS NOT NULL AND huella_contenido IS NOT NULL
+          AND (tipo IN ('F2','R5') OR (cliente_id_numero IS NOT NULL AND cliente_direccion IS NOT NULL)))),
+  CHECK (estado <> 'ANULADA' OR anulada_en IS NOT NULL)
+) STRICT;
+CREATE UNIQUE INDEX ux_factura_num    ON factura (num_serie, substr(fecha_expedicion, 1, 4)) WHERE num_serie IS NOT NULL;
+CREATE UNIQUE INDEX ux_factura_serie  ON factura (serie_id, numero) WHERE numero IS NOT NULL;
+CREATE UNIQUE INDEX ux_factura_ppto   ON factura (presupuesto_id)
+  WHERE presupuesto_id IS NOT NULL AND tipo = 'F1' AND estado IN ('BORRADOR','EMITIDA');
+CREATE INDEX ix_factura_fecha   ON factura (fecha_expedicion);
+CREATE INDEX ix_factura_cliente ON factura (cliente_id, fecha_expedicion);
+
+CREATE TABLE factura_linea (
+  id              INTEGER PRIMARY KEY,
+  factura_id      INTEGER NOT NULL REFERENCES factura(id),
+  orden           INTEGER NOT NULL,
+  clase           TEXT NOT NULL DEFAULT 'CONCEPTO' CHECK (clase IN ('CONCEPTO','TEXTO','SUPLIDO')),
+  articulo_id     INTEGER REFERENCES articulo(id),
+  descripcion     TEXT NOT NULL,
+  cantidad_e4     INTEGER,
+  unidad_codigo   TEXT REFERENCES unidad(codigo),
+  precio_e4       INTEGER,
+  descuento_bp    INTEGER NOT NULL DEFAULT 0 CHECK (descuento_bp BETWEEN 0 AND 10000),
+  importe_c       INTEGER NOT NULL DEFAULT 0,
+  tratamiento_id  INTEGER REFERENCES tratamiento_fiscal(id),
+  lleva_retencion INTEGER NOT NULL DEFAULT 1 CHECK (lleva_retencion IN (0,1)),
+  UNIQUE (factura_id, orden),
+  CHECK (clase <> 'CONCEPTO' OR (cantidad_e4 IS NOT NULL AND precio_e4 IS NOT NULL AND tratamiento_id IS NOT NULL))
+) STRICT;
+
+-- Una fila por cada combinación de régimen, calificación y tipo. La AEAT admite 12 como máximo.
+CREATE TABLE factura_impuesto (
+  factura_id        INTEGER NOT NULL REFERENCES factura(id),
+  orden             INTEGER NOT NULL CHECK (orden BETWEEN 1 AND 12),
+  impuesto          TEXT NOT NULL,
+  clave_regimen     TEXT NOT NULL,
+  calificacion      TEXT,
+  exencion          TEXT,
+  tipo_bp           INTEGER,
+  recargo_bp        INTEGER,
+  base_c            INTEGER NOT NULL,
+  cuota_c           INTEGER NOT NULL DEFAULT 0,
+  recargo_c         INTEGER NOT NULL DEFAULT 0,
+  mencion           TEXT,
+  categoria_en16931 TEXT,
+  motivo_vatex      TEXT,
+  PRIMARY KEY (factura_id, orden),
+  CHECK ((calificacion IS NULL) <> (exencion IS NULL))
+) STRICT, WITHOUT ROWID;
+
+-- La factura corregida debe estar en la base de datos. Si es de un programa anterior, primero se importa (§8.3).
+CREATE TABLE factura_relacion (
+  id               INTEGER PRIMARY KEY,
+  factura_id       INTEGER NOT NULL REFERENCES factura(id),
+  clase            TEXT NOT NULL CHECK (clase IN ('RECTIFICA','SUSTITUYE')),
+  relacionada_id   INTEGER NOT NULL REFERENCES factura(id),
+  num_serie        TEXT NOT NULL,
+  fecha_expedicion TEXT NOT NULL,
+  UNIQUE (factura_id, num_serie, fecha_expedicion)
+) STRICT;
+CREATE INDEX ix_relacion_relacionada ON factura_relacion (relacionada_id);
+
+CREATE TABLE cobro (
+  id               INTEGER PRIMARY KEY,
+  uid              TEXT NOT NULL UNIQUE,    -- se crea al abrir la ventana de cobro: pulsar dos veces no cobra dos veces
+  factura_id       INTEGER NOT NULL REFERENCES factura(id),
+  clase            TEXT NOT NULL DEFAULT 'COBRO' CHECK (clase IN ('COBRO','DEVOLUCION','COMPENSACION')),
+  fecha            TEXT NOT NULL,
+  importe_c        INTEGER NOT NULL CHECK (importe_c <> 0),
+  forma_pago_id    INTEGER REFERENCES forma_pago(id),
+  referencia       TEXT,
+  nota             TEXT,
+  factura_origen_id INTEGER REFERENCES factura(id),   -- en las compensaciones, la otra factura
+  anulado_en       TEXT,
+  motivo_anulacion TEXT,
+  creado_en        TEXT NOT NULL,
+  CHECK (clase <> 'COBRO' OR importe_c > 0),
+  CHECK (clase <> 'DEVOLUCION' OR importe_c < 0),
+  CHECK ((clase = 'COMPENSACION') = (factura_origen_id IS NOT NULL))
+) STRICT;
+CREATE INDEX ix_cobro_factura ON cobro (factura_id);
+CREATE INDEX ix_cobro_fecha   ON cobro (fecha);
+
+CREATE TABLE instalacion_sif (
+  id                 INTEGER PRIMARY KEY,
+  numero_instalacion TEXT NOT NULL UNIQUE CHECK (length(numero_instalacion) BETWEEN 1 AND 100),
+  motivo             TEXT NOT NULL CHECK (motivo IN ('INSTALACION','REINSTALACION','RESTAURACION')),
+  marca              TEXT NOT NULL,         -- identificador guardado también junto al programa; desaparece al desinstalar
+  activa             INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1)),
+  creada_en          TEXT NOT NULL,
+  cerrada_en         TEXT
+) STRICT;
+CREATE UNIQUE INDEX ux_instalacion_activa ON instalacion_sif (activa) WHERE activa = 1;
+
+-- Solo se añade. Guarda el XML exacto que se generó, byte a byte.
+CREATE TABLE registro_facturacion (
+  id                 INTEGER PRIMARY KEY,
+  instalacion_id     INTEGER NOT NULL REFERENCES instalacion_sif(id),
+  secuencia          INTEGER NOT NULL CHECK (secuencia >= 1),
+  factura_id         INTEGER NOT NULL REFERENCES factura(id),
+  clase              TEXT NOT NULL CHECK (clase IN ('ALTA','ANULACION')),
+  subsanacion        INTEGER NOT NULL DEFAULT 0 CHECK (subsanacion IN (0,1)),
+  rechazo_previo     TEXT NOT NULL DEFAULT 'N' CHECK (rechazo_previo IN ('N','S','X')),
+  sin_registro_previo INTEGER NOT NULL DEFAULT 0 CHECK (sin_registro_previo IN (0,1)),
+  fecha_hora_huso    TEXT NOT NULL,
+  huella_anterior    TEXT CHECK (huella_anterior IS NULL OR length(huella_anterior) = 64),
+  huella             TEXT NOT NULL UNIQUE CHECK (length(huella) = 64 AND huella NOT GLOB '*[^0-9A-F]*'),
+  xml                BLOB NOT NULL,
+  url_qr             TEXT,
+  version_programa   TEXT NOT NULL,
+  UNIQUE (instalacion_id, secuencia),
+  CHECK (clase = 'ALTA' OR subsanacion = 0),
+  CHECK (clase = 'ANULACION' OR sin_registro_previo = 0),
+  CHECK (rechazo_previo <> 'X' OR subsanacion = 1)
+) STRICT;
+CREATE INDEX ix_registro_factura ON registro_facturacion (factura_id);
+
+CREATE TABLE envio_aeat (
+  id                INTEGER PRIMARY KEY,
+  entorno           TEXT NOT NULL CHECK (entorno IN ('PRODUCCION','PRUEBAS')),
+  estado            TEXT NOT NULL CHECK (estado IN ('EN_CURSO','RESPONDIDO','SIN_RESPUESTA','RECHAZADO')),
+  con_incidencia    INTEGER NOT NULL DEFAULT 0 CHECK (con_incidencia IN (0,1)),
+  iniciado_en       TEXT NOT NULL,
+  terminado_en      TEXT,
+  csv               TEXT,                   -- código seguro de verificación que devuelve la AEAT
+  espera_segundos   INTEGER,
+  respuesta_xml     BLOB,
+  error             TEXT
+) STRICT;
+
+CREATE TABLE envio_aeat_registro (
+  envio_id          INTEGER NOT NULL REFERENCES envio_aeat(id),
+  registro_id       INTEGER NOT NULL REFERENCES registro_facturacion(id),
+  resultado         TEXT CHECK (resultado IN ('Correcto','AceptadoConErrores','Incorrecto')),
+  codigo_error      INTEGER,
+  descripcion_error TEXT,
+  PRIMARY KEY (envio_id, registro_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX ix_envio_registro ON envio_aeat_registro (registro_id);
+
+-- Los PDF viven dentro de la base de datos: una sola copia los protege a todos y no hay archivos sueltos que perder.
+CREATE TABLE documento (
+  id             INTEGER PRIMARY KEY,
+  clase          TEXT NOT NULL CHECK (clase IN ('FACTURA','DUPLICADO','PRESUPUESTO','FACTURA_ELECTRONICA')),
+  factura_id     INTEGER REFERENCES factura(id),
+  presupuesto_id INTEGER REFERENCES presupuesto(id),
+  revision_doc   INTEGER NOT NULL DEFAULT 1,
+  nombre_archivo TEXT NOT NULL,
+  mime           TEXT NOT NULL,
+  contenido      BLOB NOT NULL,
+  sha256         TEXT NOT NULL CHECK (length(sha256) = 64),
+  creado_en      TEXT NOT NULL,
+  CHECK ((factura_id IS NULL) <> (presupuesto_id IS NULL))
+) STRICT;
+CREATE UNIQUE INDEX ux_documento_original ON documento (factura_id) WHERE clase = 'FACTURA';
+CREATE UNIQUE INDEX ux_documento_ppto ON documento (presupuesto_id, revision_doc) WHERE clase = 'PRESUPUESTO';
+
+CREATE TABLE correo_envio (
+  id            INTEGER PRIMARY KEY,
+  documento_id  INTEGER NOT NULL REFERENCES documento(id),
+  destinatario  TEXT NOT NULL,
+  copia         TEXT,
+  asunto        TEXT NOT NULL,
+  mensaje       TEXT NOT NULL,
+  via           TEXT NOT NULL CHECK (via IN ('SMTP','PROGRAMA_EXTERNO')),
+  -- DUDOSO: se cortó tras mandarlo, no se reintenta solo. ABIERTO: se preparó en otro programa y no se sabe si salió.
+  estado        TEXT NOT NULL CHECK (estado IN ('PENDIENTE','ENVIADO','DUDOSO','ERROR','CANCELADO','ABIERTO')),
+  intentos      INTEGER NOT NULL DEFAULT 0,
+  error         TEXT,
+  creado_en     TEXT NOT NULL,
+  enviado_en    TEXT,
+  CHECK ((via = 'PROGRAMA_EXTERNO') = (estado = 'ABIERTO'))
+) STRICT;
+CREATE INDEX ix_correo_documento ON correo_envio (documento_id);
+
+-- Registro voluntario, encadenado para detectar manipulaciones. No es el «registro de eventos» del RD 1007/2023.
+CREATE TABLE auditoria (
+  id              INTEGER PRIMARY KEY,
+  ocurrido_en     TEXT NOT NULL,
+  usuario         TEXT NOT NULL DEFAULT 'local',
+  tipo            TEXT NOT NULL,
+  entidad         TEXT,
+  entidad_id      INTEGER,
+  detalle         TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(detalle)),
+  huella_anterior TEXT NOT NULL,
+  huella          TEXT NOT NULL UNIQUE
+) STRICT;
+CREATE INDEX ix_auditoria_entidad ON auditoria (entidad, entidad_id);
+
+CREATE TABLE destino_copia (
+  id       INTEGER PRIMARY KEY,
+  nombre   TEXT NOT NULL,
+  ruta     TEXT NOT NULL UNIQUE,
+  tipo     TEXT NOT NULL CHECK (tipo IN ('LOCAL','USB','RED')),   -- nunca una carpeta sincronizada con una nube
+  activo   INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0,1))
+) STRICT;
+
+CREATE TABLE copia_seguridad (
+  id            INTEGER PRIMARY KEY,
+  origen        TEXT NOT NULL CHECK (origen IN ('AUTOMATICA','MANUAL','ANTES_DE_ACTUALIZAR','ANTES_DE_RESTAURAR')),
+  destino_id    INTEGER REFERENCES destino_copia(id),
+  ruta          TEXT NOT NULL,
+  tamano        INTEGER,
+  sha256        TEXT,
+  verificada    INTEGER NOT NULL DEFAULT 0 CHECK (verificada IN (0,1)),
+  resultado     TEXT NOT NULL CHECK (resultado IN ('CORRECTA','FALLIDA')),
+  error         TEXT,
+  iniciada_en   TEXT NOT NULL,
+  terminada_en  TEXT
+) STRICT;
+
+-- ── Facturas ────────────────────────────────────────────────────────────────
+CREATE TRIGGER factura_no_se_borra BEFORE DELETE ON factura
+BEGIN SELECT RAISE(ABORT, 'FACTURA_NO_SE_BORRA'); END;
+
+CREATE TRIGGER factura_transicion BEFORE UPDATE OF estado ON factura
+WHEN NOT (
+     (OLD.estado = 'BORRADOR'   AND NEW.estado IN ('BORRADOR','EMITIDA','DESCARTADA'))
+  OR (OLD.estado = 'DESCARTADA' AND NEW.estado IN ('DESCARTADA','BORRADOR'))
+  OR (OLD.estado = 'EMITIDA'    AND NEW.estado IN ('EMITIDA','ANULADA'))
+  OR (OLD.estado = 'ANULADA'    AND NEW.estado = 'ANULADA'))
+BEGIN SELECT RAISE(ABORT, 'FACTURA_TRANSICION_NO_VALIDA'); END;
+
+-- Salta si una sentencia intenta escribir en una columna protegida, aunque el valor sea el mismo.
+CREATE TRIGGER factura_emitida_inmutable BEFORE UPDATE OF
+  uid, procedencia, tipo, serie_id, numero, num_serie, fecha_expedicion, fecha_operacion, fecha_vencimiento, dias_vencimiento,
+  emisor_version_id, cliente_id, cliente_tipo, cliente_nombre, cliente_id_tipo, cliente_id_numero, cliente_id_pais,
+  cliente_direccion, cliente_codigo_postal, cliente_localidad, cliente_provincia, cliente_pais,
+  descripcion_operacion, observaciones, forma_pago_id, forma_pago_texto, iban_texto, tipo_rectificativa,
+  motivo_rectificacion, base_rectificada_c, cuota_rectificada_c, recargo_rectificado_c, retencion_bp, base_total_c,
+  cuota_total_c, recargo_total_c, total_factura_c, base_retencion_c, retencion_c, suplidos_c, total_pagar_c,
+  presupuesto_id, copiada_de_id, plantilla, huella_contenido, emitida_en, creada_en
+ON factura WHEN OLD.estado IN ('EMITIDA','ANULADA')
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+
+-- El número debe ser exactamente el siguiente, y la fecha no puede ir hacia atrás dentro de la serie.
+CREATE TRIGGER factura_emitir_comprueba BEFORE UPDATE OF estado ON factura
+WHEN OLD.estado = 'BORRADOR' AND NEW.estado = 'EMITIDA' AND NEW.procedencia = 'PROPIA'
+BEGIN
+  SELECT RAISE(ABORT, 'NUMERO_NO_CORRELATIVO')
+   WHERE NEW.numero IS NOT (SELECT siguiente_numero FROM serie WHERE id = NEW.serie_id);
+  SELECT RAISE(ABORT, 'FECHA_ANTERIOR_A_LA_ULTIMA')
+   WHERE NEW.fecha_expedicion < (SELECT max(fecha_expedicion) FROM factura
+                                  WHERE serie_id = NEW.serie_id AND estado IN ('EMITIDA','ANULADA'));
+  SELECT RAISE(ABORT, 'SERIE_DE_OTRO_USO')
+   WHERE (SELECT uso FROM serie WHERE id = NEW.serie_id) IS NOT
+         CASE WHEN NEW.tipo IN ('R1','R2','R3','R4','R5') THEN 'RECTIFICATIVA'
+              WHEN NEW.tipo = 'F2' THEN 'SIMPLIFICADA' ELSE 'FACTURA' END;
+  SELECT RAISE(ABORT, 'SERIE_DE_OTRO_EJERCICIO')
+   WHERE (SELECT ejercicio FROM serie WHERE id = NEW.serie_id) <> CAST(substr(NEW.fecha_expedicion, 1, 4) AS INTEGER);
+  SELECT RAISE(ABORT, 'FACTURA_EN_NEGATIVO')
+   WHERE NEW.tipo_rectificativa IS NULL AND EXISTS (SELECT 1 FROM factura_impuesto WHERE factura_id = NEW.id AND base_c < 0);
+  SELECT RAISE(ABORT, 'RECTIFICATIVA_SIN_ORIGINAL')
+   WHERE NEW.tipo_rectificativa IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM factura_relacion WHERE factura_id = NEW.id AND clase = 'RECTIFICA');
+  -- En una sustitución, lo rectificado es exactamente la suma de las facturas que sustituye.
+  SELECT RAISE(ABORT, 'RECTIFICADO_NO_CUADRA')
+   WHERE NEW.tipo_rectificativa = 'S'
+     AND EXISTS (SELECT 1 FROM (SELECT sum(o.base_total_c) AS b, sum(o.cuota_total_c) AS q, sum(o.recargo_total_c) AS g
+                                  FROM factura_relacion r JOIN factura o ON o.id = r.relacionada_id
+                                 WHERE r.factura_id = NEW.id AND r.clase = 'RECTIFICA')
+                  WHERE b <> NEW.base_rectificada_c OR q <> NEW.cuota_rectificada_c OR g <> coalesce(NEW.recargo_rectificado_c, 0));
+  SELECT RAISE(ABORT, 'FACTURA_SIN_DESGLOSE')
+   WHERE NOT EXISTS (SELECT 1 FROM factura_impuesto WHERE factura_id = NEW.id);
+  SELECT RAISE(ABORT, 'DESGLOSE_NO_CUADRA')
+   WHERE (SELECT sum(base_c) FROM factura_impuesto WHERE factura_id = NEW.id) <> NEW.base_total_c
+      OR (SELECT sum(cuota_c) FROM factura_impuesto WHERE factura_id = NEW.id) <> NEW.cuota_total_c
+      OR (SELECT sum(recargo_c) FROM factura_impuesto WHERE factura_id = NEW.id) <> NEW.recargo_total_c;
+END;
+
+-- Importar y recuperar no pueden servir para facturar sin comunicarlo.
+CREATE TRIGGER factura_externa_comprueba BEFORE UPDATE OF estado ON factura
+WHEN OLD.estado = 'BORRADOR' AND NEW.estado = 'EMITIDA' AND NEW.procedencia <> 'PROPIA'
+BEGIN
+  SELECT RAISE(ABORT, 'IMPORTADA_POSTERIOR_AL_INICIO')
+   WHERE NEW.procedencia = 'IMPORTADA'
+     AND EXISTS (SELECT 1 FROM registro_facturacion WHERE substr(fecha_hora_huso, 1, 10) < NEW.fecha_expedicion);
+  SELECT RAISE(ABORT, 'RECUPERADA_SIN_RESTAURACION')
+   WHERE NEW.procedencia = 'RECUPERADA'
+     AND NOT EXISTS (SELECT 1 FROM instalacion_sif WHERE activa = 1 AND motivo = 'RESTAURACION');
+END;
+
+-- Si se ha cobrado, la operación existió: hay que rectificar, no anular.
+CREATE TRIGGER factura_cobrada_no_se_anula BEFORE UPDATE OF estado ON factura
+WHEN OLD.estado = 'EMITIDA' AND NEW.estado = 'ANULADA'
+ AND EXISTS (SELECT 1 FROM cobro WHERE factura_id = OLD.id AND anulado_en IS NULL)
+BEGIN SELECT RAISE(ABORT, 'FACTURA_CON_COBROS_NO_SE_ANULA'); END;
+
+CREATE TRIGGER factura_emitir_avanza AFTER UPDATE OF estado ON factura
+WHEN OLD.estado = 'BORRADOR' AND NEW.estado = 'EMITIDA' AND NEW.procedencia = 'PROPIA'
+BEGIN UPDATE serie SET siguiente_numero = NEW.numero + 1 WHERE id = NEW.serie_id; END;
+
+-- ── Contenido de la factura: solo se toca mientras es borrador ──────────────
+CREATE TRIGGER linea_alta BEFORE INSERT ON factura_linea
+WHEN (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER linea_cambio BEFORE UPDATE ON factura_linea
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+  OR (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER linea_baja BEFORE DELETE ON factura_linea
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+
+CREATE TRIGGER impuesto_alta BEFORE INSERT ON factura_impuesto
+WHEN (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER impuesto_cambio BEFORE UPDATE ON factura_impuesto
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+  OR (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER impuesto_baja BEFORE DELETE ON factura_impuesto
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+
+CREATE TRIGGER relacion_alta BEFORE INSERT ON factura_relacion
+WHEN (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER relacion_cambio BEFORE UPDATE ON factura_relacion
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+  OR (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+CREATE TRIGGER relacion_baja BEFORE DELETE ON factura_relacion
+WHEN (SELECT estado FROM factura WHERE id = OLD.factura_id) <> 'BORRADOR'
+BEGIN SELECT RAISE(ABORT, 'FACTURA_EMITIDA_INMUTABLE'); END;
+
+-- ── Series ──────────────────────────────────────────────────────────────────
+CREATE TRIGGER serie_usada_fija BEFORE UPDATE OF uso, prefijo, ejercicio, codigo, digitos, primer_numero ON serie
+WHEN EXISTS (SELECT 1 FROM factura WHERE serie_id = OLD.id AND numero IS NOT NULL)
+  OR EXISTS (SELECT 1 FROM presupuesto WHERE serie_id = OLD.id AND numero IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'SERIE_USADA_NO_SE_CAMBIA'); END;
+
+-- En una serie usada, el contador solo puede valer «último número + 1».
+CREATE TRIGGER serie_contador BEFORE UPDATE OF siguiente_numero ON serie
+WHEN OLD.uso <> 'PRESUPUESTO'
+ AND EXISTS (SELECT 1 FROM factura WHERE serie_id = OLD.id AND numero IS NOT NULL)
+ AND NEW.siguiente_numero <> (SELECT max(numero) + 1 FROM factura WHERE serie_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'CONTADOR_DE_SERIE_NO_VALIDO'); END;
+
+-- ── Cadena VERI*FACTU ───────────────────────────────────────────────────────
+CREATE TRIGGER registro_encadena BEFORE INSERT ON registro_facturacion
+BEGIN
+  SELECT RAISE(ABORT, 'INSTALACION_NO_ACTIVA')
+   WHERE (SELECT activa FROM instalacion_sif WHERE id = NEW.instalacion_id) IS NOT 1;
+  SELECT RAISE(ABORT, 'SECUENCIA_NO_CORRELATIVA')
+   WHERE NEW.secuencia <> 1 + coalesce((SELECT max(secuencia) FROM registro_facturacion
+                                         WHERE instalacion_id = NEW.instalacion_id), 0);
+  SELECT RAISE(ABORT, 'CADENA_ROTA')
+   WHERE NEW.huella_anterior IS NOT (SELECT huella FROM registro_facturacion
+                                      WHERE instalacion_id = NEW.instalacion_id ORDER BY secuencia DESC LIMIT 1);
+END;
+CREATE TRIGGER registro_no_cambia BEFORE UPDATE ON registro_facturacion
+BEGIN SELECT RAISE(ABORT, 'REGISTRO_INALTERABLE'); END;
+CREATE TRIGGER registro_no_se_borra BEFORE DELETE ON registro_facturacion
+BEGIN SELECT RAISE(ABORT, 'REGISTRO_INALTERABLE'); END;
+
+CREATE TRIGGER instalacion_no_se_borra BEFORE DELETE ON instalacion_sif
+BEGIN SELECT RAISE(ABORT, 'INSTALACION_INALTERABLE'); END;
+CREATE TRIGGER instalacion_solo_se_cierra BEFORE UPDATE ON instalacion_sif
+WHEN NOT (OLD.activa = 1 AND NEW.activa = 0 AND NEW.cerrada_en IS NOT NULL
+          AND NEW.numero_instalacion = OLD.numero_instalacion AND NEW.creada_en = OLD.creada_en
+          AND NEW.motivo = OLD.motivo AND NEW.marca = OLD.marca)
+BEGIN SELECT RAISE(ABORT, 'INSTALACION_INALTERABLE'); END;
+
+-- ── Solo se añade ───────────────────────────────────────────────────────────
+CREATE TRIGGER documento_no_cambia    BEFORE UPDATE ON documento      BEGIN SELECT RAISE(ABORT, 'DOCUMENTO_INALTERABLE'); END;
+CREATE TRIGGER documento_no_se_borra  BEFORE DELETE ON documento      BEGIN SELECT RAISE(ABORT, 'DOCUMENTO_INALTERABLE'); END;
+CREATE TRIGGER emisor_no_cambia       BEFORE UPDATE ON emisor_version BEGIN SELECT RAISE(ABORT, 'EMISOR_INALTERABLE'); END;
+CREATE TRIGGER emisor_no_se_borra     BEFORE DELETE ON emisor_version BEGIN SELECT RAISE(ABORT, 'EMISOR_INALTERABLE'); END;
+CREATE TRIGGER auditoria_no_cambia    BEFORE UPDATE ON auditoria      BEGIN SELECT RAISE(ABORT, 'AUDITORIA_INALTERABLE'); END;
+CREATE TRIGGER auditoria_no_se_borra  BEFORE DELETE ON auditoria      BEGIN SELECT RAISE(ABORT, 'AUDITORIA_INALTERABLE'); END;
+
+-- ── Cobros: se anulan, no se borran ni se reescriben ────────────────────────
+CREATE TRIGGER cobro_alta BEFORE INSERT ON cobro
+WHEN (SELECT estado FROM factura WHERE id = NEW.factura_id) <> 'EMITIDA'
+BEGIN SELECT RAISE(ABORT, 'COBRO_SOBRE_FACTURA_NO_EMITIDA'); END;
+CREATE TRIGGER cobro_no_se_borra BEFORE DELETE ON cobro
+BEGIN SELECT RAISE(ABORT, 'COBRO_NO_SE_BORRA'); END;
+CREATE TRIGGER cobro_solo_se_anula BEFORE UPDATE OF
+  uid, factura_id, clase, fecha, importe_c, forma_pago_id, referencia, factura_origen_id, creado_en ON cobro
+BEGIN SELECT RAISE(ABORT, 'COBRO_INALTERABLE'); END;
+CREATE TRIGGER cobro_anulado_queda BEFORE UPDATE OF anulado_en ON cobro
+WHEN OLD.anulado_en IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'COBRO_YA_ANULADO'); END;
+
+-- ── Presupuestos ────────────────────────────────────────────────────────────
+CREATE TRIGGER presupuesto_no_se_borra BEFORE DELETE ON presupuesto
+BEGIN SELECT RAISE(ABORT, 'PRESUPUESTO_NO_SE_BORRA'); END;
+CREATE TRIGGER presupuesto_linea_alta BEFORE INSERT ON presupuesto_linea
+WHEN (SELECT estado FROM presupuesto WHERE id = NEW.presupuesto_id) NOT IN ('BORRADOR','ENTREGADO')
+BEGIN SELECT RAISE(ABORT, 'PRESUPUESTO_CERRADO'); END;
+CREATE TRIGGER presupuesto_linea_cambio BEFORE UPDATE ON presupuesto_linea
+WHEN (SELECT estado FROM presupuesto WHERE id = OLD.presupuesto_id) NOT IN ('BORRADOR','ENTREGADO')
+BEGIN SELECT RAISE(ABORT, 'PRESUPUESTO_CERRADO'); END;
+CREATE TRIGGER presupuesto_linea_baja BEFORE DELETE ON presupuesto_linea
+WHEN (SELECT estado FROM presupuesto WHERE id = OLD.presupuesto_id) NOT IN ('BORRADOR','ENTREGADO')
+BEGIN SELECT RAISE(ABORT, 'PRESUPUESTO_CERRADO'); END;
+
+-- Situación de cobro. Es la única fuente de «pendiente», «parcial» y «cobrada».
+-- «Vencida» depende del día: pendiente_c > 0 AND fecha_vencimiento < :hoy, con la fecha que da el programa (así se puede probar).
+CREATE VIEW v_factura_cobro AS
+SELECT f.id AS factura_id, f.num_serie, f.cliente_id, f.cliente_nombre, f.fecha_expedicion, f.fecha_vencimiento,
+       f.total_pagar_c,
+       coalesce(c.cobrado_c, 0)                   AS cobrado_c,
+       f.total_pagar_c - coalesce(c.cobrado_c, 0) AS pendiente_c,
+       CASE WHEN f.total_pagar_c - coalesce(c.cobrado_c, 0) = 0 THEN 'COBRADA'
+            WHEN f.total_pagar_c - coalesce(c.cobrado_c, 0) < 0 THEN 'A_DEVOLVER'
+            WHEN coalesce(c.cobrado_c, 0) <> 0                  THEN 'PARCIAL'
+            ELSE 'PENDIENTE' END                  AS situacion
+  FROM factura f
+  LEFT JOIN (SELECT factura_id, sum(importe_c) AS cobrado_c FROM cobro WHERE anulado_en IS NULL GROUP BY factura_id) c
+         ON c.factura_id = f.id
+ WHERE f.estado = 'EMITIDA';
+
+-- Importes que cuentan como ventas. Descuenta lo sustituido y excluye los canjes de tiques (F3), que ya se contaron.
+-- fecha_iva: periodo en que se declara. En las rectificativas es la de expedición, aunque la operación sea anterior.
+CREATE VIEW v_venta AS
+SELECT f.id AS factura_id, f.fecha_expedicion,
+       CASE WHEN f.tipo_rectificativa IS NULL THEN coalesce(f.fecha_operacion, f.fecha_expedicion) ELSE f.fecha_expedicion END AS fecha_iva,
+       f.cliente_id, f.cliente_nombre, f.cliente_id_numero,
+       f.base_total_c    - coalesce(o.base_c, 0)      AS base_c,
+       f.cuota_total_c   - coalesce(o.cuota_c, 0)     AS cuota_c,
+       f.recargo_total_c - coalesce(o.recargo_c, 0)   AS recargo_c,
+       f.base_retencion_c - coalesce(o.base_retencion_c, 0) AS base_retencion_c,
+       f.retencion_c     - coalesce(o.retencion_c, 0) AS retencion_c
+  FROM factura f
+  LEFT JOIN (SELECT r.factura_id, sum(x.base_total_c) AS base_c, sum(x.cuota_total_c) AS cuota_c,
+                    sum(x.recargo_total_c) AS recargo_c, sum(x.base_retencion_c) AS base_retencion_c, sum(x.retencion_c) AS retencion_c
+               FROM factura_relacion r JOIN factura x ON x.id = r.relacionada_id
+              WHERE r.clase = 'RECTIFICA' GROUP BY r.factura_id) o
+         ON o.factura_id = f.id AND f.tipo_rectificativa = 'S'
+ WHERE f.estado = 'EMITIDA' AND f.tipo <> 'F3';
+
+-- Lo mismo, por tipo de IVA. Una sustitución resta el desglose de la factura sustituida.
+CREATE VIEW v_venta_impuesto AS
+SELECT v.factura_id, v.fecha_expedicion, v.fecha_iva, i.impuesto, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp,
+       i.base_c, i.cuota_c, i.recargo_c
+  FROM v_venta v JOIN factura_impuesto i ON i.factura_id = v.factura_id
+UNION ALL
+SELECT v.factura_id, v.fecha_expedicion, v.fecha_iva, i.impuesto, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp,
+       -i.base_c, -i.cuota_c, -i.recargo_c
+  FROM v_venta v
+  JOIN factura f          ON f.id = v.factura_id AND f.tipo_rectificativa = 'S'
+  JOIN factura_relacion r ON r.factura_id = f.id AND r.clase = 'RECTIFICA'
+  JOIN factura_impuesto i ON i.factura_id = r.relacionada_id;
+
+-- Último resultado conocido de cada registro. Sin resultado = pendiente de comunicar.
+CREATE VIEW v_registro_situacion AS
+SELECT r.id AS registro_id, r.factura_id, r.instalacion_id, r.secuencia, r.clase,
+       coalesce((SELECT er.resultado FROM envio_aeat_registro er
+                  WHERE er.registro_id = r.id AND er.resultado IS NOT NULL
+                  ORDER BY er.envio_id DESC LIMIT 1), 'Pendiente') AS situacion
+  FROM registro_facturacion r;
+
+CREATE VIEW v_incoherencia AS
+SELECT f.id AS factura_id, f.num_serie, 'SIN_REGISTRO_DE_ALTA' AS problema FROM factura f
+ WHERE f.procedencia = 'PROPIA' AND f.estado IN ('EMITIDA','ANULADA')
+   AND NOT EXISTS (SELECT 1 FROM registro_facturacion r WHERE r.factura_id = f.id AND r.clase = 'ALTA')
+UNION ALL
+SELECT f.id, f.num_serie, 'SIN_PDF_ORIGINAL' FROM factura f
+ WHERE f.procedencia = 'PROPIA' AND f.estado IN ('EMITIDA','ANULADA')
+   AND NOT EXISTS (SELECT 1 FROM documento d WHERE d.factura_id = f.id AND d.clase = 'FACTURA')
+UNION ALL
+SELECT f.id, f.num_serie, 'ANULADA_SIN_REGISTRO' FROM factura f
+ WHERE f.procedencia = 'PROPIA' AND f.estado = 'ANULADA'
+   AND NOT EXISTS (SELECT 1 FROM registro_facturacion r WHERE r.factura_id = f.id AND r.clase = 'ANULACION');
+
+INSERT INTO unidad (codigo, nombre, abreviatura, orden) VALUES
+ ('C62','Unidad','ud.',1), ('HUR','Hora','h',2), ('DAY','Día','día',3), ('MON','Mes','mes',4),
+ ('MTR','Metro','m',5), ('MTK','Metro cuadrado','m²',6), ('MTQ','Metro cúbico','m³',7),
+ ('KGM','Kilogramo','kg',8), ('LTR','Litro','l',9), ('KMT','Kilómetro','km',10);
+
+INSERT INTO forma_pago (id, nombre, codigo_en16931, texto_factura, muestra_iban, es_efectivo, dias_vencimiento, orden) VALUES
+ (1,'Transferencia','30','Transferencia bancaria',1,0,30,1), (2,'Efectivo','10','Efectivo',0,1,0,2),
+ (3,'Tarjeta','48','Tarjeta',0,0,0,3), (4,'Domiciliación','49','Recibo domiciliado',0,0,30,4),
+ (5,'Otra','1','Según lo acordado',0,0,30,5);
+
+INSERT INTO tratamiento_fiscal
+ (codigo, nombre, clave_regimen, calificacion, exencion, tipo_bp, recargo_bp, mencion, categoria_en16931, vigente_desde, visible, orden) VALUES
+ ('IVA_21','IVA 21 %','01','S1',NULL,2100,NULL,NULL,'S','2012-09-01',1,1),
+ ('IVA_10','IVA 10 %','01','S1',NULL,1000,NULL,NULL,'S','2012-09-01',1,2),
+ ('IVA_4','IVA 4 %','01','S1',NULL,400,NULL,NULL,'S','1995-01-01',1,3),
+ ('EXENTO','Exento de IVA (formación, sanidad…)','01',NULL,'E1',NULL,NULL,
+    'Operación exenta de IVA según el artículo 20 de la Ley 37/1992','E','1993-01-01',1,4),
+ ('ISP','Inversión del sujeto pasivo','01','S2',NULL,0,NULL,'Inversión del sujeto pasivo','AE','1993-01-01',0,5),
+ ('IVA_21_RE','IVA 21 % + recargo 5,2 %','01','S1',NULL,2100,520,NULL,'N','2012-09-01',0,6),
+ ('IVA_10_RE','IVA 10 % + recargo 1,4 %','01','S1',NULL,1000,140,NULL,'N','2012-09-01',0,7),
+ ('IVA_4_RE','IVA 4 % + recargo 0,5 %','01','S1',NULL,400,50,NULL,'N','1997-01-01',0,8),
+ ('UE_SERVICIO','Servicio a empresa de otro país de la UE','01','N2',NULL,NULL,NULL,'Inversión del sujeto pasivo',NULL,'1993-01-01',0,9),
+ ('UE_BIENES','Venta de bienes a empresa de otro país de la UE','01',NULL,'E5',NULL,NULL,
+    'Entrega intracomunitaria exenta según el artículo 25 de la Ley 37/1992','K','1993-01-01',0,10),
+ ('EXPORTACION','Exportación fuera de la UE','02',NULL,'E2',NULL,NULL,
+    'Exportación exenta según el artículo 21 de la Ley 37/1992','G','1993-01-01',0,11),
+ ('FUERA_UE_SERVICIO','Servicio a empresa de fuera de la UE','01','N2',NULL,NULL,NULL,
+    'Operación no sujeta a IVA por reglas de localización',NULL,'1993-01-01',0,12),
+ ('CANARIAS_SERVICIO','Servicio localizado en Canarias, Ceuta o Melilla','08','N2',NULL,NULL,NULL,
+    'Operación no sujeta a IVA por reglas de localización',NULL,'1993-01-01',0,13);

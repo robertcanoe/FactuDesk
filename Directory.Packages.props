@@ -13,7 +13,6 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
     <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
-    <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <PackageVersion Include="bblanchon.PDFium.Win32" Version="152.0.7961" />

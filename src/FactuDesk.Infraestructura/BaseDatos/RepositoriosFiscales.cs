@@ -127,7 +127,7 @@ internal sealed class RepositorioCorreos(Sql sql) : ICorreos
     });
 
     public void GuardarCuenta(CuentaCorreo c) => sql.Ejecutar("""
-        INSERT INTO correo_cuenta (id, servidor, puerto, seguridad, usuario, remitente_nombre, remitente_email, secreto_ref) VALUES (1, @servidor, @puerto, @seguridad, @usuario, @nombre, @email, @ref)
+        INSERT INTO correo_cuenta (id, servidor, puerto, seguridad, autenticacion, usuario, remitente_nombre, remitente_email, secreto_ref) VALUES (1, @servidor, @puerto, @seguridad, 'CONTRASENA', @usuario, @nombre, @email, @ref)
         ON CONFLICT (id) DO UPDATE SET servidor = excluded.servidor, puerto = excluded.puerto, seguridad = excluded.seguridad, usuario = excluded.usuario,
                remitente_nombre = excluded.remitente_nombre, remitente_email = excluded.remitente_email, secreto_ref = excluded.secreto_ref
         """, ("servidor", c.Servidor), ("puerto", c.Puerto), ("seguridad", c.Seguridad), ("usuario", c.Usuario), ("nombre", c.RemitenteNombre), ("email", c.RemitenteEmail), ("ref", c.SecretoRef));
@@ -241,6 +241,13 @@ internal sealed class RepositorioCopias(Sql sql) : IRegistroCopias
 
     public IReadOnlyList<CopiaRealizada> Ultimas(int limite) => sql.Lista("SELECT * FROM copia_seguridad ORDER BY id DESC LIMIT @n", Leer, ("n", limite));
 
+    public string MarcaDeCambios() => sql.Valor<string>("""
+        SELECT (SELECT coalesce(max(id), 0) FROM auditoria) || '/' || (SELECT count(*) || '-' || coalesce(sum(revision), 0) || '-' || coalesce(max(actualizada_en), '') FROM factura)
+            || '/' || (SELECT count(*) || '-' || coalesce(sum(revision), 0) FROM presupuesto) || '/' || (SELECT count(*) || '-' || coalesce(max(actualizado_en), '') FROM cliente)
+            || '/' || (SELECT count(*) || '-' || coalesce(max(actualizado_en), '') FROM articulo) || '/' || (SELECT count(*) || '-' || count(anulado_en) FROM cobro)
+            || '/' || (SELECT count(*) FROM documento) || '/' || (SELECT count(*) || '-' || count(terminado_en) FROM envio_aeat) || '/' || (SELECT count(*) FROM correo_envio)
+        """)!;
+
     public IReadOnlyList<string> Incoherencias() => sql.Lista("SELECT num_serie, problema FROM v_incoherencia", f => $"{f.TextoN("num_serie")}: {f.Texto("problema")}");
 
     private static CopiaRealizada Leer(Fila f) => new()
@@ -288,15 +295,25 @@ internal sealed class RepositorioInformes(Sql sql) : IInformes
         "SELECT coalesce(sum(importe_c), 0) FROM cobro WHERE anulado_en IS NULL AND clase <> 'COMPENSACION' AND fecha BETWEEN @d AND @h", ("d", desde), ("h", hasta)));
 
     public IReadOnlyList<FilaLibro> Libro(DateOnly desde, DateOnly hasta) => sql.Lista("""
-        SELECT f.*, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp, i.base_c, i.cuota_c, i.recargo_c, i.orden
+        SELECT f.*, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp, i.base_c, i.cuota_c, i.recargo_c, i.orden, 1 AS signo,
+               CASE WHEN f.tipo_rectificativa IS NULL THEN coalesce(f.fecha_operacion, f.fecha_expedicion) ELSE f.fecha_expedicion END AS declaracion, f.fecha_expedicion AS por_fecha, f.id AS por_id
           FROM factura f JOIN factura_impuesto i ON i.factura_id = f.id
-         WHERE f.estado = 'EMITIDA' AND f.fecha_expedicion BETWEEN @d AND @h ORDER BY f.fecha_expedicion, f.serie_id, f.numero, f.id, i.orden
-        """, f => new FilaLibro
-    {
-        FechaExpedicion = f.Fecha("fecha_expedicion"), FechaOperacion = f.FechaN("fecha_operacion"), NumSerie = f.Texto("num_serie"), TipoFactura = f.Texto("tipo"),
-        ClienteNombre = f.TextoN("cliente_nombre") ?? "", ClienteIdTipo = f.TextoN("cliente_id_tipo"), ClienteIdNumero = f.TextoN("cliente_id_numero"), ClienteIdPais = f.TextoN("cliente_id_pais"),
-        ClaveRegimen = f.Texto("clave_regimen"), Calificacion = f.TextoN("calificacion"), Exencion = f.TextoN("exencion"), Tipo = f.PorcentajeN("tipo_bp"), PorcentajeRecargo = f.PorcentajeN("recargo_bp"),
-        Base = f.Centimos("base_c"), Cuota = f.Centimos("cuota_c"), Recargo = f.Centimos("recargo_c"), TotalFactura = f.Centimos("total_factura_c"), Retencion = f.Centimos("retencion_c"),
-        PorcentajeRetencion = f.Porcentaje("retencion_bp"), PrimeraFila = f.Corto("orden") == 1,
-    }, ("d", desde), ("h", hasta));
+         WHERE f.estado = 'EMITIDA' AND f.fecha_expedicion BETWEEN @d AND @h
+        UNION ALL
+        SELECT o.*, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp, i.base_c, i.cuota_c, i.recargo_c, i.orden, -1, f.fecha_expedicion, f.fecha_expedicion, f.id
+          FROM factura f JOIN factura_relacion r ON r.factura_id = f.id AND r.clase = 'RECTIFICA' JOIN factura o ON o.id = r.relacionada_id JOIN factura_impuesto i ON i.factura_id = o.id
+         WHERE f.estado = 'EMITIDA' AND f.tipo_rectificativa = 'S' AND f.fecha_expedicion BETWEEN @d AND @h
+         ORDER BY por_fecha, por_id, signo, orden
+        """, f =>
+        {
+            var signo = f.Corto("signo");
+            return new FilaLibro
+            {
+                FechaExpedicion = f.Fecha("fecha_expedicion"), FechaOperacion = f.FechaN("fecha_operacion"), NumSerie = f.Texto("num_serie"), TipoFactura = f.Texto("tipo"), ClienteNombre = f.TextoN("cliente_nombre") ?? "",
+                ClienteIdTipo = f.TextoN("cliente_id_tipo"), ClienteIdNumero = f.TextoN("cliente_id_numero"), ClienteIdPais = f.TextoN("cliente_id_pais"), ClaveRegimen = f.Texto("clave_regimen"),
+                Calificacion = f.TextoN("calificacion"), Exencion = f.TextoN("exencion"), Tipo = f.PorcentajeN("tipo_bp"), PorcentajeRecargo = f.PorcentajeN("recargo_bp"), Base = signo * f.Centimos("base_c"),
+                Cuota = signo * f.Centimos("cuota_c"), Recargo = signo * f.Centimos("recargo_c"), TotalFactura = signo * f.Centimos("total_factura_c"), Retencion = signo * f.Centimos("retencion_c"),
+                PorcentajeRetencion = f.Porcentaje("retencion_bp"), PrimeraFila = f.Corto("orden") == 1, EsContrapartida = signo < 0, FechaDeclaracion = f.Fecha("declaracion"),
+            };
+        }, ("d", desde), ("h", hasta));
 }

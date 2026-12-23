@@ -39,6 +39,12 @@ public sealed record PerfilFiscal
     public RegimenIva RegimenIva { get; init; } = RegimenIva.General;
     public string TratamientoHabitual { get; init; } = "IVA_21";
 
+    /// <summary>Clase de actividad según la AEAT: «A05» profesional, «A04» artística o deportiva, «A03» empresarial, «B01» agrícola… Va en el libro registro.</summary>
+    public string? Actividad { get; init; }
+
+    /// <summary>Grupo o epígrafe del IAE, hasta cuatro cifras.</summary>
+    public string? Epigrafe { get; init; }
+
     /// <summary>¿Atiende en un local abierto al público? Si no, el pie informa de las hojas de quejas (Decreto andaluz 82/2022, art. 7.3).</summary>
     public bool TieneLocal { get; init; }
 

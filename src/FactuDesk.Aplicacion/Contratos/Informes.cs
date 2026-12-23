@@ -34,6 +34,14 @@ public sealed record FilaLibro
     public decimal Retencion { get; init; }
     public decimal PorcentajeRetencion { get; init; }
     public bool PrimeraFila { get; init; }
+
+    /// <summary>
+    /// Fila de la factura sustituida, en negativo: la AEAT pide anotar las dos, la errónea con el signo cambiado y la que la corrige.
+    /// </summary>
+    public bool EsContrapartida { get; init; }
+
+    /// <summary>Periodo en que se declara. En las rectificativas, el de la expedición.</summary>
+    public DateOnly FechaDeclaracion { get; init; }
 }
 
 /// <summary>

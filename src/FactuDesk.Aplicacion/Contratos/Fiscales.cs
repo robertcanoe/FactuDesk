@@ -263,6 +263,9 @@ public interface IRegistroCopias
     CopiaRealizada? UltimaVerificada();
     IReadOnlyList<CopiaRealizada> Ultimas(int limite);
 
+    /// <summary>Resumen de cómo están los datos: cambia si se toca cualquier factura, ficha, cobro o presupuesto.</summary>
+    string MarcaDeCambios();
+
     /// <summary>Facturas que la vista de incoherencias señala. Debe estar siempre vacía.</summary>
     IReadOnlyList<string> Incoherencias();
 }

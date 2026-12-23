@@ -54,6 +54,9 @@ public enum EstadoDatos
 /// </summary>
 public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protector)
 {
+    private const string Nueva = ".nueva";
+    private const string Anterior = ".anterior";
+
     public EstadoDatos Estado()
     {
         if (!File.Exists(carpeta.BaseDatos)) return EstadoDatos.SinEstrenar;
@@ -91,6 +94,53 @@ public sealed class AlmacenClaves(CarpetaDatos carpeta, IProtectorLocal protecto
         Directory.CreateDirectory(carpeta.Raiz);
         Archivos.EscribirDeUnaVez(carpeta.Recuperacion, sobre.AJson());
         Archivos.EscribirDeUnaVez(carpeta.Clave, protector.Proteger(clave));
+    }
+
+    // Al restaurar cambian a la vez los datos y su clave. Se prepara la clave nueva, se cambian los datos y se confirma; si el ordenador se
+    // apaga en medio, al abrir se mira con cuál de las dos se abre lo que hay.
+
+    internal void Preparar(byte[] clave, SobreClave sobre)
+    {
+        Directory.CreateDirectory(carpeta.Raiz);
+        Archivos.EscribirDeUnaVez(carpeta.Recuperacion + Nueva, sobre.AJson());
+        Archivos.EscribirDeUnaVez(carpeta.Clave + Nueva, protector.Proteger(clave));
+        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave]) if (File.Exists(archivo)) File.Copy(archivo, archivo + Anterior, overwrite: true);
+    }
+
+    internal void Confirmar()
+    {
+        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave]) if (File.Exists(archivo + Nueva)) File.Move(archivo + Nueva, archivo, overwrite: true);
+    }
+
+    internal void Deshacer()
+    {
+        foreach (var archivo in (string[])[carpeta.Recuperacion, carpeta.Clave])
+        {
+            if (File.Exists(archivo + Anterior)) File.Move(archivo + Anterior, archivo, overwrite: true);
+            else if (File.Exists(archivo)) File.Delete(archivo);
+            if (File.Exists(archivo + Nueva)) File.Delete(archivo + Nueva);
+        }
+    }
+
+    /// <summary>Termina una restauración que se cortó. Se llama siempre al abrir el programa.</summary>
+    public void RematarRestauracion(Func<byte[], bool> abreLosDatos)
+    {
+        ArgumentNullException.ThrowIfNull(abreLosDatos);
+        if (File.Exists(carpeta.Clave + Nueva) && File.Exists(carpeta.Recuperacion + Nueva))
+        {
+            byte[]? nueva = null;
+            try
+            {
+                nueva = protector.Desproteger(File.ReadAllBytes(carpeta.Clave + Nueva));
+            }
+            catch (CryptographicException)
+            {
+            }
+
+            if (nueva is not null && File.Exists(carpeta.BaseDatos) && abreLosDatos(nueva)) Confirmar();
+        }
+
+        foreach (var archivo in (string[])[carpeta.Recuperacion + Nueva, carpeta.Clave + Nueva, carpeta.Recuperacion + Anterior, carpeta.Clave + Anterior]) if (File.Exists(archivo)) File.Delete(archivo);
     }
 
     /// <summary>Clave de recuperación nueva. Las copias anteriores se siguen abriendo con la antigua.</summary>

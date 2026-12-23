@@ -106,18 +106,25 @@ internal sealed class CertificadosDePrueba : ICertificados
 /// <summary>El programa completo sin ventanas, sobre una base de datos cifrada de verdad. Ana Ejemplo Ficticio no existe.</summary>
 internal sealed class Entorno : IDisposable
 {
+    private readonly BaseDatosSqlite? _propia;
     private readonly string _carpeta = Path.Combine(Path.GetTempPath(), "factudesk-" + Guid.NewGuid().ToString("N"));
 
     /// <param name="copiaDe">Empieza con los datos que tenía otro entorno: como restaurar una copia.</param>
-    public Entorno(bool conDatos = true, Func<Entorno, IModuloFiscal>? fiscal = null, IGeneradorPdf? pdf = null, (string Ruta, byte[] Clave)? copiaDe = null)
+    /// <param name="bd">Unos datos ya abiertos por otro. Si no, se crean unos propios.</param>
+    public Entorno(bool conDatos = true, Func<Entorno, IModuloFiscal>? fiscal = null, IGeneradorPdf? pdf = null, (string Ruta, byte[] Clave)? copiaDe = null, IBaseDatos? bd = null, RelojMovil? reloj = null)
     {
-        var clave = copiaDe?.Clave ?? BaseDatosSqlite.NuevaClave();
-        Directory.CreateDirectory(_carpeta);
-        if (copiaDe is { } origen) File.Copy(origen.Ruta, Path.Combine(_carpeta, "facturacion.db"));
-        Clave = clave;
-        Bd = new BaseDatosSqlite(Path.Combine(_carpeta, "facturacion.db"), clave, Reloj);
-        CadenaConexion = $"Data Source={Bd.Ruta};Password=raw:{Convert.ToHexStringLower(clave)};Pooling=False";
-        Bd.Preparar();
+        Reloj = reloj ?? new RelojMovil();
+        Clave = copiaDe?.Clave ?? BaseDatosSqlite.NuevaClave();
+        if (bd is null)
+        {
+            Directory.CreateDirectory(_carpeta);
+            if (copiaDe is { } origen) File.Copy(origen.Ruta, Path.Combine(_carpeta, "facturacion.db"));
+            _propia = new BaseDatosSqlite(Path.Combine(_carpeta, "facturacion.db"), Clave, Reloj);
+            CadenaConexion = $"Data Source={_propia.Ruta};Password=raw:{Convert.ToHexStringLower(Clave)};Pooling=False";
+            _propia.Preparar();
+        }
+
+        Bd = bd ?? _propia!;
         FiscalSimple = new FiscalDePrueba(Reloj);
         Fiscal = fiscal?.Invoke(this) ?? FiscalSimple;
         Dibujante = pdf ?? Pdf;
@@ -148,14 +155,14 @@ internal sealed class Entorno : IDisposable
     };
 
     public EdicionPrograma Edicion { get; } = new(true, "1.0.0");
-    public RelojMovil Reloj { get; } = new();
+    public RelojMovil Reloj { get; }
     public PdfDePrueba Pdf { get; } = new();
     public CertificadosDePrueba Certificados { get; } = new();
     public FiscalDePrueba FiscalSimple { get; }
     public IModuloFiscal Fiscal { get; }
     public IGeneradorPdf Dibujante { get; }
-    public BaseDatosSqlite Bd { get; }
-    public string CadenaConexion { get; }
+    public IBaseDatos Bd { get; }
+    public string CadenaConexion { get; } = "";
     public byte[] Clave { get; }
     public string Carpeta => _carpeta;
 
@@ -163,7 +170,7 @@ internal sealed class Entorno : IDisposable
     public (string Ruta, byte[] Clave) Copiar()
     {
         var ruta = Path.Combine(_carpeta, $"copia-{Guid.NewGuid():N}.db");
-        Bd.CopiarEn(ruta, Clave);
+        _propia!.CopiarEn(ruta, Clave);
         return (ruta, Clave);
     }
     public ServicioConfiguracion Configuracion { get; }
@@ -212,7 +219,8 @@ internal sealed class Entorno : IDisposable
 
     public void Dispose()
     {
-        Bd.Dispose();
+        if (_propia is null) return;
+        _propia.Dispose();
         try
         {
             Directory.Delete(_carpeta, recursive: true);

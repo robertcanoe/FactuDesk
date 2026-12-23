@@ -130,5 +130,13 @@ public class JuegoDeDatosPruebas
         Assert.Equal(["F-2027-0001", "F-2027-0002", "F-2027-0003", "F-2027-0004", "F-2027-0005", "F-2027-0007", "F-2027-0007", "R-2027-0001"], libro.Filas.Select(f => f.NumSerie));
         Assert.Equal([true, false], libro.Filas.Where(f => f.NumSerie == "F-2027-0007").Select(f => f.PrimeraFila));
         Assert.DoesNotContain(libro.Filas, f => f.NumSerie == "F-2027-0006"); // La anulada no figura
+        Assert.Equal("202789890001KTAna Ejemplo Ficticio.xlsx", libro.NombreArchivo);
+
+        // La AEAT pide el libro desde enero, y de una sustitución las dos caras: la sustituida en negativo y la nueva.
+        libro = e.Informes.Libro(Periodo.Trimestre(2027, 2));
+        Assert.Equal(11, libro.Filas.Count);
+        Assert.Equal([("F-2027-0002", -250m, -52.50m, true), ("R-2027-0002", 250m, 25m, false)], libro.Filas.Skip(8).Take(2).Select(f => (f.NumSerie, f.Base, f.Cuota, f.EsContrapartida)));
+        Assert.All(libro.Filas.Skip(8).Take(2), f => Assert.Equal(F("2027-04-06"), f.FechaDeclaracion));
+        Assert.Equal(e.Informes.Iva(Periodo.Trimestre(2027, 2)).Totales![2], libro.Filas.Where(f => f.FechaDeclaracion >= F("2027-04-01")).Sum(f => f.Cuota));
     }
 }

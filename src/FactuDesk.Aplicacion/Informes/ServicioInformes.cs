@@ -1,3 +1,4 @@
+using FactuDesk.Aplicacion.Configuracion;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Documentos;
 using FactuDesk.Dominio;
@@ -100,10 +101,16 @@ public sealed class ServicioInformes(IBaseDatos bd, IReloj reloj)
         };
     });
 
+    /// <summary>
+    /// Libro registro desde el 1 de enero hasta el final del periodo elegido: para importarlo en el modelo 303 o el 130, la AEAT no admite que
+    /// se parta por trimestres.
+    /// </summary>
     public LibroExpedidas Libro(Periodo p) => bd.Leer(s =>
     {
         var emisor = s.Emisores.Vigente() ?? throw new ReglaNegocioException("Rellena antes tus datos en Configuración.");
-        return new LibroExpedidas(emisor.Nif, emisor.NombreFiscal, p.Desde.Year, p, s.Informes.Libro(p.Desde, p.Hasta));
+        var perfil = s.Preferencias().PerfilFiscal;
+        DateOnly desde = new(p.Hasta.Year, 1, 1), hasta = p.Hasta;
+        return new LibroExpedidas(emisor.Nif, emisor.NombreFiscal, hasta.Year, new Periodo(desde, hasta, $"Del {Formato.Fecha(desde)} al {Formato.Fecha(hasta)}"), perfil.Actividad, perfil.Epigrafe, s.Informes.Libro(desde, hasta));
     });
 
     private string Situacion(FacturaResumen f) => f.Estado switch

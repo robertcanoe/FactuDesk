@@ -471,7 +471,7 @@ CREATE INDEX ix_auditoria_entidad ON auditoria (entidad, entidad_id);
 CREATE TABLE destino_copia (
   id       INTEGER PRIMARY KEY,
   nombre   TEXT NOT NULL,
-  ruta     TEXT NOT NULL UNIQUE,
+  ruta     TEXT NOT NULL,                                         -- dos USB que se turnan pueden tener la misma: los distingue una marca
   tipo     TEXT NOT NULL CHECK (tipo IN ('LOCAL','USB','RED')),   -- nunca una carpeta sincronizada con una nube
   activo   INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0,1))
 ) STRICT;

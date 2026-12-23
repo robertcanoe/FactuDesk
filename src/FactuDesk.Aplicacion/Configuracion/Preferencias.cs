@@ -52,6 +52,12 @@ public sealed class Preferencias(IAjustes ajustes)
     public string? ImpresoraHabitual { get => Leer<string?>("impresora", null); set => Guardar("impresora", value); }
     public FrecuenciaCopia FrecuenciaCopia { get => Leer("copias.frecuencia", FrecuenciaCopia.AlCerrar); set => Guardar("copias.frecuencia", value); }
 
+    /// <summary>Cómo estaban los datos en la última copia. Si no ha cambiado nada, no hace falta otra.</summary>
+    public string? MarcaUltimaCopia { get => Leer<string?>("copias.marca", null); set => Guardar("copias.marca", value); }
+
+    /// <summary>Identifica estos datos dentro de sus copias, sin revelar de quién son.</summary>
+    public string? IdDatos { get => Leer<string?>("datos.id", null); set => Guardar("datos.id", value); }
+
     /// <summary>Clave de la hoja de recuperación, para poder imprimirla otra vez. La base de datos que la guarda está cifrada.</summary>
     public string? ClaveRecuperacion { get => Leer<string?>("recuperacion.clave", null); set => Guardar("recuperacion.clave", value); }
     public bool HojaComprobada { get => Leer("recuperacion.comprobada", false); set => Guardar("recuperacion.comprobada", value); }

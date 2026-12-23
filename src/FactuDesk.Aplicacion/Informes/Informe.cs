@@ -33,4 +33,9 @@ public interface IExportador
     byte[] LibroExpedidas(LibroExpedidas libro);
 }
 
-public sealed record LibroExpedidas(string Nif, string Nombre, int Ejercicio, Periodo Periodo, IReadOnlyList<Contratos.FilaLibro> Filas);
+/// <param name="Actividad">Código y tipo de actividad, por ejemplo «A05». Vacío si no se ha indicado.</param>
+public sealed record LibroExpedidas(string Nif, string Nombre, int Ejercicio, Periodo Periodo, string? Actividad, string? Epigrafe, IReadOnlyList<Contratos.FilaLibro> Filas)
+{
+    /// <summary>El nombre que exige la AEAT: ejercicio, NIF, tipo «T» (libros unificados de IVA e IRPF) y nombre.</summary>
+    public string NombreArchivo => $"{Ejercicio}{Nif}T{string.Concat(Nombre.Where(c => char.IsLetterOrDigit(c) || c is ' ' or ',' or '-')).Trim()}.xlsx";
+}

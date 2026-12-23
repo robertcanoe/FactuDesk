@@ -132,4 +132,47 @@ Esperar 'el programa y su marca desaparecen' { -not (Test-Path $exe) -and -not (
 Comprobar 'el acceso directo desaparece' (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'FactuDesk (pruebas).lnk')))
 Comprobar 'los datos del usuario siguen ahí' ((Get-Content (Join-Path $datos 'prueba.txt')) -eq 'datos del usuario')
 Remove-Item -Recurse -Force $datos
+
+# Lo normal es usar Windows con una cuenta de administrador, pero no debe hacer falta. Crea una cuenta nueva: solo en una máquina de usar y tirar.
+if ($env:CI) {
+Write-Host '── Con una cuenta de Windows sin permisos de administrador'
+$otro = 'sinpermisos'
+$publica = 'C:\Users\Public\FactuDeskSinPermisos'
+New-Item -ItemType Directory -Force $publica | Out-Null
+icacls $publica /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+Copy-Item (Join-Path $Uno 'FactuDeskPruebas-win-Setup.exe') $publica
+$texto = [Guid]::NewGuid().ToString('N').Substring(0, 10) + 'aA1!'
+net user $otro $texto /add | Out-Null
+Comprobar 'la cuenta se crea' ($LASTEXITCODE -eq 0)
+$contrasena = ConvertTo-SecureString $texto -AsPlainText -Force
+
+function ComoOtro([string] $programa, [string] $argumentos) {
+    $i = [Diagnostics.ProcessStartInfo]::new($programa, $argumentos)
+    $i.UserName = $otro
+    $i.Domain = $env:COMPUTERNAME
+    $i.Password = $contrasena
+    $i.LoadUserProfile = $true
+    $i.UseShellExecute = $false
+    $i.WorkingDirectory = $publica
+    $p = [Diagnostics.Process]::Start($i)
+    if (-not $p.WaitForExit(240000)) { $p.Kill($true); throw "MAL: no termina: $programa" }
+    $p.ExitCode
+}
+
+$intento = '-NoProfile -ExecutionPolicy Bypass -Command "try { [IO.File]::WriteAllText(''C:\Program Files\prueba.txt'', ''x''); exit 5 } catch [UnauthorizedAccessException] { exit 7 }"'
+Comprobar 'esa cuenta no puede escribir en Archivos de programa' ((ComoOtro 'powershell.exe' $intento) -eq 7)
+Comprobar 'el instalador termina bien' ((ComoOtro (Join-Path $publica 'FactuDeskPruebas-win-Setup.exe') '--silent') -eq 0)
+Get-Process FactuDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+$sid = (Get-CimInstance Win32_UserAccount -Filter "Name='$otro' and LocalAccount=true").SID
+$suya = Join-Path (Get-CimInstance Win32_UserProfile -Filter "SID='$sid'").LocalPath 'AppData\Local\FactuDeskPruebas'
+Comprobar "el programa está en la carpeta de esa cuenta ($suya)" (Test-Path (Join-Path $suya 'current\FactuDesk.exe'))
+$codigo = ComoOtro (Join-Path $suya 'current\FactuDesk.exe') "--autoprueba `"$publica\c`""
+Get-Content (Join-Path $publica 'c\autoprueba.txt')
+Comprobar 'todo lo instalado funciona también ahí' ($codigo -eq 0)
+ComoOtro (Join-Path $suya 'Update.exe') '--silent uninstall' | Out-Null
+Esperar 'y se desinstala' { -not (Test-Path (Join-Path $suya 'current\FactuDesk.exe')) } 60
+net user $otro /delete | Out-Null
+Remove-Item -Recurse -Force $publica
+}
+
 Write-Host 'TODO BIEN'

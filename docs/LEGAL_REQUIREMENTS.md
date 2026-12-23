@@ -345,7 +345,7 @@ facturas: a una empresa no le molesta, y así no hay olvidos.
 | Obligación | ¿Se aplica? | Por qué |
 |---|---|---|
 | Usar un programa que cumpla el RD 1007/2023 desde el 6-10-2028 | **Sí** | Art. 3.1.b): a los contribuyentes del IRPF con actividad económica que usen un sistema informático de facturación. No distingue si es comprado o propio. Art. 1.3: rige en toda España, salvo los territorios forales |
-| Declaración responsable en cada versión | **Sí** | Art. 13.1. FAQ de la AEAT sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación» |
+| Declaración responsable en cada versión | **Sí** | Art. 13.1. [FAQ de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html) sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación» |
 | Plazo de los fabricantes, vencido el 29-7-2025 | **No** | DF 4.ª y art. 3.2: afecta a los sistemas «puestos a disposición» de otros obligados tributarios |
 | Sanción de 150.000 € por fabricar y vender | **No**, sin ventas | LGT 201 bis.4: «por cada ejercicio económico en el que se hayan producido ventas» |
 | Sanción de 50.000 € por ejercicio, por **tener** un programa sin certificar o alterado | **Sí**, cuando sea exigible | LGT 201 bis.2 y 4 |
@@ -766,7 +766,8 @@ Consultadas el 23-12-2026.
 
 - [Sistemas informáticos de facturación y VERI\*FACTU](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) ·
   [Nota sobre la ampliación del plazo](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html) ·
-  [Preguntas frecuentes](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes.html)
+  [Preguntas frecuentes](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes.html) ·
+  [Preguntas sobre la declaración responsable y el uso propio](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html)
 - [Portal de desarrolladores, documentación VERI\*FACTU](https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Sistemas_Informaticos_de_Facturacion_y_Sistemas_VERI_FACTU/Sistemas_Informaticos_de_Facturacion_y_Sistemas_VERI_FACTU.html)
   · [FAQ de desarrolladores v1.4](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf)
   · [Huella](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_especificaciones_huella_hash_registros.pdf)

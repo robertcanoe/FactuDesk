@@ -596,6 +596,7 @@ Nunca una tabla en blanco. Una frase y un botón: «Aún no tienes facturas. **C
 - **Todo** se puede hacer sin ratón, con foco siempre visible y orden lógico.
 - Nombres accesibles en campos, botones e iconos.
 - Ninguna información depende solo del color. Sin límites de tiempo, salvo el bloqueo.
+- Un mensaje de error se queda hasta que se arregla lo que dice, aunque el programa guarde solo o reciba novedades. Los avisos de que algo ha ido bien se van solos, con tiempo para leerlos.
 - Respeta la escala de pantalla de Windows. **No** sigue la opción «Tamaño del texto» de Accesibilidad: para verlo más grande hay que subir la escala. Apenas hay animaciones, y ninguna de más de 150 ms.
 - Una prueba comprueba que todo lo que se pulsa tiene nombre, que el teclado llega a todo y que los colores se distinguen. **Falta** probarlo con el Narrador de Windows y una persona que lo use.
 

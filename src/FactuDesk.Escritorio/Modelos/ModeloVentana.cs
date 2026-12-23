@@ -13,6 +13,7 @@ namespace FactuDesk.Escritorio.Modelos;
 public sealed partial class ModeloVentana : ObservableObject, IAnfitrion
 {
     private static readonly TimeSpan DuracionAviso = TimeSpan.FromSeconds(5);
+    private const double LetrasPorSegundo = 10;
     private readonly Programa _programa;
     private readonly Stack<Dialogo> _debajo = new();
     private readonly DispatcherTimer _quitarAviso;
@@ -191,11 +192,15 @@ public sealed partial class ModeloVentana : ObservableObject, IAnfitrion
         }
     }
 
+    /// <summary>Se va solo cuando ha dado tiempo a leerlo. Si es un problema, se queda hasta que se cierre o llegue otro.</summary>
     public void Avisar(string texto, bool problema = false)
     {
+        ArgumentNullException.ThrowIfNull(texto);
         Aviso = texto;
         AvisoEsProblema = problema;
         _quitarAviso.Stop();
+        if (problema) return;
+        _quitarAviso.Interval = TimeSpan.FromSeconds(Math.Max(DuracionAviso.TotalSeconds, texto.Length / LetrasPorSegundo));
         _quitarAviso.Start();
     }
 

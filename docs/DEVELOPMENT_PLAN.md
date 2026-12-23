@@ -1,7 +1,7 @@
 # Plan de desarrollo
 
-Quince fases hasta la versión 1.0 (de la 0 a la 14) y una posterior con fecha legal. Cada una deja algo que se puede probar. Las tareas sueltas, con su casilla, están en
-[TODO.md](TODO.md).
+**Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, sin servidores, suscripciones ni costes. La 3 y la 4, la API y la app de Android, son
+**independientes**: van después y no condicionan a las primeras. Las tareas sueltas, con su casilla, están en [TODO.md](TODO.md).
 
 **Nada de esto está empezado.** Espera el visto bueno del usuario.
 
@@ -18,13 +18,13 @@ Quince fases hasta la versión 1.0 (de la 0 a la 14) y una posterior con fecha l
 
 ### Reglas
 
-1. **Una fase cada vez, en orden.**
+1. **Una fase cada vez, en orden.** Y ninguna etapa empieza sin el visto bueno del usuario.
 2. **Nada provisional.** No se entrega algo «para que funcione de momento» y rehacerlo después. Si una pieza no está lista, esa opción no aparece en pantalla.
 3. **Nada de cumplimiento aparente.** Hasta la [puerta de producción](#4-puerta-de-producción), el programa no emite facturas reales, no pone la leyenda VERI\*FACTU y
    no incluye una declaración responsable.
 4. **Comprobar la ley al empezar:** plazos y versiones de los documentos de la AEAT. Si han cambiado, primero se actualiza [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md).
 5. **Sin dependencias nuevas** sin justificar por qué, su licencia y qué alternativa se descartó.
-6. **Sin funciones no pedidas.** Las buenas ideas van a la sección «Ideas» de `TODO.md`.
+6. **Sin funciones no pedidas.** Las buenas ideas van a la sección «Ideas» de `TODO.md`. **Tampoco nada del móvil «por si acaso»**: en las etapas 1 y 2 solo se cumplen las [seis reglas](ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) que lo hacen posible.
 7. **El repositorio es público.** El README avisa de que está en desarrollo y de que es de uso propio. No se publican instaladores ([por qué](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)).
 8. **Datos ficticios** en pruebas, ejemplos y capturas. Nunca NIF, certificados, contraseñas ni facturas reales, tampoco dentro de una captura o de una respuesta de la AEAT.
 9. Si la documentación y la realidad se contradicen, se corrige la documentación en el mismo cambio.
@@ -36,35 +36,61 @@ captura de cada pantalla nueva.
 
 | Lugar | Qué se prueba allí | Fases |
 |---|---|---|
-| Linux | Cálculo, base de datos, registros, PDF e interfaz sin pantalla, con capturas | Todas |
-| Windows en la integración continua | Lo mismo, más instalación y protección de claves | Todas |
+| Linux | Cálculo, base de datos, registros, PDF e interfaz sin pantalla, con capturas. La API | Todas |
+| Windows en la integración continua | Lo mismo, más instalación y protección de claves | De la 0 a la 15, y la 18 |
 | **Un ordenador real con Windows 11** | Certificado, impresora, instalación, bloqueo de programas sin firma y correo | 0, 5, 6, 7, 10, 13 y 14 |
 | **Entorno de pruebas de la AEAT**, con un certificado real | Envío, corrección y consulta | 0, 6, 7 y 8 |
+| **El servicio elegido en la nube** | Coste, tiempos, permisos y borrado | 16, 17 y 18 |
+| **El móvil Samsung del autónomo** | Cifrado, huella, instalación y uso sin conexión | 16, 19 y 20 |
 
-## 2. Orden y dependencias
+## 2. Etapas, orden y dependencias
+
+Las cuatro grandes fases del encargo se llaman aquí **etapas**, para no confundirlas con los pasos numerados del 0 al 20, que son las **fases**.
+
+| Etapa | Qué se consigue | Fases | Coste mensual |
+|---|---|---|---|
+| **1 · Aplicación de escritorio** | Clientes, productos y servicios (3), facturas y PDF (4 y 5), impresión y registro fiscal (5), comunicación con Hacienda (6), copias (7), correcciones (8), cobros (9), correo (10), presupuestos (11) e informes (12) | 0 a 12 | 0 € |
+| **2 · Consolidación** | Pruebas completas, corrección de errores, seguridad, restauración e instalador (13); validación real y **versión 1.0** (14) | 13, [puerta de producción](#4-puerta-de-producción) y 14 | 0 € |
+| **3 · API y sincronización** | Diseño y elección del servicio (16), API con autenticación y permisos (17), sincronización y conflictos en el ordenador (18) | 16 a 18 | [Según el servicio](ARCHITECTURE.md#167-dónde-vivirá-la-api-alternativas-y-costes) (D-18) |
+| **4 · Aplicación Android** | Consulta rápida y PDF (19), cobros e instalación en el Samsung (20) | 19 y 20 | 0 €. Quizá 25 $ una sola vez, para instalarla (D-19) |
+| Aparte: **obligación con fecha** | Factura electrónica entre empresas | 15 | 0 € |
+
+- **La versión 1.0 no espera a las etapas 3 y 4.** Se pueden retrasar, o no hacerse nunca, y el programa queda completo.
+- **La fase 15 no pertenece a ninguna etapa:** la manda el calendario legal. Desde enero de 2028 pasa por delante de cualquier otra.
 
 ```mermaid
 flowchart TD
-    F0["0 · Preparación y<br/>pruebas técnicas"] --> F1["1 · Dominio y<br/>base de datos"]
-    F1 --> F2["2 · Aplicación base,<br/>asistente y ajustes"]
-    F2 --> F3["3 · Clientes y<br/>productos"]
-    F3 --> F4["4 · Borradores y<br/>vista previa"]
-    F4 --> F5["5 · Emisión con<br/>registro fiscal"]
-    F5 --> F6["6 · Comunicación<br/>con la AEAT"]
-    F6 --> F7["7 · Copias y<br/>restauración"]
-    F6 --> F8["8 · Correcciones"]
-    F5 --> F9["9 · Cobros"]
-    F8 --> F9
-    F5 --> F10["10 · Correo"]
-    F4 --> F11["11 · Presupuestos"]
-    F9 --> F12["12 · Inicio, informes<br/>y exportación"]
-    F7 --> F13["13 · Seguridad, instalación<br/>y actualizaciones"]
-    F10 --> F13
-    F11 --> F13
-    F12 --> F13
-    F13 --> P{{"Puerta de<br/>producción"}}
-    P --> F14["14 · Piloto y 1.0"]
-    F14 --> F15["15 · Factura electrónica<br/>antes del 6-10-2028"]
+    subgraph E1["ETAPA 1 · Aplicación de escritorio"]
+        direction TB
+        F0["0 · Preparación y<br/>pruebas técnicas"] --> F1["1 · Dominio y<br/>base de datos"]
+        F1 --> F2["2 · Aplicación base,<br/>asistente y ajustes"]
+        F2 --> F3["3 · Clientes y<br/>productos"]
+        F3 --> F4["4 · Borradores y<br/>vista previa"]
+        F4 --> F5["5 · Emisión con<br/>registro fiscal"]
+        F5 --> F6["6 · Comunicación<br/>con la AEAT"]
+        F6 --> F7["7 · Copias y<br/>restauración"]
+        F6 --> F8["8 · Correcciones"]
+        F5 --> F9["9 · Cobros"]
+        F8 --> F9
+        F5 --> F10["10 · Correo"]
+        F4 --> F11["11 · Presupuestos"]
+        F9 --> F12["12 · Inicio, informes<br/>y exportación"]
+    end
+    subgraph E2["ETAPA 2 · Consolidación"]
+        F13["13 · Pruebas completas,<br/>seguridad e instalador"] --> P{{"Puerta de<br/>producción"}}
+        P --> F14["14 · Piloto y<br/>versión 1.0"]
+    end
+    E1 --> E2
+    E2 --> F15["15 · Factura electrónica<br/>antes del 6-10-2028"]
+    subgraph E3["ETAPA 3 · API y sincronización"]
+        F16["16 · Diseño de la API<br/>y elección del servicio"] --> F17["17 · API"]
+        F17 --> F18["18 · Sincronización<br/>en el ordenador"]
+    end
+    E2 --> E3
+    subgraph E4["ETAPA 4 · Aplicación Android"]
+        F19["19 · Consultar"] --> F20["20 · Cobros e<br/>instalación"]
+    end
+    E3 --> E4
 ```
 
 **Por qué este orden.** Lo arriesgado va primero: si la fase 0 descubre que algo no funciona, se cambia de tecnología sin haber perdido nada. La parte fiscal va antes que lo vistoso porque
@@ -76,6 +102,8 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | H2 | 6 | El entorno de pruebas de la AEAT acepta una factura |
 | H3 | 7 | Se destruye el equipo y se recupera todo en otro |
 | H4 | 14 | Versión 1.0 |
+| H5 | 18 | Un móvil simulado consulta y cobra con el ordenador apagado, y todo cuadra al encenderlo |
+| H6 | 20 | La app, en el Samsung y en uso |
 
 ## 3. Fases
 
@@ -163,10 +191,11 @@ recuperación.
 **Aceptación.**
 
 - Los casos C-01 a C-16 dan exactamente esos céntimos, y la tabla de NIF, ese resultado.
-- Las 78 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) son pruebas automáticas en verde, **con la base cifrada**.
+- Las 84 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) son pruebas automáticas en verde, **con la base cifrada**.
 - Un archivo cifrado no se abre sin clave y se abre en otro equipo con la clave de recuperación.
 - Alterar una fila de `auditoria` por fuera se detecta.
 - El programa se niega a abrir una base más nueva que él o con una migración modificada.
+- Una prueba falla si la interfaz usa SQL o si el dominio depende de otra biblioteca del proyecto.
 
 **Pruebas.** Unitarias; de propiedades (con importes al azar, los totales siempre cuadran); migración desde vacío; proceso muerto a mitad de escritura.
 
@@ -377,7 +406,7 @@ docs/evidencias/                       Respuestas del entorno de pruebas, con NI
 
 **Leer antes.** [ARCHITECTURE.md §12](ARCHITECTURE.md#12-copias-de-seguridad) entero y [DATABASE_DESIGN.md §8.4](DATABASE_DESIGN.md#84-restaurar-una-copia). [UX_UI_PLAN.md §5.15](UX_UI_PLAN.md#515-copias-y-recuperación).
 
-**Requisitos legales.** L-12, L-15.
+**Requisitos legales.** L-12, L-15, L-30.
 
 **Archivos.**
 
@@ -403,6 +432,7 @@ Escritorio/Copias/                     Copias, Restaurar, Conciliacion, PasoCopi
 - USB retirado a mitad, disco lleno y carpeta de red caída: aviso claro y ninguna copia anterior dañada.
 - Las copias antiguas se borran según la norma, y nunca la última verificada ni archivos ajenos.
 - La exportación abierta se entiende sin el programa: PDF, Excel y XML.
+- Al elegir una carpeta de la nube avisa de que esa cuenta necesita contrato de encargado, y propone un USB o un disco de red como alternativa.
 
 **Pruebas.** Automáticas de cada fallo y el simulacro, manual, en dos equipos.
 
@@ -462,7 +492,7 @@ Escritorio/Cobros/                     RegistrarCobro, y los filtros de facturas
 
 **Aceptación.**
 
-- Registrar un cobro completo cuesta dos clics desde la lista.
+- Registrar un cobro completo cuesta dos clics desde la lista. Pulsar dos veces «Registrar» crea un solo cobro.
 - «Vencida» cambia sola al pasar el día, con el reloj simulado.
 - Con el juego de datos de prueba, el 30/04/2027 hay 1.193,00 € pendientes, 663,00 € vencidos y 27,50 € a devolver.
 - La suma de pendientes por cliente coincide con el total general.
@@ -571,11 +601,11 @@ Escritorio/Informes/                   Informes
 
 ---
 
-### Fase 13 · Seguridad, instalación y actualizaciones — L
+### Fase 13 · Pruebas completas, seguridad e instalador — L
 
-**Objetivo.** Un programa que se puede entregar al autónomo.
+**Objetivo.** Un programa comprobado de punta a punta, que se puede entregar al autónomo.
 
-**Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §13, §14 y §15.
+**Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §13, §14, §15 y §17.
 
 **Requisitos legales.** L-11, L-12, L-15.
 
@@ -589,12 +619,15 @@ Escritorio/Ayuda/                      Una página por pantalla, y modelos de te
 herramientas/                          publicar.ps1: compila, firma el paquete y lo deja en una carpeta
 ```
 
-**Funcionalidades.** PIN o contraseña, bloqueo automático y recuperación. Instalador. Actualización desde carpeta o archivo, con firma propia y copia previa. Ayuda integrada. Informe para soporte. Plantilla del registro de tratamiento de datos.
+**Funcionalidades.** PIN o contraseña, bloqueo automático y recuperación. Instalador. Actualización desde carpeta o archivo, con firma propia y copia previa. Ayuda integrada. Informe para soporte. Plantilla del registro de tratamiento de datos. **Repaso completo de lo hecho hasta aquí y corrección de lo que falle**, sin añadir funciones.
 
 **Dependencias.** Fases 7, 10, 11 y 12.
 
 **Aceptación.**
 
+- Todas las pruebas, los casos C-01 a C-16 y el juego de datos completo pasan con el programa **instalado**, no solo en desarrollo.
+- El simulacro de restauración de la fase 7 se repite con el instalador definitivo, en otro equipo.
+- No queda abierto ningún fallo de importes, numeración, registros, copias o seguridad. Los menores están anotados y el usuario los acepta.
 - Instala en un Windows 11 limpio y sin permisos de administrador, y **arranca en el ordenador del autónomo**.
 - Desinstalar no borra datos, y reinstalar los encuentra, con un número de instalación nuevo. Actualizar conserva el número.
 - Actualizar desde la versión anterior conserva todo; si la migración falla, se vuelve a la copia.
@@ -650,11 +683,192 @@ herramientas/                          publicar.ps1: compila, firma el paquete y
 
 **Plan B:** si la conexión directa no fuera posible, exportar la factura para subirla al formulario gratuito de la AEAT, o integrarse con una plataforma privada.
 
+---
+
+### Fase 16 · Diseño de la API y elección del servicio — M
+
+**Objetivo.** Decidir con datos reales dónde vive la API, y dejar su contrato por escrito antes de programarla.
+
+**Leer antes.** [ARCHITECTURE.md §16](ARCHITECTURE.md#16-preparado-para-el-futuro) entero. En [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md), [el móvil y la nube](LEGAL_REQUIREMENTS.md#el-móvil-y-la-nube) y §4.12.
+
+**Requisitos legales.** L-30, L-31.
+
+**Archivos.**
+
+```text
+docs/API.md                            Contrato explicado, permisos y amenazas
+contratos/openapi-v1.yaml              El contrato
+contratos/vectores-cifrado.json        Mismos datos, mismo cifrado en .NET y en Android
+experimentos/E7 y E8/                  Desechables: se borran al cerrar la fase
+```
+
+**Funcionalidades.** Ninguna para el usuario. Dos experimentos:
+
+| N.º | Pregunta | Cómo | Se acepta si… |
+|---|---|---|---|
+| E7 | ¿Cuánto tarda y cuánto cuesta de verdad? | Una API mínima en el servicio elegido, dos semanas, con el uso previsto | Responde en menos de 5 s tras estar apagada, el coste no pasa de lo aprobado y la alerta de gasto llega |
+| E8 | ¿Se entienden .NET y Android? | Cifrar en uno y descifrar en el otro, en los dos sentidos y en el Samsung | Todos los vectores coinciden |
+
+**Dependencias.** Fase 14, con el programa en uso. Decisión D-18.
+
+**Aceptación.**
+
+- Precio, región y contrato de encargado, comprobados **ese mes** en las páginas oficiales, con su fecha.
+- El usuario ha aprobado el servicio, el gasto máximo y a nombre de quién va la cuenta.
+- El contrato OpenAPI es válido, y tiene un ejemplo de cada operación y de cada error.
+- No existe ninguna operación que emita, cambie o numere facturas.
+- E7 y E8, con su resultado real.
+
+**Pruebas.** Los experimentos, y validación automática del contrato.
+
+---
+
+### Fase 17 · API — L
+
+**Objetivo.** Un buzón que guarda lo que publica el ordenador y lo que apunta el móvil, sin poder leerlo.
+
+**Leer antes.** `docs/API.md` y [ARCHITECTURE.md](ARCHITECTURE.md) §16.4 a §16.6.
+
+**Requisitos legales.** L-15, L-31.
+
+**Archivos.**
+
+```text
+src/FactuDesk.Contratos/               Tipos del contrato, compartidos con el programa
+src/FactuDesk.Api/                     Dispositivos, Publicaciones, Cobros, Documentos, Limites
+tests/FactuDesk.Api.Pruebas/           Con el almacenamiento simulado
+despliegue/                            Guiones para crear, actualizar y borrar el servicio
+```
+
+**Funcionalidades.** Emparejar y revocar. Publicar y leer. Dejar, recoger y contestar cobros. PDF. Límites. Borrar todo.
+
+**Dependencias.** Fase 16.
+
+**Aceptación.**
+
+- Sin credencial no contesta nada. Con la del móvil no se puede publicar, ni borrar, ni revocar.
+- Una credencial revocada deja de valer en la petición siguiente. Un código de emparejamiento usado o caducado no sirve.
+- Cien envíos simultáneos del mismo cobro guardan uno.
+- No acepta una publicación más antigua que la que ya tiene.
+- Buscando en lo almacenado un nombre, un NIF o un importe conocidos, **no aparece nada**.
+- Los registros del servicio no contienen datos personales ni credenciales.
+- Un guion crea el servicio desde cero, y otro lo borra entero.
+- Revisión contra la lista de riesgos de OWASP para API, sin fallos graves abiertos.
+
+**Pruebas.** Integración, concurrencia y abuso de límites en Linux, y una pasada contra el servicio real.
+
+---
+
+### Fase 18 · Sincronización en el ordenador — L
+
+**Objetivo.** Que lo del ordenador llegue al móvil, y los cobros del móvil al ordenador, sin duplicar ni perder nada.
+
+**Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §16.2 a §16.6, [DATABASE_DESIGN.md §10](DATABASE_DESIGN.md#10-ampliación-prevista-para-el-móvil), [UX_UI_PLAN.md §12.5](UX_UI_PLAN.md#125-en-el-ordenador) y [TEST_CASES.md §5](TEST_CASES.md#5-cobros-desde-el-móvil).
+
+**Requisitos legales.** L-11, L-15.
+
+**Archivos.**
+
+```text
+Aplicacion/Sincronizacion/             PrepararPublicacion, AplicarCobroDelMovil, ResolverCobroPorRevisar
+Infraestructura/Sincronizacion/        ClienteApi.cs, CifradoPaquetes.cs
+Infraestructura/Migraciones/           NNN_movil.sql, copiado de DATABASE_DESIGN.md §10
+Infraestructura/SegundoPlano/          ServicioSincronizacion.cs
+Escritorio/Movil/                      Emparejar, MiMovil, CobrosPorRevisar
+tests/…/MovilSimulado/                 Un móvil de mentira, con su reloj y sus cortes de red
+```
+
+**Funcionalidades.** Activar, emparejar con un QR, publicar, recoger cobros, revisar los dudosos, revocar y borrar todo.
+
+**Dependencias.** Fase 17.
+
+**Aceptación.**
+
+- **Viene apagada.** Sin activarla, el programa no abre ninguna conexión nueva y todas las pruebas anteriores siguen en verde.
+- Los casos M-01 a M-14 dan exactamente esos resultados.
+- Lo publicado coincide al céntimo con Inicio e Informes, con el juego de datos completo.
+- Restaurar una copia antigua recupera los cobros del móvil, también en otro ordenador. El móvil sigue recibiendo datos después, y el ordenador anterior ya no puede entrar.
+- Con cobros al azar, repetidos, desordenados y con cortes de red, los dos lados acaban siempre igual.
+- Sin conexión no se bloquea nada.
+- La versión lleva su propia declaración responsable.
+
+**Pruebas.** Móvil y reloj simulados, cortes de red y pruebas de propiedades.
+
+---
+
+### Fase 19 · App de Android: consultar — L
+
+**Objetivo.** Ver en el móvil lo mismo que en el ordenador, también con el ordenador apagado.
+
+**Leer antes.** [UX_UI_PLAN.md §12](UX_UI_PLAN.md#12-la-app-del-móvil-etapa-4) y [ARCHITECTURE.md](ARCHITECTURE.md) §16.6 y §16.8.
+
+**Requisitos legales.** L-15, L-27, L-31.
+
+**Archivos.**
+
+```text
+android/                               Proyecto aparte, con Kotlin y Jetpack Compose
+android/…/datos/                       ClienteApi, Paquetes
+android/…/cifrado/                     ClavesAndroid, CifradoPaquetes
+android/…/pantallas/                   Emparejar, Inicio, Facturas, Factura, Clientes, Presupuestos, Ajustes
+```
+
+**Funcionalidades.** Emparejar. Abrir con huella, cara o PIN. Inicio con la facturación del mes y del año y lo pendiente. Facturas, clientes y presupuestos, con búsqueda. Ver y compartir el PDF.
+
+**Dependencias.** Fase 18. Decisión D-19 (modelo, versión de Android y forma de instalarla).
+
+**Aceptación.**
+
+- Con el ordenador apagado y el móvil en modo avión se ve lo último descargado, y de cuándo es.
+- Cada cifra coincide con la del ordenador.
+- El PDF compartido es idéntico, byte a byte, al original.
+- Avisa antes de compartir con un cliente que no ha aceptado recibir facturas en formato electrónico.
+- Ninguna pantalla crea ni cambia una factura.
+- Si se revoca desde el ordenador, la app borra sus datos en cuanto se conecta.
+- Copiando el almacenamiento de la app a otro sitio no se lee nada.
+- Funciona en el Samsung del autónomo, con letra grande y con TalkBack.
+
+**Pruebas.** Unitarias, de interfaz en emulador y en el móvil real.
+
+---
+
+### Fase 20 · App de Android: cobros e instalación — M
+
+**Objetivo.** Apuntar el cobro donde se recibe, y dejar la app instalada.
+
+**Leer antes.** [UX_UI_PLAN.md §12.4](UX_UI_PLAN.md#124-apuntar-un-cobro), [ARCHITECTURE.md §16.5](ARCHITECTURE.md#165-conflictos-y-duplicados) y [TEST_CASES.md §5](TEST_CASES.md#5-cobros-desde-el-móvil).
+
+**Requisitos legales.** L-22, L-31.
+
+**Archivos.**
+
+```text
+android/…/pantallas/                   ApuntarCobro, CobrosPorEnviar
+android/…/segundoplano/                EnvioCobros
+herramientas/                          publicar-android: compila y firma, con la clave fuera del repositorio
+```
+
+**Funcionalidades.** Cobrada del todo, cobro parcial, deshacer y cobros por llegar. Aviso de efectivo. Instalación y actualización.
+
+**Dependencias.** Fase 19.
+
+**Aceptación.**
+
+- Marcar una factura como cobrada son dos toques.
+- Sin conexión, el cobro se guarda y sale solo al volver. Mientras tanto se lee «Pendiente de llegar al ordenador».
+- Cerrar la app a mitad de un cobro ni lo pierde ni lo duplica.
+- Los casos M-01 a M-14, repetidos con el Samsung y el ordenador reales.
+- Se instala por la vía elegida y se actualiza una vez sin perder datos.
+- Un mes de uso real sin diferencias entre los dos.
+
+**Pruebas.** El guion de los casos en los dos aparatos, y uso real.
+
 ## 4. Puerta de producción
 
 Antes de emitir **la primera factura real**, todas:
 
 - [ ] Fases 0 a 13 terminadas
+- [ ] Resueltas las [dudas legales](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar) marcadas «antes de facturar»
 - [ ] Plazos y especificaciones de la AEAT comprobados de nuevo ese mismo mes
 - [ ] Evidencias de la aceptación en el entorno de pruebas de la AEAT
 - [ ] Un asesor fiscal ha revisado `LEGAL_REQUIREMENTS.md`, el PDF de una factura y una rectificativa
@@ -662,6 +876,7 @@ Antes de emitir **la primera factura real**, todas:
 - [ ] Simulacro de restauración superado en otro equipo
 - [ ] Certificado del autónomo instalado y probado en producción
 - [ ] Copia automática funcionando en un disco distinto, y hoja de recuperación impresa y guardada
+- [ ] Protección de datos: registro de actividades hecho y, si alguna copia va a una nube, contrato de encargado
 - [ ] Numeración inicial acordada: última factura del programa anterior y fecha de cambio
 
 Hasta entonces, el autónomo sigue facturando con su programa actual. No es buena idea cambiar de programa a mitad de trimestre.
@@ -674,3 +889,5 @@ Hasta entonces, el autónomo sigue facturando con su programa actual. No es buen
 | Cada mes | Vulnerabilidades en dependencias; [página de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) y FAQ de desarrolladores |
 | Cada diciembre | Tipos de IVA y retención del año siguiente; formato del libro registro |
 | Antes de noviembre de 2028 | Pasar a la siguiente versión LTS de .NET |
+| Con la API en marcha | Cada mes, el gasto. Cada año, precio, condiciones y contrato del servicio |
+| Con la app en marcha | Cada año, versión mínima que exige Android y reglas de instalación de Google y Samsung |

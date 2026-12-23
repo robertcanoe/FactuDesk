@@ -7,7 +7,10 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 ## Ahora
 
 - [x] Documentación escrita, revisada y subida al repositorio
+- [x] Revisión del uso propio, y diseño previsto de la API, la sincronización y la app de Android
 - [ ] **El usuario la revisa y aprueba el inicio de la fase 0**
+
+Las fases se agrupan en [cuatro etapas](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias): 1, escritorio (0 a 12) · 2, consolidación (13 y 14) · 3, API y sincronización (16 a 18) · 4, Android (19 y 20). La 15 va aparte, por fecha legal.
 
 ## Decisiones
 
@@ -18,34 +21,39 @@ Detalle en [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md#7-decisiones).
 - [x] **D-03** C#, .NET 10, Avalonia y SQLite cifrada, para Windows
 - [x] **D-11** Sin firma comprada; el instalador se entrega a mano
 - [x] **D-12** FactuDesk, repositorio público, sin licencia
+- [x] **D-15** App de Android complementaria, con Kotlin y Jetpack Compose, después de la 1.0
+- [x] **D-16** Versión 1 local, sin servidor ni costes. El móvil nunca accede a la base de datos
+- [x] **D-17** Cuatro etapas; las del móvil, independientes
 - [ ] D-10 Ordenador, control inteligente de aplicaciones, impresora y volumen → terminar la fase 0
 - [ ] D-07 Certificado electrónico → terminar la fase 0
-- [ ] D-04 Actividad, régimen fiscal, año de inicio y si hay local → fase 2
+- [ ] D-04 Actividad, régimen fiscal, SII, año de inicio y si hay local → fase 2
 - [ ] D-06 Tipos de cliente → fase 3
 - [ ] D-09 Programa actual, histórico y fecha de cambio → fases 3 y 14
 - [ ] D-05 ¿Tiques? → fase 5
-- [ ] D-14 Quién firma la declaración responsable → fase 6
+- [ ] D-14 Quién desarrolla, quién es el dueño del programa y quién firma la declaración → fase 6
 - [ ] D-13 Asesor fiscal → fase 8 y puerta de producción
 - [ ] D-08 Proveedor de correo → fase 10
+- [ ] D-18 Servicio de la API, gasto máximo y titular de la cuenta → fase 16
+- [ ] D-19 Modelo del Samsung, versión de Android y cómo se instala → fase 19
 
 ## Comprobaciones pendientes
 
-No se ha podido verificar o requiere a un tercero:
+Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREMENTS.md §12](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar). Aquí, qué hay que hacer:
 
-- [ ] Convalidación del RDL 43/2026 publicada en el BOE (la prensa la sitúa el 22-12-2026)
-- [ ] Criterio `R1` o `R4` para errores de precio o cantidad → asesor
-- [ ] Qué fecha asigna una rectificativa al trimestre de IVA → asesor
-- [ ] Conservación exigible de borradores y presupuestos → asesor
-- [ ] Cadena nueva al restaurar una copia → consulta a la AEAT
-- [ ] Clave de régimen `01` en ventas con recargo de equivalencia, como en la factura electrónica → entorno de pruebas
-- [ ] NIF correcto que no está en el censo: ¿se rechaza o se acepta con errores? → entorno de pruebas, fase 6
-- [ ] Comprobación de NIF: ¿acepta el nombre delante de los apellidos? → fase 6
-- [ ] Un certificado caducado permite seguir emitiendo con envío aplazado → consulta a la AEAT
-- [ ] El QR de una rectificativa lleva importe negativo: ¿lo admite el servicio de la AEAT? → fase 5
-- [ ] ¿Quién figura como productor si el autónomo no es quien programa? (D-14) → asesor
-- [ ] ¿Hay normas propias de su sector? (D-04) → al saber la actividad
+**Antes de la primera factura real**
+
+- [ ] Reunión con el asesor (D-13): dudas 1 a 4 y 7, y la 8 si alguna copia va a una nube
+- [ ] Consulta a la AEAT: duda 5, la cadena al restaurar una copia
+- [ ] Mirar en el BOE la convalidación del RDL 43/2026: duda 6
+- [ ] En el entorno de pruebas: duda 11 en la fase 5, y dudas 9, 10 y 12 en la 6
+
+**Sin prisa**
+
+- [ ] Dudas 13 a 15, en la misma consulta o reunión
+- [ ] Duda 16, el encaje legal de la app del móvil → antes de la etapa 4
+- [ ] Dudas 17 y 18, especificaciones de la SPFE → fase 15
 - [ ] Requisitos de Google y Microsoft para OAuth 2.0 en correo → antes de abordarlo
-- [ ] Especificaciones de la SPFE en `preportal.aeat.es` → fase 15
+- [ ] Precios, regiones y condiciones de los servicios para la API → fase 16
 
 ## Fase 0 · Preparación y pruebas técnicas
 
@@ -67,10 +75,11 @@ No se ha podido verificar o requiere a un tercero:
 - [ ] F1-02 Cálculo de factura, con los casos C-01 a C-16
 - [ ] F1-03 NIF, NIE, CIF y NIF-IVA
 - [ ] F1-04 Migraciones y `001_inicial.sql`
-- [ ] F1-05 Las 78 comprobaciones como pruebas automáticas
+- [ ] F1-05 Las 84 comprobaciones como pruebas automáticas
 - [ ] F1-06 Clave de la base de datos, protección de Windows y clave de recuperación
 - [ ] F1-07 Auditoría encadenada
 - [ ] F1-08 Reloj sustituible
+- [ ] F1-09 Prueba que vigila las capas: ni SQL en la interfaz, ni dependencias en el dominio
 
 ## Fase 2 · Aplicación base, asistente y ajustes
 
@@ -138,6 +147,7 @@ No se ha podido verificar o requiere a un tercero:
 - [ ] F7-06 Facturas perdidas antes de enviarse
 - [ ] F7-07 Exportación en formato abierto
 - [ ] F7-08 **Simulacro en dos equipos**
+- [ ] F7-09 Aviso al elegir una carpeta de la nube
 
 ## Fase 8 · Correcciones
 
@@ -151,7 +161,7 @@ No se ha podido verificar o requiere a un tercero:
 
 ## Fase 9 · Cobros
 
-- [ ] F9-01 Registrar, anular y devolver
+- [ ] F9-01 Registrar, anular y devolver, sin que una doble pulsación duplique
 - [ ] F9-02 Situación y vencidas
 - [ ] F9-03 Pendiente por cliente
 - [ ] F9-04 Aviso de efectivo
@@ -178,7 +188,7 @@ No se ha podido verificar o requiere a un tercero:
 - [ ] F12-04 Libro de facturas expedidas (`EXPEDIDAS_INGRESOS`)
 - [ ] F12-05 Importación de prueba en el Pre303
 
-## Fase 13 · Seguridad, instalación y actualizaciones
+## Fase 13 · Pruebas completas, seguridad e instalador
 
 - [ ] F13-01 PIN, bloqueo y recuperación
 - [ ] F13-02 Instalador, y número de instalación nuevo al reinstalar
@@ -187,10 +197,13 @@ No se ha podido verificar o requiere a un tercero:
 - [ ] F13-05 Ayuda y plantilla de protección de datos
 - [ ] F13-06 Informe para soporte sin datos personales
 - [ ] F13-07 Revisión de seguridad
+- [ ] F13-08 Repaso completo con el programa instalado: casos, juego de datos y flujos
+- [ ] F13-09 Repetir el simulacro de restauración con el instalador definitivo
+- [ ] F13-10 Corregir lo encontrado, y lista de fallos menores aceptada por el usuario
 
 ## Puerta de producción
 
-- [ ] Las nueve condiciones de [DEVELOPMENT_PLAN.md §4](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
+- [ ] Todas las condiciones de [DEVELOPMENT_PLAN.md §4](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
 
 ## Fase 14 · Piloto y versión 1.0
 
@@ -207,10 +220,56 @@ No se ha podido verificar o requiere a un tercero:
 - [ ] F15-04 Distinguir a quién se envía electrónica y a quién PDF
 - [ ] F15-05 Prueba en el entorno de la SPFE, con evidencias
 
+## Fase 16 · Diseño de la API y elección del servicio
+
+- [ ] F16-01 Volver a comparar servicios, con precios, región y contrato de ese mes
+- [ ] F16-02 Contrato OpenAPI, permisos y amenazas en `docs/API.md`
+- [ ] F16-03 Experimento E7: tiempo de respuesta, coste real y alerta de gasto
+- [ ] F16-04 Experimento E8: cifrado entre .NET y Android
+- [ ] F16-05 Aprobación del servicio y del gasto por el usuario
+
+## Fase 17 · API
+
+- [ ] F17-01 Emparejar, credenciales y revocar
+- [ ] F17-02 Publicar y leer, con número de versión
+- [ ] F17-03 Dejar, recoger y contestar cobros, sin duplicar
+- [ ] F17-04 PDF
+- [ ] F17-05 Límites, registros sin datos personales y borrar todo
+- [ ] F17-06 Guiones para crear, actualizar y borrar el servicio
+- [ ] F17-07 Revisión de seguridad
+
+## Fase 18 · Sincronización en el ordenador
+
+- [ ] F18-01 Migración `NNN_movil.sql`
+- [ ] F18-02 Preparar, cifrar y publicar lo que cambia
+- [ ] F18-03 Recoger y aplicar cobros, con los casos M-01 a M-14
+- [ ] F18-04 Pantallas: conectar, mi móvil y cobros por revisar
+- [ ] F18-05 Restaurar una copia: recuperar los cobros del móvil, seguir la numeración de versiones y cambiar la clave si es otro equipo
+- [ ] F18-06 Móvil simulado, y pruebas con cortes, repeticiones y desorden
+- [ ] F18-07 Declaración responsable de la versión nueva
+
+## Fase 19 · App de Android: consultar
+
+- [ ] F19-01 Proyecto, versiones fijadas e integración continua
+- [ ] F19-02 Emparejar, claves y apertura con huella o PIN
+- [ ] F19-03 Descargar, guardar cifrado y ver sin conexión
+- [ ] F19-04 Inicio, facturas, clientes y presupuestos
+- [ ] F19-05 Ver y compartir el PDF original, con el aviso de aceptación
+- [ ] F19-06 Accesibilidad y prueba en el Samsung
+
+## Fase 20 · App de Android: cobros e instalación
+
+- [ ] F20-01 Cobrada, cobro parcial, deshacer y aviso de efectivo
+- [ ] F20-02 Envío sin conexión y estados del cobro
+- [ ] F20-03 Los casos M-01 a M-14 con los dos aparatos reales
+- [ ] F20-04 Instalar y actualizar por la vía elegida
+- [ ] F20-05 Un mes de uso real
+
 ## Con fecha
 
 - [ ] **20 de mayo de 2027:** alta del autónomo en Hoj@, si trabaja para particulares (fuera de este programa)
-- [ ] **Principios de 2028:** empezar la fase 15, factura electrónica
+- [ ] **Durante 2027:** Google extiende a todo el mundo el registro de las apps instaladas fuera de su tienda. Afecta a la etapa 4
+- [ ] **Principios de 2028:** empezar la fase 15, factura electrónica. Pasa por delante de las etapas 3 y 4
 - [ ] **6 de octubre de 2028:** obligatorios VERI\*FACTU y la factura electrónica con clientes empresa
 - [ ] **Antes de noviembre de 2028:** cambiar de versión de .NET (la 10 deja de tener soporte el 14-11-2028)
 - [ ] **6 de octubre de 2029:** comunicar el pago de las facturas electrónicas recibidas (fuera de este programa)
@@ -224,3 +283,4 @@ Se apuntan aquí en lugar de hacerlas. Ninguna está aprobada.
 - Factura en otros idiomas
 - Modo consulta para una inspección
 - Recordatorios de pago
+- Avisos en el móvil cuando vence una factura

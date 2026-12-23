@@ -5,6 +5,8 @@ informática ni de contabilidad:
 
 **abrir → seleccionar cliente → crear factura → guardar → imprimir o enviar**
 
+Más adelante tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas.
+
 > **En desarrollo. No sirve para facturar.**
 > De momento solo hay documentación. Es un proyecto de uso propio: no se vende, no se distribuye y no se ofrece a terceros. No publica instaladores ni incluye declaración responsable.
 
@@ -17,7 +19,7 @@ informática ni de contabilidad:
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Tecnología, módulos, cálculo, copias, seguridad e instalación |
 | [DATABASE_DESIGN](docs/DATABASE_DESIGN.md) | SQL completo, ejecutado y probado |
 | [UX_UI_PLAN](docs/UX_UI_PLAN.md) | Pantallas, textos y flujos |
-| [DEVELOPMENT_PLAN](docs/DEVELOPMENT_PLAN.md) | Fases, archivos, criterios de aceptación y pruebas |
+| [DEVELOPMENT_PLAN](docs/DEVELOPMENT_PLAN.md) | Cuatro etapas, con sus fases, criterios de aceptación y pruebas |
 | [TEST_CASES](docs/TEST_CASES.md) | Casos con resultados exactos |
 | [TODO](docs/TODO.md) | Tareas y puntos abiertos |
 
@@ -25,7 +27,9 @@ Quien vaya a programar debe leer también [CLAUDE.md](CLAUDE.md).
 
 ## Tecnología
 
-C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada en el propio ordenador. Funciona sin internet; solo se conecta para comunicar las facturas a la Agencia Tributaria y para el correo.
+C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada en el propio ordenador. Funciona sin internet; solo se conecta para comunicar las facturas a la Agencia Tributaria y para el correo. No tiene servidor ni suscripciones.
+
+La app de Android, en Kotlin con Jetpack Compose, y la API que la une con el ordenador son etapas posteriores e independientes.
 
 ## Licencia
 

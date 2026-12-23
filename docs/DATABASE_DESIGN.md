@@ -3,8 +3,9 @@
 Base de datos local **SQLite**, un único archivo cifrado por contribuyente. El porqué de SQLite y del cifrado está en
 [ARCHITECTURE.md](ARCHITECTURE.md#4-stack-tecnológico).
 
-El SQL de este documento **es la migración inicial** (`001_inicial.sql`). Se ha extraído de aquí y ejecutado con SQLite 3.55.0,
-junto con las pruebas de [§9](#9-comprobaciones-realizadas). Quien implemente el proyecto puede copiarlo sin cambios.
+El SQL de las secciones 4 a 7 **es la migración inicial** (`001_inicial.sql`). Se ha extraído de aquí y ejecutado con SQLite 3.55.0,
+junto con las pruebas de [§9](#9-comprobaciones-realizadas). Quien implemente el proyecto puede copiarlo sin cambios. El de [§10](#10-ampliación-prevista-para-el-móvil) es de una
+etapa futura: **no se crea en la versión 1**.
 
 ## 1. Principios
 
@@ -30,6 +31,7 @@ junto con las pruebas de [§9](#9-comprobaciones-realizadas). Quien implemente e
 | Fecha y hora | ISO 8601 con huso | `2027-01-15T10:20:30+01:00` |
 | Sí / no | Entero 0 o 1 | |
 | Nombres | Español, singular, sin tildes ni ñ | `factura_linea` |
+| Identificador `uid` | UUID que crea quien da de alta la ficha, la factura, el presupuesto o el cobro. No cambia nunca | `0198c3a2-…` |
 | Tablas | `STRICT`, para que SQLite rechace tipos incorrectos | |
 
 Ajustes al abrir cada conexión:
@@ -441,6 +443,7 @@ CREATE INDEX ix_relacion_relacionada ON factura_relacion (relacionada_id);
 
 CREATE TABLE cobro (
   id               INTEGER PRIMARY KEY,
+  uid              TEXT NOT NULL UNIQUE,    -- se crea al abrir la ventana de cobro: pulsar dos veces no cobra dos veces
   factura_id       INTEGER NOT NULL REFERENCES factura(id),
   clase            TEXT NOT NULL DEFAULT 'COBRO' CHECK (clase IN ('COBRO','DEVOLUCION','COMPENSACION')),
   fecha            TEXT NOT NULL,
@@ -769,7 +772,7 @@ BEGIN SELECT RAISE(ABORT, 'COBRO_SOBRE_FACTURA_NO_EMITIDA'); END;
 CREATE TRIGGER cobro_no_se_borra BEFORE DELETE ON cobro
 BEGIN SELECT RAISE(ABORT, 'COBRO_NO_SE_BORRA'); END;
 CREATE TRIGGER cobro_solo_se_anula BEFORE UPDATE OF
-  factura_id, clase, fecha, importe_c, forma_pago_id, referencia, factura_origen_id, creado_en ON cobro
+  uid, factura_id, clase, fecha, importe_c, forma_pago_id, referencia, factura_origen_id, creado_en ON cobro
 BEGIN SELECT RAISE(ABORT, 'COBRO_INALTERABLE'); END;
 CREATE TRIGGER cobro_anulado_queda BEFORE UPDATE OF anulado_en ON cobro
 WHEN OLD.anulado_en IS NOT NULL
@@ -984,7 +987,7 @@ Un PDF ocupa unos 40–100 KB si el logotipo se reduce al importarlo (máximo 60
 
 El SQL de las secciones 4 a 7 se ha extraído de este documento y ejecutado. Resultados reales, con SQLite 3.55.0:
 
-**26 tablas, 37 disparadores y 5 vistas creados sin errores. 78 comprobaciones correctas, 0 fallidas.** Son estas:
+**26 tablas, 37 disparadores y 5 vistas creados sin errores. 84 comprobaciones correctas, 0 fallidas.** Son estas:
 
 | Área | Comprobaciones |
 |---|---|
@@ -992,11 +995,63 @@ El SQL de las secciones 4 a 7 se ha extraído de este documento y ejecutado. Res
 | Numeración (13) | emitir avanza el contador · no deja saltar un número · no deja repetir un número · no deja fechar hacia atrás · una factura normal no entra en la serie de rectificativas · no se factura en la serie de otro año · la segunda sí se emite · una serie usada no cambia de código · no se puede mover el contador de una serie usada · sí se puede fijar el número inicial de una serie sin usar · rechaza caracteres que la AEAT no admite en el número · puede haber varias series del mismo tipo en un año · solo una es la predeterminada |
 | Inmutabilidad (16) | no se borra una factura emitida · no se cambia un importe emitido · no se cambia el cliente de una emitida · no se toca: línea · no se toca: línea (borrado) · no se toca: desglose · no se añade una línea a una emitida · la nota interna sí se puede editar · una emitida no vuelve a borrador · un borrador se descarta y se recupera · un borrador no puede tener número · no emite si el desglose no cuadra · no emite una factura completa sin el NIF del cliente · no emite una factura completa sin la dirección del cliente · mudarse no altera la factura antigua · los datos históricos del emisor no se tocan |
 | Cadena VERI\*FACTU (6) | no deja romper la cadena · no deja saltar la secuencia · un registro no se modifica · un registro no se borra · sin respuesta = pendiente · cuenta el último resultado |
-| Cobros (13) | recién emitida: pendiente · vence el 14/02: el 14 no está vencida y el 15 sí · cobro parcial · un cobro no se borra · un cobro no se reescribe · anular un cobro devuelve el pendiente · una factura normal no puede ir en negativo · una rectificativa identifica la factura original · sustitución: la original queda a 0 y la nueva hereda lo cobrado · abono sin compensar: a devolver · abono compensado: 96,80 € por cobrar · ventas: 100 + 100 + (100-100) - 20 = 180 € · no se cobra un borrador |
+| Cobros (14) | recién emitida: pendiente · vence el 14/02: el 14 no está vencida y el 15 sí · cobro parcial · un cobro no se borra · un cobro no se reescribe · pulsar dos veces «Registrar» no cobra dos veces · anular un cobro devuelve el pendiente · una factura normal no puede ir en negativo · una rectificativa identifica la factura original · sustitución: la original queda a 0 y la nueva hereda lo cobrado · abono sin compensar: a devolver · abono compensado: 96,80 € por cobrar · ventas: 100 + 100 + (100-100) - 20 = 180 € · no se cobra un borrador |
 | Anulación y restauración (16) | una factura con cobros no se anula · detecta una emitida sin registro ni PDF · con registro y PDF ya no hay incoherencia · solo hay un PDF original por factura · el PDF original no se modifica · detecta una anulación sin registro · anulación completa · la anulada deja de contar como venta · el número de la anulada no se reutiliza · no se «recupera» una factura sin haber restaurado · no hay dos instalaciones activas a la vez · la instalación anterior queda cerrada · tras restaurar: factura recuperada, numeración continúa y cadena nueva · una factura que no llegó a la AEAT se recupera y se registra en la cadena nueva · importa el histórico, con numeración que se repite cada año y hasta el día del cambio · no se importa una factura posterior al primer registro |
 | Fichas, presupuesto y correo (6) | admite comunidades de propietarios y rechaza tipos inexistentes · un presupuesto se convierte en factura · no se factura dos veces el mismo presupuesto · una operación exenta no puede llevar tipo · lo abierto en otro programa nunca consta como enviado · base de datos íntegra al final |
 | Informes con rectificativas (5) | una sustitución descuenta exactamente la factura original · ventas y retenciones no se duplican · corregir un 10 % que era 21 % deja el 10 % a cero · la corrección se declara en el trimestre en que se expide · sustituir una sustitución también cuadra |
+| Ampliación para el móvil (§10), sobre una base con datos (5) | solo añade tablas: lo anterior queda idéntico · la misma operación no entra dos veces · lo que queda por revisar dice siempre por qué · un solo servicio, y con una clave de 256 bits · no admite una clave corta |
 | Atomicidad (cierre brusco a mitad de emisión) (1) | tras el corte no queda nada a medias |
 
 No se ha probado el cifrado, que depende de la biblioteca elegida: se comprueba en la fase 0. Estas pruebas deben reescribirse como
 pruebas automáticas del proyecto en la fase 1.
+
+## 10. Ampliación prevista para el móvil
+
+**Etapa 3. No forma parte de la versión 1.** Está aquí por un motivo: demostrar que se podrá añadir sin rehacer nada. Es una migración que solo crea tablas; no cambia ninguna de las
+anteriores. Se ha ejecutado sobre la base de la versión 1 con datos dentro, y los datos quedan iguales. El diseño que la usa está en
+[ARCHITECTURE.md §16](ARCHITECTURE.md#16-preparado-para-el-futuro).
+
+```sql
+-- NNN_movil.sql · etapa 3
+-- Una sola fila. La clave viaja en las copias, que van cifradas: sin ella, al restaurar no se podrían leer los cobros que esperan en la API.
+CREATE TABLE movil_servicio (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  direccion   TEXT NOT NULL,
+  credencial  TEXT NOT NULL,
+  clave       BLOB NOT NULL CHECK (length(clave) = 32),
+  activado_en TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE movil_dispositivo (
+  uid           TEXT PRIMARY KEY,
+  nombre        TEXT NOT NULL,              -- «Samsung de Ana»
+  emparejado_en TEXT NOT NULL,
+  revocado_en   TEXT
+) STRICT, WITHOUT ROWID;
+
+-- Todo lo que llega del móvil, también lo que no se aplica. El uid lo crea el móvil y pasa a ser el del cobro.
+CREATE TABLE movil_operacion (
+  uid             TEXT PRIMARY KEY,
+  dispositivo_uid TEXT NOT NULL REFERENCES movil_dispositivo(uid),
+  tipo            TEXT NOT NULL CHECK (tipo IN ('COBRO','ANULAR_COBRO')),
+  datos           TEXT NOT NULL CHECK (json_valid(datos)),   -- tal como llegó: factura, importe, fecha, forma de pago y nota
+  recibida_en     TEXT NOT NULL,
+  estado          TEXT NOT NULL CHECK (estado IN ('APLICADA','POR_REVISAR','DESCARTADA')),
+  motivo          TEXT CHECK (motivo IN ('SUPERA_LO_PENDIENTE','POSIBLE_REPETIDO','FACTURA_NO_COBRABLE','FECHA_FUTURA')),
+  resuelta_en     TEXT,
+  CHECK (estado <> 'POR_REVISAR' OR motivo IS NOT NULL)
+) STRICT, WITHOUT ROWID;
+
+-- Qué se ha publicado, para subir solo lo que cambia.
+CREATE TABLE movil_publicacion (
+  clave        TEXT PRIMARY KEY,            -- resumen, clientes, facturas-2027, presupuestos-2027, pdf-<uid de la factura>
+  version      INTEGER NOT NULL CHECK (version >= 1),
+  sha256       TEXT NOT NULL CHECK (length(sha256) = 64),
+  publicada_en TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+```
+
+- **Repetir no duplica.** `movil_operacion.uid` y `cobro.uid` son únicos: si la misma operación llega diez veces, cuenta una.
+- **Nada se aplica por la fuerza.** Un cobro del móvil pasa por el mismo caso de uso, `RegistrarCobro`, y por los mismos disparadores que uno hecho en el ordenador. Si no encaja, queda en
+  `POR_REVISAR` con su motivo. Resultados exactos en [TEST_CASES.md §5](TEST_CASES.md#5-cobros-desde-el-móvil).
+- **Al restaurar en otro equipo** se recogen los cobros que falten, y después se cambian la clave y la credencial y se empareja el móvil de nuevo: el ordenador anterior puede estar en otras manos.

@@ -167,3 +167,28 @@ Compensaciones que el programa crea solo: 212,00 entre la R-2027-0001 y la F-202
 - **Huella:** los tres vectores oficiales están en [LEGAL_REQUIREMENTS.md §6.2](LEGAL_REQUIREMENTS.md#62-huella).
 - **XML:** el registro completo de C-02 está en [ARCHITECTURE.md §9](ARCHITECTURE.md#registro-de-alta-de-ejemplo), validado contra el esquema oficial.
 - **Caracteres:** un cliente llamado `Muñoz & Hijos, S.L.` debe dar un XML válido, con `&amp;` y en UTF-8. No afecta a la huella, porque el nombre no forma parte de ella.
+
+## 5. Cobros desde el móvil
+
+Para las etapas 3 y 4. **La versión 1 no lleva nada de esto.** Parten del juego de datos de §2, el 30/04/2027, con 1.193,00 pendientes. Cada caso empieza de cero.
+
+| Caso | Qué pasa | Qué hace el ordenador | Cómo queda la factura | Pendiente total |
+|---|---|---|---|---|
+| M-01 | El móvil marca como cobrada la F-2027-0007: 407,00 | Se aplica solo | F-2027-0007: 0,00, cobrada | 786,00 |
+| M-02 | Lo mismo, pero se corta la red y llega tres veces | Cuenta una sola vez | F-2027-0007: 0,00, cobrada | 786,00 |
+| M-03 | El móvil apunta un cobro parcial de 100,00 en la F-2027-0008 | Se aplica solo | F-2027-0008: 430,00, parcial | 1.093,00 |
+| M-04 | La F-2027-0007 se apunta cobrada en los dos sitios | **Por revisar:** supera lo pendiente | F-2027-0007: 0,00, cobrada | 786,00 |
+| M-05 | 100,00 de la F-2027-0008 en el ordenador, y otros 100,00 en el móvil al día siguiente | **Por revisar:** posible repetido | F-2027-0008: 430,00, parcial | 1.093,00 |
+| M-06 | Igual, y el usuario responde «Es otro cobro» | Se aplica al confirmarlo | F-2027-0008: 330,00, parcial | 993,00 |
+| M-07 | 100,00 en el ordenador y 130,00 en el móvil, de la F-2027-0008 | Valen los dos | F-2027-0008: 300,00, parcial | 963,00 |
+| M-08 | El móvil apunta 300,00 en la F-2027-0003, que debe 256,00 | **Por revisar:** supera lo pendiente | F-2027-0003: 256,00, parcial | 1.193,00 |
+| M-09 | El móvil cobra la F-2027-0006 antes de saber que se anuló | **Por revisar:** esa factura no se puede cobrar | F-2027-0006: — | 1.193,00 |
+| M-10 | El móvil cobra la F-2027-0007 sin saber que se sustituyó por la R-2027-0003 | **Por revisar:** supera lo pendiente. Se propone la factura nueva | F-2027-0007: 0,00, cobrada<br>R-2027-0003: 407,00, pendiente | 1.193,00 |
+| M-11 | El móvil deshace su propio cobro de 407,00 | El cobro queda anulado, no borrado | F-2027-0007: 407,00, pendiente | 1.193,00 |
+| M-12 | El reloj del móvil va adelantado: cobro del 15/05/2027 | **Por revisar:** fecha futura | F-2027-0008: 530,00, pendiente | 1.193,00 |
+| M-13 | Se restaura una copia hecha antes de dos cobros del móvil, de 407,00 y 100,00 | Se piden otra vez y se aplican una sola | F-2027-0007: 0,00, cobrada<br>F-2027-0008: 430,00, parcial | 686,00 |
+| M-14 | Cuatro cobros del móvil llegan en cualquier orden, y algunos repetidos | Siempre el mismo resultado (probados los 24 órdenes) | F-2027-0003: 200,00, parcial<br>F-2027-0007: 0,00, cobrada<br>F-2027-0008: 300,00, parcial | 500,00 |
+
+- La regla está en [ARCHITECTURE.md §16](ARCHITECTURE.md#165-conflictos-y-duplicados). Se ha ejecutado sobre el SQL del diseño, con su [ampliación](DATABASE_DESIGN.md#10-ampliación-prevista-para-el-móvil).
+- «Posible repetido»: mismo importe, misma factura y 3 días o menos de diferencia, con un cobro apuntado en el ordenador.
+- «Por revisar» **no cambia ningún importe** hasta que el usuario decide.

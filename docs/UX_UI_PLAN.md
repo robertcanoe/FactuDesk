@@ -1,6 +1,6 @@
 # Plan de interfaz y experiencia de uso
 
-Pantallas, navegación, textos y flujos. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final. Los datos son inventados.
+Pantallas, navegación, textos y flujos del programa de escritorio y, al final ([§12](#12-la-app-del-móvil-etapa-4)), de la futura app del móvil. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final. Los datos son inventados.
 
 ## 1. Para quién es
 
@@ -496,6 +496,7 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 
 - Muestra la última copia verificada, los destinos y «Hacer copia ahora», que también permite guardarla en otro sitio, como un USB.
 - **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. Si se desactiva, el aviso de Inicio es permanente.
+- **Si el destino es una nube:** «La copia va cifrada, pero lleva datos de tus clientes. Usa una cuenta de empresa con contrato de protección de datos. Si no la tienes, mejor un USB».
 - **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.
 - Después, un asistente busca en Hacienda las facturas posteriores a la copia y las muestra: «Hemos encontrado 3 facturas que no estaban en la copia». Termina con una pregunta: «La última es la F-2027-0017, del 12/05/2027. ¿Hiciste alguna después?».
 
@@ -616,3 +617,128 @@ Con **al menos tres personas** del perfil real, sin explicaciones previas:
 | Explicar qué pasa si se queda sin internet | Responde que puede seguir facturando |
 
 Si una tarea falla en dos de tres personas, se cambia la pantalla, no la ayuda.
+
+## 12. La app del móvil (etapa 4)
+
+**No forma parte de la versión 1.** Se dibuja ahora para comprobar que el diseño aguanta, y se revisará al empezar la etapa.
+
+### 12.1 Para qué es
+
+Para resolver de pie, delante de un cliente, lo que hoy obliga a volver a casa: «¿me ha pagado?», «¿cuánto me debe?», «mándame otra vez la factura». Y para apuntar un cobro en el momento.
+
+1. **Cuatro secciones:** Inicio, Facturas, Clientes y Presupuestos. Las mismas palabras, etiquetas y colores que en el ordenador.
+2. **Consulta y cobra. No factura.** No hay botones apagados ni opciones a medias: quien busque cómo hacer una factura lee «Las facturas se hacen en el ordenador».
+3. **Siempre dice de cuándo son los datos:** «Datos del ordenador: hoy, 18:40».
+4. **Funciona sin conexión** con lo último que descargó.
+5. Se abre con la huella, la cara o el PIN del móvil. Respeta el tamaño de letra del sistema y funciona con TalkBack. Nada que pulsar mide menos de 48 dp.
+
+### 12.2 Inicio y facturas
+
+```text
+┌────────────────────────────────────┐     ┌────────────────────────────────────┐
+│ Ana Ejemplo                      ↻ │     │ Facturas                [ Buscar ] │
+│ Datos del ordenador: hoy, 18:40    │     │                                    │
+│                                    │     │ (Pendientes) Vencidas  Todas  2027 │
+│ Pendiente de cobro                 │     │ ────────────────────────────────── │
+│ 3.145,20 €                         │     │ Reformas Sur SL           484,00 € │
+│ 4 facturas · 1 vencida           › │     │ F-2027-0014 · 03/06      ▲ Vencida │
+│                                    │     │ ────────────────────────────────── │
+│ Junio            Año 2027          │     │ Marta Gil Pérez           302,50 € │
+│ 400,00 €         18.420,00 €       │     │ F-2027-0012 · 20/05    ○ Pendiente │
+│ Facturado, sin IVA                 │     │ ────────────────────────────────── │
+│                                    │     │ Hotel Mar SA              605,00 € │
+│             ▅                      │     │ F-2027-0011 · 12/05      ◐ Parcial │
+│       ▃     █                      │     │ ────────────────────────────────── │
+│ ▂     █  ▄  █                      │     │ Taller Ruiz             1.753,70 € │
+│ █  ▅  █  █  █  ▁                   │     │ F-2027-0008 · 17/04    ○ Pendiente │
+│ E  F  M  A  M  J  J  A  S  O  N  D │     │ 4 facturas              3.145,20 € │
+│ ────────────────────────────────── │     │ ────────────────────────────────── │
+│ ▌Inicio Facturas Clientes Presup.  │     │  Inicio▌Facturas Clientes Presup.  │
+└────────────────────────────────────┘     └────────────────────────────────────┘
+```
+
+- «Pendiente de cobro» lleva a la lista ya filtrada. En la lista, el importe es **lo que falta por cobrar**.
+- Un cliente enseña su teléfono, lo facturado, lo que debe y sus facturas. Un presupuesto, su situación y su PDF.
+- El total del mes y el del año son los del ordenador. El móvil no calcula ninguno.
+
+### 12.3 Una factura y su PDF
+
+```text
+┌────────────────────────────────────┐     ┌────────────────────────────────────┐
+│ ‹ F-2027-0014                      │     │ ✕ Cobro parcial · F-2027-0014      │
+│                                    │     │                                    │
+│ Reformas Sur SL                    │     │ Pendiente                 484,00 € │
+│ 484,00 €                 ▲ Vencida │     │                                    │
+│ Emitida el 03/06/2027              │     │ ¿Cuánto te han pagado?             │
+│                                    │     │ [ 300,00 €                       ] │
+│ Total a pagar             484,00 € │     │ ¿Cuándo?                           │
+│ Cobrado                     0,00 € │     │ [ Hoy, 15/06/2027              ▾ ] │
+│ Pendiente                 484,00 € │     │ ¿Cómo?                             │
+│                                    │     │ [ Transferencia                ▾ ] │
+│ [       Cobrada: 484,00 €        ] │     │                                    │
+│ [         Cobro parcial          ] │     │ Quedarán pendientes 184,00 €       │
+│                                    │     │                                    │
+│ [    Ver PDF    ] [  Compartir   ] │     │ [         Apuntar cobro          ] │
+└────────────────────────────────────┘     └────────────────────────────────────┘
+```
+
+**Ver PDF** y **Compartir** usan el archivo original, el mismo que se guardó al emitir. Compartir abre el menú de Android: WhatsApp, correo o lo que se use. Si no consta que el cliente acepte facturas en formato electrónico, la app lo dice antes. No sabe si el mensaje llegó a salir, así que no lo anota como enviado.
+
+### 12.4 Apuntar un cobro
+
+- **«Cobrada»** pone todo lo pendiente, con la fecha de hoy y la forma de pago de la factura. Se confirma y ya está: dos toques.
+- **«Cobro parcial»** pide el importe y dice cuánto quedará.
+- Al terminar: «Apuntado. Llegará al ordenador cuando se encienda», con **Deshacer**.
+- En efectivo, si la operación llega a 1.000 €, el mismo aviso que en el ordenador.
+
+| Situación | Texto en el móvil |
+|---|---|
+| Hay cobros sin recoger | «1 cobro por llegar al ordenador» |
+| El ordenador no lo tiene claro | «El ordenador tiene una duda con este cobro. Resuélvela allí.» |
+| Sin conexión | «Sin conexión. Estos datos son de ayer, 20:30.» |
+| El ordenador lleva días apagado | «El ordenador lleva 8 días sin conectarse. Puede faltar lo último.» |
+| Se desconectó desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos.» |
+
+### 12.5 En el ordenador
+
+Aparece en la etapa 3, como una línea más de Configuración: **Móvil · Sin conectar**. Mientras no se use, nada cambia en el programa.
+
+```text
+┌─ Conectar tu móvil ────────────────────────────────────────────────────┐
+│                                                                        │
+│  1. Abre la app de FactuDesk en el móvil.                              │
+│  2. Pulsa «Conectar con el ordenador» y apunta a este código:          │
+│                                                                        │
+│        ┌──────────────┐                                                │
+│        │              │    Vale 10 minutos y una sola vez.             │
+│        │  código QR   │    No lo enseñes ni lo fotografíes:            │
+│        │              │    da acceso a tus facturas.                   │
+│        └──────────────┘                                                │
+│                                                                        │
+│  Se guardará en la nube una copia cifrada de tus facturas y clientes.  │
+│  Solo pueden leerla este ordenador y tu móvil.                         │
+│                                                                        │
+│                                                         [ Cancelar ]   │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+Después, la línea dice «Samsung de Ana · última vez hoy, 18:40», y al abrirla se puede **desconectar ese móvil** o **borrar todo de la nube**. Al restaurar una copia en otro ordenador, pide conectar el móvil de nuevo.
+
+Los cobros del móvil entran solos. Si uno no encaja, Inicio avisa y se pregunta en una frase:
+
+```text
+┌─ Cobros del móvil · 1 por revisar ─────────────────────────────────────┐
+│                                                                        │
+│  484,00 € de la F-2027-0014 · Reformas Sur SL                          │
+│  Lo apuntaste en el móvil hoy, a las 13:05.                            │
+│                                                                        │
+│  Esta factura ya consta cobrada: lo apuntaste aquí ayer.               │
+│  ¿Es el mismo cobro?                                                   │
+│                                                                        │
+│         [ Sí, es el mismo ]   [ No, me han pagado dos veces ]          │
+│                                                                        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+Según el caso cambia el texto: «Es más de lo que debía», «Esta factura se anuló» o «La fecha es posterior a hoy». Mientras no se conteste, ningún importe cambia ([regla](ARCHITECTURE.md#165-conflictos-y-duplicados)).

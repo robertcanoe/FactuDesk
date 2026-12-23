@@ -10,7 +10,7 @@ técnica en la fase 0, antes de construir nada encima.
 
 | N.º | Decisión | Motivo principal | Estado |
 |---|---|---|---|
-| A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso, sin servidor | Funciona sin red; nada que administrar | **Decidida** |
+| A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso. **La versión 1, sin servidor, suscripciones ni costes** | Funciona sin red; nada que administrar | **Decidida** |
 | A-02 | C# sobre **.NET 10 LTS** | Usa directamente el almacén de certificados de Windows, que VERI\*FACTU necesita. Soporte hasta el 14-11-2028 | **Decidida** |
 | A-03 | Interfaz con **Avalonia 12** | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | **Decidida** ◐ |
 | A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | **Decidida** ◐ |
@@ -20,6 +20,8 @@ técnica en la fase 0, antes de construir nada encima.
 | A-08 | Los PDF se guardan dentro de la base de datos | Una sola copia lo protege todo | Propuesta |
 | A-09 | Cuatro bibliotecas de proyecto más la interfaz, sin microservicios, *plugins* ni mediadores | Lo mantiene una persona | Propuesta |
 | A-10 | Actualizaciones desde una carpeta o un archivo, sin servidor ni descarga pública | Es para un solo usuario: menos piezas y nada que exponer | Propuesta ◐ |
+| A-11 | La futura app de Android consulta y apunta cobros **a través de una API**. No emite facturas ni toca la base de datos | Una numeración, una cadena y una sola fuente de verdad: el ordenador | **Decidida** |
+| A-12 | Esa API será un buzón propio y mínimo, con los datos cifrados de extremo a extremo | Funciona con el ordenador apagado, y quien la aloja no puede leer nada | Propuesta. Se confirma en la fase 16 |
 
 «Decidida»: confirmada por el usuario el 23-12-2026. «Propuesta»: se da por aprobada al aprobar esta documentación.
 
@@ -30,6 +32,7 @@ técnica en la fase 0, antes de construir nada encima.
 2. **El usuario no es informático.** No sabe qué es un puerto SMTP ni un certificado. Cada fallo debe decirle qué pasa y qué hacer.
 3. **Mantiene el programa una persona**, probablemente con ayuda de una IA. Menos piezas, menos dependencias.
 4. **Debe durar.** La normativa ya obliga a volver sobre él en 2028 y 2029.
+5. **Habrá una app en el móvil, pero después.** No puede retrasar ni complicar la versión 1. Hoy solo se prepara lo que no cuesta nada ([§16](#16-preparado-para-el-futuro)).
 
 ## 3. Alternativas estudiadas
 
@@ -63,6 +66,18 @@ lógica. La fase 0 lo confirma con el editor de líneas, que es la pieza más ex
 
 **Aviso importante:** la base de datos **no puede vivir en una carpeta de red ni en OneDrive**. SQLite documenta que ambas situaciones pueden corromperla. En esas
 ubicaciones solo se guardan **copias**. Por eso tampoco se guarda en «Documentos», que en muchos equipos está sincronizada sin que el usuario lo sepa.
+
+### 3.3 ¿Sigue valiendo todo con una app de Android a la vista?
+
+Revisado el 23-12-2026. **Sí, sin cambios.**
+
+| Pieza | ¿Sigue valiendo? | Por qué |
+|---|---|---|
+| C# y .NET 10 | Sí | La API se escribirá en el mismo lenguaje, con las mismas pruebas. El proyecto se queda en dos: C# y Kotlin |
+| Avalonia | Sí | También funciona en Android, pero compartir pantallas entre una ventana de 1.180 px y un móvil no ahorra casi nada. La app será nativa, con Kotlin y Jetpack Compose (D-15) |
+| Que Kotlin no comparta código con C# | No es un problema | El móvil **no calcula facturas**: recibe los importes ya hechos. No hay reglas que mantener dos veces |
+| SQLite cifrada | Sí | El móvil no la toca. Un servidor de base de datos en el ordenador no arreglaría nada: se apagaría con él |
+| Windows, sin servidor | Sí | Será el ordenador quien se conecte a la API. No se abren puertos ni se expone nada |
 
 ## 4. Stack tecnológico
 
@@ -149,7 +164,7 @@ recursos/aeat/                    XSD y WSDL oficiales, con su fecha de descarga
 ```
 
 **Regla de dependencias:** `Dominio ← Aplicacion ← {Fiscal, Infraestructura} ← Escritorio`. La imponen las referencias entre proyectos. La interfaz no
-contiene cálculos ni SQL.
+contiene cálculos ni SQL: lo vigila una prueba automática desde la fase 1.
 
 ### Casos de uso principales
 
@@ -174,6 +189,7 @@ porque hay una razón concreta para sustituirlas (otro territorio fiscal, otro c
 ## 7. Comunicación entre componentes
 
 - **Llamadas directas** dentro del proceso. La interfaz invoca casos de uso asíncronos.
+- **Un caso de uso no abre ventanas.** Si necesita una confirmación («vas a cobrar más de lo pendiente»), la devuelve como resultado, y pregunta quien lo llamó.
 - **La base de datos es la cola.** Un registro sin respuesta está «por enviar»; un correo en `PENDIENTE` está «por mandar». Si el programa se cierra, al
   abrirse continúa donde estaba. No hay colas en memoria que perder.
 - **Avisos internos** para refrescar la pantalla: `FacturaEmitida`, `RegistroRespondido`, `CopiaTerminada`, `ConexionCambiada`.
@@ -440,6 +456,7 @@ Copiar el archivo de la base de datos sin más **no es una copia**: puede pillar
 | Sin copia verificada en 7 días | Aviso permanente en Inicio |
 | Destino en el mismo disco | Aviso: «si se rompe este disco, perderás también la copia» |
 | Destino no disponible (USB sin conectar) | Se guarda en local y se avisa |
+| Destino en la nube | La copia va cifrada, pero contiene datos de clientes: se avisa de que la cuenta debe tener [contrato de encargado](LEGAL_REQUIREMENTS.md#412-protección-de-datos-rgpd-y-lopdgdd) |
 
 La frecuencia, los destinos y el número de copias se cambian en Configuración. Una copia manual se puede guardar en cualquier carpeta.
 
@@ -568,13 +585,16 @@ programa. No se decide hasta saberlo.
 
 ## 16. Preparado para el futuro
 
-Lo que se deja listo cuesta casi nada hoy. Lo demás **no se construye**.
+### 16.1 Qué queda listo hoy
+
+Lo que se deja preparado cuesta casi nada. Lo demás **no se construye**.
 
 | Función futura | Qué queda preparado | Qué faltaría |
 |---|---|---|
+| **App de Android y sincronización** | Las seis reglas de [§16.3](#163-qué-cumple-ya-la-versión-1) | API, sincronización y app: **etapas 3 y 4**, en los apartados siguientes |
 | Factura electrónica B2B (obligatoria en 2028) | Unidades, formas de pago y categorías de IVA codificadas; tipo de cliente; `documento.clase = FACTURA_ELECTRONICA` | Generar UBL y conectarse a la SPFE. **Fase 15** |
-| Sincronizar equipos | Identificadores `uid` únicos; emisión en un solo punto | Un servidor. Dos equipos que emiten son dos SIF, con cadenas y series distintas |
-| Aplicación móvil, multiusuario | Casos de uso separados de la interfaz; `auditoria.usuario` | API, identidad y permisos |
+| Dos ordenadores que emiten | Emisión en un solo punto | Son dos SIF, con cadenas y series distintas. No está previsto |
+| Varias personas | `auditoria.usuario` | Identidad y permisos |
 | Banca y conciliación | Cobros con referencia y fecha | Importar Norma 43 y proponer coincidencias |
 | Recordatorios de pago | Vencimientos y correo | Plantillas y reglas |
 | Facturación recurrente | `DuplicarComoBorrador` | Calendario. Debe crear **borradores**, no emitir sola |
@@ -582,18 +602,173 @@ Lo que se deja listo cuesta casi nada hoy. Lo demás **no se construye**.
 | Varios contribuyentes | Un archivo por contribuyente | Selector y cambio de `TipoUsoPosibleMultiOT` |
 | TicketBAI | `IModuloFiscal` | Otro módulo fiscal completo |
 
+**De aquí al final de §16 es el diseño previsto de las etapas 3 y 4.** No se programa en la versión 1. Se revisa al abrir la fase 16.
+
+### 16.2 El móvil: quién hace qué
+
+La app será un complemento. **El ordenador sigue siendo el único que factura y el único que tiene la verdad.**
+
+| | Ordenador | Móvil |
+|---|---|---|
+| Emitir, corregir y anular facturas | Sí | **No** |
+| Crear o cambiar clientes, presupuestos y productos | Sí | No |
+| Consultar facturas, clientes, presupuestos, facturación del mes y del año, y quién debe dinero | Sí | Sí, también sin conexión |
+| Marcar como cobrada, apuntar un cobro parcial y deshacerlo | Sí | Sí |
+| Ver y compartir el PDF | Sí | Sí: el archivo original |
+
+```mermaid
+flowchart LR
+    subgraph PC["Ordenador · la única fuente de verdad"]
+        UI2["Interfaz"] --> CU2["Casos de uso"]
+        SIN["Sincronización"] --> CU2
+        CU2 --> DB2[("SQLite cifrada")]
+    end
+    subgraph NUBE["API · siempre disponible"]
+        PUB["Lo publicado:<br/>facturas, clientes, totales,<br/>presupuestos y PDF"]
+        OPE["Cobros por recoger"]
+    end
+    subgraph MOV["Móvil Samsung"]
+        APP["App"] --- LOC["Copia cifrada, para<br/>ver sin conexión"]
+    end
+    SIN -->|"1 · publica"| PUB
+    PUB -->|"2 · descarga"| APP
+    APP -->|"3 · deja un cobro"| OPE
+    OPE -->|"4 · recoge y aplica"| SIN
+```
+
+- **Nadie llama al ordenador.** Es él quien se conecta, mientras el programa está abierto. No se abre ningún puerto y la base de datos no sale de él.
+- **La API es un buzón, no una segunda base de datos.** Guarda una copia de consulta y los cobros por recoger, todo cifrado con una clave que solo tienen el ordenador y el móvil.
+- **Si se borra la nube entera, no se pierde nada:** el ordenador la vuelve a publicar, y el móvil guarda cada cobro hasta que el ordenador lo confirma. Cambiar de proveedor es publicar en otro sitio.
+- **El móvil no calcula.** Enseña los importes que le da el ordenador. Lo único que hace es descontar sus propios cobros aún sin recoger, y lo dice.
+
+### 16.3 Qué cumple ya la versión 1
+
+Ni API, ni cuentas, ni tablas, ni pantallas para el móvil. Solo seis reglas que ya convienen por sí mismas:
+
+| Regla | Para qué sirve hoy | Para qué servirá |
+|---|---|---|
+| La interfaz no calcula ni toca la base de datos | Todo se prueba sin pantallas | La sincronización llama a los mismos casos de uso |
+| Un caso de uso no abre ventanas: devuelve la pregunta | Lo mismo | Un cobro que no encaja queda «por revisar», no bloquea nada |
+| Clientes, facturas, presupuestos **y cobros** llevan un `uid` | Pulsar dos veces no cobra dos veces | Repetir un envío no duplica |
+| Un solo escritor, y una transacción por cambio | Nada queda a medias | Da igual desde dónde llegue el cobro |
+| El PDF se guarda una vez y no se regenera | Reimprimir da siempre lo mismo | El móvil comparte ese mismo archivo |
+| Cada cifra sale de un solo sitio: vistas y casos de uso | Inicio, cobros e informes no se contradicen | El móvil las recibe hechas |
+
+La sincronización llegará como código nuevo y una migración que **solo añade tablas** ([ya probada](DATABASE_DESIGN.md#10-ampliación-prevista-para-el-móvil)). Apagada, el programa se comporta igual que antes.
+
+### 16.4 La API
+
+En C#, con ASP.NET Core. Contrato escrito en OpenAPI y con número de versión (`/v1`), para que la app y el programa no se desajusten.
+
+| Operación | Quién puede | Qué hace |
+|---|---|---|
+| Emparejar | El ordenador | Enseña un QR con un código de un solo uso, válido 10 minutos, y la clave de cifrado |
+| Registrar el móvil | Quien lea ese QR | Le entrega una credencial propia |
+| Publicar | El ordenador | Sube lo que ha cambiado, cifrado y con número de versión. No admite una versión más antigua |
+| Leer lo publicado | El móvil | Descarga lo posterior a lo último que tiene, y los PDF cuando se piden |
+| Dejar un cobro, o deshacerlo | El móvil | Lo guarda hasta que el ordenador lo recoja. Repetirlo no crea otro |
+| Recoger y responder | El ordenador | Contesta «aplicado», «por revisar» o «descartado», y el móvil lo enseña |
+| Revocar un móvil | El ordenador | Corta su acceso al momento |
+| Borrar todo | El ordenador | Vacía el servicio |
+
+- **Qué se publica:** un resumen, los clientes, y las facturas y presupuestos de cada año, en JSON. Con 500 facturas al año son unos 250 KB de datos y 50 MB de PDF.
+- **Cuándo:** el ordenador publica al emitir, cobrar o cambiar algo, y recoge los cobros al abrirse y cada 15 minutos. El móvil descarga al abrirse y cada pocas horas. Sin avisos instantáneos: no hacen falta y añadirían otro servicio.
+- **La credencial del ordenador** se crea al instalar el servicio. El móvil recibe la suya al emparejarse.
+
+### 16.5 Conflictos y duplicados
+
+Solo los cobros se escriben en dos sitios, así que solo ahí puede haber conflicto. El ordenador aplica esta regla, por orden:
+
+1. ¿Ya había llegado ese `uid`? No se hace nada.
+2. ¿La factura no está emitida, o se anuló? **Por revisar.**
+3. ¿La fecha es futura? **Por revisar.**
+4. ¿Supera lo pendiente? **Por revisar.** Cubre la factura ya cobrada y la sustituida por otra.
+5. ¿Hay un cobro del ordenador en esa factura, del mismo importe y con tres días o menos de diferencia? **Por revisar:** quizá es el mismo.
+6. Si no, se aplica.
+
+«Por revisar» no cambia ningún importe: el ordenador lo pregunta en una frase ([pantalla](UX_UI_PLAN.md#125-en-el-ordenador)). Los 14 casos previstos, con sus resultados, están en [TEST_CASES.md §5](TEST_CASES.md#5-cobros-desde-el-móvil).
+
+**No se usa «el último que escribe, gana»**, aunque es lo habitual en aplicaciones de móvil. Con dinero no es aceptable borrar en silencio lo que se apuntó en el otro aparato.
+
+**Al restaurar una copia antigua** no se pierden los cobros del móvil. La API guarda los de los últimos 12 meses y el ordenador los vuelve a pedir. También pregunta por qué número de versión va, para seguir desde ahí: si no, el móvil
+rechazaría los datos por antiguos.
+
+**Si algún día se quisiera cambiar un cliente desde el móvil**, sería otra operación del mismo buzón. Llevaría la fecha de la ficha que se estaba viendo; si en el ordenador ya hubiera cambiado, quedaría por revisar. No obliga a rehacer nada, y no está previsto.
+
+### 16.6 Seguridad y datos personales
+
+| Riesgo | Medida |
+|---|---|
+| Alguien entra en el servicio de la nube, o el proveedor mira los datos | Cifrado de extremo a extremo (AES-256-GCM). El servicio no tiene la clave |
+| Se pierde o roban el móvil | Se abre con huella, cara o PIN. La copia local va cifrada con una clave del *Android Keystore*, que no se puede sacar del aparato. Desde el ordenador se revoca: acceso cortado, clave nueva y todo publicado otra vez |
+| Se pierde o roban el ordenador | Al restaurar en otro se corta el acceso del antiguo, se cambia la clave y se empareja el móvil otra vez |
+| Un extraño llama a la API | Credencial de 256 bits, distinta para cada aparato; la API solo guarda su huella. TLS obligatorio y límite de peticiones |
+| El móvil hace más de lo que debe | Su credencial solo permite leer lo publicado y dejar cobros. La operación «emitir» no existe |
+| Alguien reenvía un paquete antiguo | El número de versión va dentro del cifrado: el móvil no acepta uno anterior al que tiene |
+| Un gasto inesperado | Una sola copia del servicio en marcha como máximo, alerta de gasto y borrado completo con un botón |
+| Datos de clientes en otra empresa | Región de la UE y [contrato de encargado](LEGAL_REQUIREMENTS.md#412-protección-de-datos-rgpd-y-lopdgdd) |
+| La copia automática de Android los sube a Google | Desactivada en esta app |
+
+**Sin usuarios ni contraseñas.** Dos aparatos se emparejan con un QR: no hay nada que recordar, que adivinar ni que recuperar. El cifrado propio cuesta unas decenas de líneas a cada lado, con funciones que ya traen .NET y Android.
+
+### 16.7 Dónde vivirá la API: alternativas y costes
+
+Lo que decide es que debe funcionar **con el ordenador apagado**. Uso previsto: un ordenador, un móvil, menos de 5.000 peticiones al mes y menos de 1 GB en cinco años.
+
+| Alternativa | ¿Con el ordenador apagado? | Coste | A favor | En contra | Veredicto |
+|---|---|---|---|---|---|
+| El propio ordenador, con una VPN | **No** | 0 € | Nada sale de casa | No cumple lo principal | Descartada |
+| Un aparato siempre encendido en casa (mini PC, Raspberry Pi) | Sí, si en casa hay luz e internet | Unos 100–150 € una vez, más la luz ⚠ | Los datos no salen de casa | Es otro ordenador que mantener y hacer accesible desde fuera. Si falla estando de viaje, no hay arreglo | Descartada |
+| Una carpeta en la nube como buzón (OneDrive, Google Drive) | Sí | 0 € con cuenta personal, que se rige por condiciones de consumidor ⚠. Con cuenta de empresa, desde 5,40 € al mes más IVA | Ningún servicio propio | No es una API: sin permisos por aparato, y quien tenga la cuenta puede borrarlo todo. Depende del inicio de sesión de otra empresa | Plan B, si no se quiere ningún servicio propio. Usa el mismo formato y el mismo cifrado |
+| **API propia en un servicio gestionado que se apaga solo**, como Azure Container Apps | Sí | **0 € con el uso previsto**, más unos céntimos de almacenamiento. Si quedara encendida todo el mes, del orden de 5 a 15 $ ⚠ | En C#. Sin sistema operativo que cuidar. HTTPS incluido. Regiones en la UE; Azure tiene una en España | Pide cuenta con tarjeta. **No tiene un tope de gasto automático**: hay que poner alertas. La cuota gratuita puede cambiar. Tarda unos segundos en despertar | **Recomendada** |
+| API propia en un servidor alquilado (VPS) | Sí | Desde 4,61 € al mes, IVA incluido, y un dominio | Precio fijo. Fácil de mover | Hay que mantener el sistema, los certificados y la seguridad mientras dure | Alternativa, si se prefiere una cuota fija |
+| La misma API en Cloudflare Workers | Sí | 0 € hasta 100.000 peticiones al día | Gratis y siempre despierta. Permite guardar los datos en la UE | Obliga a un tercer lenguaje, TypeScript | Plan B de la recomendada |
+| Una plataforma con todo hecho (Supabase, Firebase) | Sí | 0 € al principio, pero Supabase **para** los proyectos gratuitos tras una semana sin uso. Sin esa pausa, desde 25 $ al mes | Cuentas y base de datos listas | El móvil hablaría con una base de datos, justo lo que se quiere evitar. Cuesta irse | Descartada |
+
+**Cuentas de la recomendada.** El contenedor más pequeño (0,25 vCPU y 0,5 GB), encendido 8 horas durante 22 días, gasta 158.400 vCPU-segundos y 316.800 GB-segundos al mes. La cuota gratuita es de 180.000 y 360.000, y de 2 millones de
+peticiones. El uso real será bastante menor, porque se apaga cuando nadie llama.
+
+**Nada de esto se contrata ahora.** Son precios del 23-12-2026 y sirven para elegir la dirección, no el proveedor. En la fase 16 se vuelven a mirar, se mide el gasto real y decide el usuario (D-18). Como la API no guarda nada único,
+equivocarse de proveedor se arregla publicando en otro.
+
+### 16.8 La app en el Samsung
+
+Kotlin y Jetpack Compose, en su propia carpeta (`android/`), con sus pruebas y su versión.
+
+| Pieza | Previsto | Motivo |
+|---|---|---|
+| Datos | Los mismos paquetes cifrados que descarga, abiertos en memoria | Son unos cientos de KB: una base de datos en el móvil no aporta nada |
+| Claves | *Android Keystore* | La clave no sale del aparato |
+| Abrir la app | `BiometricPrompt`: huella, cara o el PIN del móvil | No hay otra contraseña que recordar |
+| Cobros sin enviar | WorkManager | Los manda cuando hay conexión, aunque se cierre la app |
+| Compartir el PDF | `FileProvider` y el menú de compartir de Android | WhatsApp, correo o lo que use |
+
+**Cómo se instala.** No irá a la tienda como app pública. Y hay un cambio con fecha: **durante 2027 Google extenderá a todo el mundo la obligación de registrar las apps que se instalan fuera de su tienda.** Ya rige en cuatro países desde el 30-9-2026.
+
+| Vía | Coste | Qué pide | A tener en cuenta |
+|---|---|---|---|
+| **Prueba interna de Google Play** | 25 $, una vez | Que quien publica verifique su identidad | No es pública: solo la ven las cuentas invitadas, hasta 100. Se instala y se actualiza desde la tienda, sin tocar las protecciones del móvil |
+| Cuenta de distribución limitada de Google, e instalar el archivo | 0 € | Cuenta de Google con verificación en dos pasos, nombre y dirección. Sin documento de identidad | Hasta 50 aparatos. Es para uso personal y «sin intención comercial»: hay que confirmar que encaja con una herramienta de trabajo ⚠ |
+| Por cable, desde un ordenador (ADB) | 0 € | Las herramientas de Android | Para desarrollar. Google no la limita |
+| Archivo sin registrar | 0 € | Activar en el móvil el «flujo avanzado», con una espera de 24 horas la primera vez | Último recurso |
+
+**Samsung añade su propio bloqueo, el «Bloqueador automático».** Si está activado, impide instalar y actualizar lo que no venga de Google Play o de la Galaxy Store, y también las órdenes por cable: con las tres últimas vías habría que
+desactivarlo cada vez. Por eso, a priori, **la primera es la más cómoda y segura para el autónomo**. Se decide en la fase 19 (D-19).
+
 ## 17. Estrategia de pruebas
 
 | Nivel | Qué cubre | Dónde |
 |---|---|---|
 | Unitarias | Cálculo, redondeo, NIF, huella, URL del QR | Linux y Windows |
-| Base de datos | Las 78 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) y cada migración sobre datos de la versión anterior | Linux y Windows |
+| Base de datos | Las 84 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) y cada migración sobre datos de la versión anterior | Linux y Windows |
 | Fiscal | XML contra los XSD; cadena de 1.000 registros; todas las respuestas posibles con un servidor simulado: rechazo, duplicado, sin respuesta, `SOAPFault` | Linux y Windows |
 | PDF | Contenido obligatorio presente (PdfPig); QR legible y con la URL correcta (ZXing); QR de 35 mm | Linux y Windows |
 | Interfaz | Flujos completos sin pantalla y capturas comparadas | Linux y Windows |
 | Resistencia | Matar el proceso en cada paso de emitir, copiar y restaurar; disco lleno; USB retirado a mitad | Windows |
 | Integración real | Entorno de pruebas de la AEAT con un certificado real | Manual, en Windows |
 | Uso | Una persona sin conocimientos emite su primera factura sin ayuda | Manual, fases 4 y 14 |
+| Dependencias entre capas | Falla si la interfaz usa SQL, o si el dominio conoce a otra capa | Linux y Windows |
+| Sincronización (etapas 3 y 4) | Los casos M-01 a M-14, con el ordenador y el móvil simulados, sin red y en cualquier orden | Linux; al final, en el Samsung |
 
 La integración con la AEAT **no se da por válida con el servidor simulado**: requiere una prueba real registrada.
 
@@ -615,6 +790,10 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 | La biblioteca de cifrado deja de mantenerse | Baja | Alto | Contrato aislado; se puede volver a cifrar con otra o pasar a SQLite estándar |
 | QuestPDF cambia de licencia, como PDFsharp | Baja | Medio | Versión fijada; plantilla en un solo archivo |
 | Todo depende de una persona | Alta | Alto | Documentación, pruebas y formatos abiertos |
+| La parte móvil complica o retrasa la versión 1 | Media | Alto | Etapas separadas. La versión 1 solo cumple las reglas de §16.3 |
+| El servicio de la nube cambia de precio, de condiciones o cierra | Media | Bajo | No guarda nada único: se publica en otro sitio |
+| Google cambia otra vez cómo se instala una app propia | Alta | Medio | Se decide al abrir la etapa 4. Hay cuatro vías |
+| El mismo cobro, apuntado en los dos aparatos | Alta | Medio | Regla de §16.5: se pregunta, no se duplica |
 
 ## 19. Fuentes técnicas
 
@@ -631,5 +810,15 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 - Correo: [retirada de la autenticación básica en Exchange Online](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835),
   [en Outlook.com](https://support.microsoft.com/en-us/office/f4202ebf-89c6-4a8a-bec3-3d60cf7deaef)
 - Soporte de [.NET MAUI](https://dotnet.microsoft.com/en-us/platform/support/policy/maui)
+- Android: [registro obligatorio de apps](https://developer.android.com/developer-verification/guides), [cuenta de distribución limitada](https://developer.android.com/developer-verification/guides/limited-distribution),
+  [preguntas frecuentes](https://developer.android.com/developer-verification/guides/faq), [datos sin conexión y conflictos](https://developer.android.com/topic/architecture/data-layer/offline-first),
+  [Keystore](https://developer.android.com/privacy-and-security/keystore), [BiometricPrompt](https://developer.android.com/identity/sign-in/biometric-auth),
+  [prueba interna de Google Play](https://support.google.com/googleplay/android-developer/answer/9845334) y
+  [Bloqueador automático de Samsung](https://www.samsung.com/es/support/mobile-devices/protege-tu-dispositivo-galaxy-con-la-nueva-funcion-auto-blocker/)
+- Servicios para la API: Azure Container Apps, [cuota gratuita](https://learn.microsoft.com/en-us/azure/container-apps/billing) y [apagado sin uso](https://learn.microsoft.com/en-us/azure/container-apps/scale-app);
+  [límite de gasto en Azure](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/spending-limit) y [sus regiones](https://learn.microsoft.com/en-us/azure/reliability/regions-list);
+  [Microsoft como encargado del tratamiento](https://learn.microsoft.com/en-us/compliance/regulatory/gdpr); [VPS de OVHcloud](https://www.ovhcloud.com/es-es/vps/);
+  [Cloudflare Workers](https://developers.cloudflare.com/workers/platform/pricing/) y [dónde guarda los datos](https://developers.cloudflare.com/r2/reference/data-location/); [Supabase](https://supabase.com/pricing);
+  [Microsoft 365 para empresas](https://www.microsoft.com/es/microsoft-365/business-e)
 
-Las páginas de SQLite, Avalonia, Exchange, Outlook.com, PDFsharp y MAUI se conocen por buscador, no por lectura directa. Las versiones y licencias de los paquetes proceden de la API de NuGet.
+Las páginas de SQLite, Avalonia, Exchange, Outlook.com, PDFsharp, MAUI, Google Play, Samsung, OVHcloud, Cloudflare, Supabase y Microsoft 365 se conocen por buscador, no por lectura directa. El precio de un aparato en casa y las tarifas de Azure por encima de la cuota son orientativos: no se han podido confirmar en una fuente oficial. Las versiones y licencias de los paquetes proceden de la API de NuGet.

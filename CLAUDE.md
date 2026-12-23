@@ -6,6 +6,8 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 
 **Solo hay documentación. No se escribe código hasta que el usuario apruebe el inicio de una fase.** Al terminar cada fase se para, se enseña lo hecho y se espera otro visto bueno.
 
+El plan tiene [cuatro etapas](docs/DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias). La API y la app de Android son la 3 y la 4.
+
 Fase abierta: **ninguna**.
 
 ## Antes de tocar nada
@@ -23,6 +25,8 @@ Fase abierta: **ninguna**.
 - **El repositorio es público.** Ni NIF, ni nombres, ni certificados, ni contraseñas, ni facturas reales, ni la clave privada con la que se firman los paquetes. Tampoco dentro de una captura. No se
   publican instaladores.
 - **La base de datos nunca trabaja desde OneDrive ni desde una carpeta de red.** Ahí solo van copias terminadas.
+- **Solo factura el ordenador.** Ni la API ni el móvil emiten, numeran, cambian o fabrican facturas, registros, PDF o QR. Tampoco acceden a la base de datos.
+- **La versión 1 no lleva nada del móvil.** Ni servidor, ni cuentas, ni puertos, ni tablas «por si acaso». Solo las [seis reglas](docs/ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) que lo harán posible.
 - **Lo que no se ha comprobado no se da por hecho.** Se dice y se deja abierto.
 
 ## Cómo se escribe

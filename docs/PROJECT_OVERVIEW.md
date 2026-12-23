@@ -1,6 +1,6 @@
 # FactuDesk — Visión general
 
-**Estado: documentación terminada, pendiente de que el usuario la apruebe. No hay código.**
+**Estado: documentación terminada, pendiente de que el usuario la apruebe. No hay código, y no se empieza sin su autorización expresa.**
 Fecha: 23 de diciembre de 2026.
 
 ## 1. Qué es
@@ -10,7 +10,9 @@ alternativa a Eurowin mucho más sencilla y agradable, pensada para alguien sin 
 
 **El uso de cada día:** abrir → seleccionar cliente → crear factura → guardar → imprimir o enviar. En menos de un minuto y sin dudas ([paso a paso](UX_UI_PLAN.md#6-flujos-principales)).
 
-**No es** un ERP ni un programa de contabilidad: no lleva gastos, almacén, nóminas ni presenta impuestos. Tampoco es un producto: no se vende ni se reparte.
+**Más adelante, una app para su móvil Samsung**, como complemento: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. No sustituye al programa ni hace facturas.
+
+**No es** un ERP ni un programa de contabilidad: no lleva gastos, almacén, nóminas ni presenta impuestos. Tampoco es un producto: no se vende, no se alquila y no se reparte.
 
 **Hacienda ya ofrece una [aplicación gratuita](https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/presentacion-declaraciones-ayuda-tecnica/aplicacion-gratuita-verifactu-aeat.html)**
 para facturar con VERI\*FACTU, sin límite de facturas y con clientes, productos y PDF. Conviene saberlo antes de empezar. Este proyecto tiene sentido por lo que la ayuda de esa
@@ -22,14 +24,15 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | Tema | Conclusión | Detalle |
 |---|---|---|
 | **Ley** | El programa debe cumplir el reglamento de sistemas de facturación. Se hará en la modalidad **VERI\*FACTU**: cada factura se comunica sola a la Agencia Tributaria | [LEGAL_REQUIREMENTS](LEGAL_REQUIREMENTS.md) |
-| **Uso propio** | **No quita** las obligaciones: hace falta un programa adaptado y una declaración responsable. Sí quita el régimen de quien vende programas | [§5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio) |
+| **Uso propio** | **No quita** las obligaciones: hace falta un programa adaptado y una declaración responsable. Sí quita lo que es solo de quien vende programas. **Falta confirmar quién lo desarrolla**: de eso depende quién firma | [§5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio) |
 | **Plazos** | Obligatorio desde el **6-10-2028**. Se puede empezar antes | [Calendario](LEGAL_REQUIREMENTS.md#2-calendario) |
 | **Andalucía** | Ninguna norma propia de facturación. Sí una de consumo: sin local abierto al público, presupuestos y facturas informan de las hojas de quejas | [§4.15](LEGAL_REQUIREMENTS.md#415-clientes-particulares-y-normativa-andaluza) |
 | **Factura electrónica** | Un PDF no lo es. Desde el 6-10-2028, a clientes empresa habrá que enviarles un formato estructurado por la vía oficial | [§4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
-| **Tecnología** | C# con .NET 10, interfaz Avalonia y base de datos SQLite local cifrada. Funciona sin internet | [ARCHITECTURE](ARCHITECTURE.md) |
+| **Tecnología** | C# con .NET 10, interfaz Avalonia y base de datos SQLite local cifrada. Funciona sin internet. Revisada con la app de Android a la vista: **no cambia nada** | [ARCHITECTURE](ARCHITECTURE.md) |
 | **Datos** | Una factura emitida no se puede borrar ni cambiar: lo impide la propia base de datos. Diseño **ejecutado y probado** | [DATABASE_DESIGN](DATABASE_DESIGN.md) |
 | **Interfaz** | Siete secciones, lenguaje corriente, y el programa propone todo lo que puede deducir | [UX_UI_PLAN](UX_UI_PLAN.md) |
-| **Plan** | 15 fases hasta la 1.0. Lo arriesgado, primero. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md) |
+| **Móvil** | Consulta y cobra; solo el ordenador factura. Se hablan a través de una API que guarda los datos cifrados y funciona con el ordenador apagado. **Nada de esto está en la versión 1**, salvo reglas que no cuestan nada | [ARCHITECTURE §16](ARCHITECTURE.md#16-preparado-para-el-futuro) |
+| **Plan** | Cuatro etapas: escritorio, consolidación (versión 1.0), API y Android. Las dos últimas son independientes. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
 
 ## 3. Alcance de la versión 1
 
@@ -44,7 +47,8 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | País Vasco y Navarra | Otra normativa, que aquí no se aplica |
 | Canarias, Ceuta y Melilla | No hacen falta: el domicilio fiscal está en Córdoba |
 | Regímenes especiales de IVA (criterio de caja, bienes usados, agencias de viajes, agricultura…) y alquiler de locales | Cambian claves, menciones o el propio cálculo. Se añade el que haga falta (D-04) |
-| Varios usuarios, varios equipos, móvil, bancos, recurrentes, recordatorios | El encargo los deja para después. Queda [preparado](ARCHITECTURE.md#16-preparado-para-el-futuro) lo que no cuesta nada |
+| App de Android, API y sincronización | Etapas 3 y 4. La versión 1 no lleva servidor, suscripciones ni costes. Queda [preparado](ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) lo que no cuesta nada |
+| Varios usuarios, varios ordenadores, bancos, recurrentes, recordatorios | El encargo los deja para después |
 | Recuperar el IVA de impagados o de clientes en concurso | Tiene requisitos y plazos que necesitan un asesor. El programa los explica |
 
 ## 4. Análisis de lo pedido
@@ -69,7 +73,21 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | 15 · Seguridad | Imprescindible | [Arquitectura §13](ARCHITECTURE.md#13-seguridad) | 1, 13 | El cifrado no puede poner en riesgo la recuperación: contradicción 7 |
 | 16 · Legal | **Imprescindible** | [Requisitos legales](LEGAL_REQUIREMENTS.md) | 5, 6, 8 | Condiciona el orden de todo el proyecto |
 | 17 · Interfaz | Imprescindible | [Plan de interfaz](UX_UI_PLAN.md) | 2 y siguientes | Menú recomendado, sin cambios |
-| 18 · Futuro | Aplazable | [Arquitectura §16](ARCHITECTURE.md#16-preparado-para-el-futuro) | 15 | Salvo la factura electrónica, que tiene fecha |
+| 18 · Futuro | Aplazable | [Arquitectura §16](ARCHITECTURE.md#16-preparado-para-el-futuro) | 15 a 20 | La factura electrónica tiene fecha. La app de Android, etapa propia |
+
+**Ampliación del 23 de diciembre de 2026** (uso propio, API y Android):
+
+| Punto | Dónde está |
+|---|---|
+| Finalidad y alcance | §1 y §3 de este documento |
+| Revisión legal y papeles de desarrollador, productor, titular y usuario | [Requisitos legales §5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio) |
+| App de Android | [Arquitectura §16.2 y §16.8](ARCHITECTURE.md#162-el-móvil-quién-hace-qué) · [Interfaz §12](UX_UI_PLAN.md#12-la-app-del-móvil-etapa-4) |
+| Separar la lógica de la interfaz | [Arquitectura §16.3](ARCHITECTURE.md#163-qué-cumple-ya-la-versión-1) |
+| API, sincronización, conflictos y seguridad | [Arquitectura §16.4 a §16.6](ARCHITECTURE.md#164-la-api) · [Datos §10](DATABASE_DESIGN.md#10-ampliación-prevista-para-el-móvil) · [Casos §5](TEST_CASES.md#5-cobros-desde-el-móvil) |
+| Acceso fuera de casa: alternativas y costes | [Arquitectura §16.7](ARCHITECTURE.md#167-dónde-vivirá-la-api-alternativas-y-costes) |
+| Revisión de las tecnologías | [Arquitectura §3.3](ARCHITECTURE.md#33-sigue-valiendo-todo-con-una-app-de-android-a-la-vista) |
+| Planificación en cuatro etapas | [Plan §2](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
+| Preguntas pendientes | §7 de este documento |
 
 ## 5. Contradicciones detectadas y cómo se resuelven
 
@@ -93,6 +111,11 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | 16 | «Guardar» la factura | Puede ser dejarla a medias o hacerla definitiva, y legalmente no es lo mismo | Dos botones distintos: «Guardar borrador» y «Emitir factura» |
 | 17 | Uso propio, con el código en un repositorio **público** | Ofrecer un programa de facturación a otros tiene sus propias obligaciones | Se puede leer, pero no se ofrece: aviso en el README, sin licencia y sin instaladores |
 | 18 | Copias en red o en OneDrive | Si la base de datos **trabaja** desde ahí, se puede corromper | Los datos viven en el equipo. A la red y a OneDrive solo van copias terminadas y PDF |
+| 19 | Que el móvil funcione con el ordenador apagado | La versión 1 no puede llevar servidores ni costes | Etapas separadas. La versión 1 queda completa sin ellas |
+| 20 | Gestionar cambios desde los dos aparatos | Dos aparatos que facturan son dos numeraciones y dos cadenas ante Hacienda | Solo los cobros se apuntan en los dos sitios. Todo lo demás se cambia en el ordenador |
+| 21 | Consultar los datos desde fuera | La base de datos no puede quedar expuesta | El ordenador publica una copia cifrada. Nadie se conecta a él |
+| 22 | Compartir la factura desde el móvil | Generar o imprimir facturas es función del programa declarado | El móvil comparte el PDF original; no lo fabrica |
+| 23 | «Uso exclusivamente propio» | Si quien desarrolla no es el autónomo, para esa persona no es uso propio | Tres casos descritos, y una pregunta pendiente (D-14) |
 
 ## 6. Lo que faltaba en el encargo
 
@@ -109,18 +132,23 @@ No estaba pedido y hace falta:
 9. **Aviso de pagos en efectivo** de 1.000 € o más, que están prohibidos y se sancionan.
 10. **Texto al pie** de presupuestos y facturas: hojas de quejas de Andalucía y protección de datos.
 11. **Aceptación del cliente** para recibir facturas por correo. Un particular tiene derecho a la factura en papel.
+12. **Contrato de protección de datos** con la nube donde se guarden copias, aunque vayan cifradas. Detectado al revisar el acceso remoto; afecta ya a la versión 1.
+13. **Un identificador propio en cada cobro**, para que una doble pulsación o un reenvío no lo dupliquen.
 
 ## 7. Decisiones
 
-### Tomadas el 23 de diciembre de 2026
+### Tomadas por el usuario el 23 de diciembre de 2026
 
 | ID | Decisión |
 |---|---|
 | **D-01** | Domicilio fiscal en **Córdoba**: territorio común, normativa estatal completa |
-| **D-02** | **Uso propio** de un solo autónomo. No se vende ni se distribuye |
+| **D-02** | **Uso exclusivamente propio** de un solo autónomo. No se vende, licencia, distribuye ni ofrece como servicio |
 | **D-03** | Aplicación de escritorio para Windows, en **C# y .NET 10**, con **Avalonia** y **SQLite cifrada** |
 | **D-11** | Sin tienda ni certificado de firma comprado. El instalador se entrega a mano. Solo cambiaría si el ordenador del autónomo bloquea programas sin firmar (D-10) |
 | **D-12** | Se llama **FactuDesk**. Repositorio **público**, sin licencia: se puede leer, no reutilizar |
+| **D-15** | App de Android **complementaria**, para el Samsung del autónomo, con **Kotlin y Jetpack Compose**. Después de la versión 1.0 |
+| **D-16** | La versión 1 es **local**: sin servidores, suscripciones ni costes. La app nunca accederá a la base de datos, solo a una API |
+| **D-17** | Cuatro etapas: escritorio, consolidación, API y Android. Las del móvil son independientes y no retrasan la primera versión |
 
 ### Pendientes
 
@@ -128,15 +156,17 @@ Ninguna impide empezar. La última columna dice cuándo hace falta la respuesta.
 
 | ID | Pregunta | Propuesta | Hace falta para |
 |---|---|---|---|
-| D-10 | El ordenador: ¿Windows 11? ¿Tiene **activado** el «Control inteligente de aplicaciones»? ¿Hay impresora? ¿Cuántas facturas al año? | Windows 11, un equipo, menos de 1.000 | Terminar la fase 0 |
-| D-07 | ¿Hay un certificado electrónico instalado, del autónomo o de quien desarrolla? | Obtener el de la FNMT | Terminar la fase 0 |
-| D-04 | ¿A qué se dedica? ¿Módulos o estimación directa? ¿Régimen especial de IVA? ¿En qué año empezó? ¿Atiende en un local abierto al público? | Profesional, estimación directa, IVA general, sin local | Fase 2 |
+| D-10 | El ordenador: ¿qué versión de Windows? ¿Es Windows 11? ¿Tiene **activado** el «Control inteligente de aplicaciones»? ¿Hay impresora? ¿Cuántas facturas al año? | Windows 11, un equipo, menos de 1.000 | Terminar la fase 0 |
+| D-07 | ¿Tiene el autónomo certificado electrónico? ¿Está instalado en ese ordenador? Para las primeras pruebas vale también el de quien desarrolla | Obtener el de la FNMT | Terminar la fase 0 |
+| D-04 | ¿A qué se dedica? ¿Módulos o estimación directa? ¿Régimen especial de IVA? ¿Está en el SII, por ejemplo por pedir la devolución mensual del IVA? ¿En qué año empezó? ¿Atiende en un local abierto al público? | Profesional, estimación directa, IVA general, sin SII y sin local | Fase 2 |
 | D-06 | ¿Clientes: empresas, particulares, comunidades, Administración, extranjeros? | Empresas, particulares y comunidades de España | Fase 3 |
-| D-09 | ¿Con qué factura ahora? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Importar solo clientes; cambiar un 1 de enero | Fases 3 y 14 |
+| D-09 | ¿Con qué factura ahora? ¿Ese programa ya comunica las facturas a Hacienda? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Importar solo clientes; cambiar un 1 de enero | Fases 3 y 14 |
 | D-05 | ¿Necesita hacer tiques a clientes que no dan su NIF? | No | Fase 5 |
-| **D-14** | ¿El autónomo es la misma persona que desarrolla el programa, o se hace para otra? Decide quién firma la declaración ([detalle](LEGAL_REQUIREMENTS.md#quién-es-el-productor-y-firma-la-declaración)) | Firma el autónomo ⚠ | Fase 6 |
+| **D-14** | **¿Quién desarrolla el programa? ¿Es la misma persona que el autónomo que lo usará?** Si no lo es: ¿trabaja para él y bajo su dirección, o se lo entrega terminado? ¿Quién será el dueño del programa? ¿Lo usará alguien más? Decide quién firma la declaración y qué obligaciones tiene ([tres casos](LEGAL_REQUIREMENTS.md#quién-es-el-productor-y-firma-la-declaración)) | **Sin propuesta:** hace falta la respuesta ⚠ | Fase 6 |
 | D-13 | ¿Qué asesor fiscal revisará la parte legal? | Imprescindible antes de la primera factura real | Fase 8 y puerta de producción |
 | D-08 | ¿Qué correo usa? | Gmail o dominio propio | Fase 10 |
+| D-18 | ¿Dónde se aloja la API? ¿Qué gasto máximo al mes se acepta? ¿A nombre de quién va la cuenta? | Servicio gestionado en la UE que se apaga cuando no se usa ([comparación](ARCHITECTURE.md#167-dónde-vivirá-la-api-alternativas-y-costes)) | Fase 16 |
+| D-19 | ¿Qué modelo de Samsung es y qué versión de Android tiene? ¿Lo usa solo el autónomo? ¿Cómo se instala la app? | Prueba interna de Google Play, privada: 25 $ una sola vez ([opciones](ARCHITECTURE.md#168-la-app-en-el-samsung)) | Fase 19 |
 
 ## 8. Riesgos principales
 
@@ -150,6 +180,8 @@ Ninguna impide empezar. La última columna dice cuándo hace falta la respuesta.
 | **Que el usuario no haga copias** | Años de facturas perdidos | Automáticas, verificadas y con aviso persistente |
 | **La interfaz no resulta tan fácil como parece** | Es la razón de ser del proyecto | Pruebas con personas reales en las fases 4 y 14 |
 | **Todo depende de una persona** | El programa debe durar años | Documentación, pruebas y formatos abiertos |
+| **El móvil complica o retrasa la versión 1** | Es lo que más tienta a adelantar trabajo | Etapas separadas, y prohibido construir nada «por si acaso» |
+| **Datos de clientes en la nube sin protección** | Es responsabilidad del autónomo, no del proveedor | Cifrado que el proveedor no puede abrir, región de la UE y contrato |
 
 Lista completa en [ARCHITECTURE.md §18](ARCHITECTURE.md#18-riesgos-técnicos).
 
@@ -168,20 +200,24 @@ Orden de lectura para quien vaya a implementar:
 
 En la raíz del repositorio están [README.md](../README.md), que presenta el proyecto, y [CLAUDE.md](../CLAUDE.md), con las reglas de trabajo para quien programe, sea persona o IA.
 
-**Qué se ha comprobado y qué no.** La normativa se ha leído en el BOE y la AEAT. Se han ejecutado el SQL, los cálculos, un juego de datos completo, las huellas oficiales y la validación de un registro contra el esquema de la AEAT. **No** se ha probado nada contra los
-servidores de la AEAT, ni la interfaz, ni la impresión, ni el cifrado: eso es la fase 0. Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
+**Qué se ha comprobado y qué no.** La normativa se ha leído en el BOE y la AEAT. Se han ejecutado el SQL, los cálculos, un juego de datos completo, las huellas oficiales, la validación de un registro contra el esquema de la AEAT y la regla que resuelve los cobros repetidos entre ordenador y móvil. **No** se ha probado nada contra los
+servidores de la AEAT, ni la interfaz, ni la impresión, ni el cifrado: eso es la fase 0. La API y la app solo están diseñadas. Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
 
 ## 10. Glosario
 
 | Término | Significado |
 |---|---|
 | **AEAT** | Agencia Estatal de Administración Tributaria, «Hacienda» |
+| **API** | La puerta por la que dos programas se hablan. Aquí, el buzón entre el ordenador y el móvil |
 | **Base imponible** | Importe sin IVA |
+| **Cifrado de extremo a extremo** | Solo pueden leerlo los dos extremos, el ordenador y el móvil. Quien lo guarda en medio, no |
 | **Devengo** | Momento en que se debe el IVA: normalmente, cuando se hace el trabajo |
 | **EN 16931 / UBL** | Modelo europeo de factura electrónica, y uno de sus formatos |
 | **Encadenamiento** | Cada registro incluye la huella del anterior, y así se nota si falta o cambia uno |
+| **Encargado del tratamiento** | Quien guarda o maneja datos personales por cuenta de otro, como una nube. Hace falta un contrato |
 | **Hojas de quejas** | Las reclamaciones de consumo de la Junta de Andalucía |
 | **Huella (*hash*)** | Resumen de 64 caracteres que cambia si cambia cualquier dato |
+| **Productor** | Quien responde de que el programa cumple la ley, y firma la declaración |
 | **Rectificativa** | Factura que corrige a otra |
 | **Registro de facturación** | Resumen de la factura, en XML, que se comunica a la AEAT |
 | **Retención de IRPF** | Parte que el cliente empresa no paga al autónomo, sino a Hacienda en su nombre |

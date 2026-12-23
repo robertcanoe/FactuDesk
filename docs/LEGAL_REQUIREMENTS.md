@@ -3,7 +3,8 @@
 Normativa española que condiciona el programa de facturación, con lo que exige, a quién y desde cuándo, y lo que supone
 para el diseño.
 
-**Caso analizado:** un autónomo, persona física, con domicilio fiscal en **Córdoba**, que usa el programa **solo para sí mismo**. Qué le obliga y qué no, en [§5](#5-este-caso-córdoba-y-uso-propio).
+**Caso analizado:** un autónomo, persona física, con domicilio fiscal en **Córdoba**, que usa el programa **solo para sí mismo** y no lo vende ni lo reparte. Qué le obliga y qué no, quién responde de cada cosa y qué
+cambia con una app en el móvil, en [§5](#5-este-caso-córdoba-y-uso-propio).
 
 - **Fecha de consulta de todas las fuentes: 23 de diciembre de 2026.** Los textos se han leído en el BOE (versiones
   consolidadas) y en la sede y el portal de desarrolladores de la Agencia Tributaria (AEAT). Lista completa en
@@ -34,10 +35,10 @@ Cada requisito lleva una etiqueta:
    **«solo VERI\*FACTU»**.
 3. **El autónomo tiene de plazo hasta el 6 de octubre de 2028** para usar un programa adaptado.
 4. **Que el programa sea para uso propio no quita esas obligaciones.** El reglamento se fija en quién factura, no en de dónde sale el
-   programa. Lo que no se aplica es el régimen de quien fabrica para otros, con su plazo ya vencido (29 de julio de 2025), **mientras el programa no se
+   programa. Lo que no se aplica es lo propio de quien fabrica o vende para otros, con su plazo ya vencido (29 de julio de 2025), **mientras el programa no se
    ponga a disposición de nadie más**.
 5. **También un programa hecho para uso propio necesita declaración responsable** de quien lo produce, en cada versión. La AEAT lo
-   dice expresamente.
+   dice expresamente. **Quién es esa persona depende de quién lo desarrolla, y falta confirmarlo** ([tres casos](#quién-es-el-productor-y-firma-la-declaración)).
 6. **VERI\*FACTU funciona sin conexión.** Si no hay internet se sigue facturando; los registros quedan en cola, se
    reintenta el envío al menos cada hora y se avisa de cuántos faltan. No contradice el requisito de trabajar sin red.
 7. **La fecha de expedición no se elige.** Debe coincidir con el momento en que se genera el registro. Lo que el usuario
@@ -50,6 +51,10 @@ Cada requisito lleva una etiqueta:
    un registro de anulación (solo si la factura no debió existir) o con una subsanación (errores internos del registro).
 10. **Córdoba es territorio común:** se aplica la normativa estatal completa y la gestiona la AEAT. Andalucía no tiene normas propias de
     facturación, pero sí una de **consumo** que afecta al texto de presupuestos y facturas ([§4.15](#415-clientes-particulares-y-normativa-andaluza)).
+11. **Una app de móvil que consulta, apunta cobros y comparte el PDF original no forma parte del sistema de facturación** y no necesita declaración. Si emitiera, cambiara o generara facturas, sí
+    ([detalle](#el-móvil-y-la-nube)). Por eso solo factura el ordenador.
+12. **Guardar datos de clientes en una nube exige un contrato con quien la presta**, aunque vayan cifrados. Vale para la futura API y también para las copias de seguridad de la versión 1
+    ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd)).
 
 ---
 
@@ -60,7 +65,7 @@ Cada requisito lleva una etiqueta:
 | 11-10-2021 | Obligación general de que los programas de facturación garanticen integridad, conservación, trazabilidad e inalterabilidad, con su régimen sancionador | Productores y usuarios | LGT 29.2.j) y 201 bis (Ley 11/2021) |
 | 29-10-2024 | En vigor las especificaciones técnicas | Productores | Orden HAC/1177/2024 |
 | 23-04-2025 | La AEAT abre en producción la recepción de registros VERI\*FACTU | Todos (voluntario) | FAQ de desarrolladores, apdo. 1 |
-| **29-07-2025** | Los productores y comercializadores solo pueden ofrecer programas **plenamente adaptados** | Quien fabrica o vende programas a otros. **No a este proyecto**, mientras sea de uso propio | RD 1007/2023, DF 4.ª |
+| **29-07-2025** | Los productores y comercializadores solo pueden ofrecer programas **plenamente adaptados** | Quien fabrica o vende programas a otros. **No a este proyecto**, si lo hace el propio autónomo o alguien bajo su dirección ([casos A y B](#quién-es-el-productor-y-firma-la-declaración)) | RD 1007/2023, DF 4.ª |
 | 20-04-2026 | En vigor el reglamento de factura electrónica B2B | — | RD 238/2026 |
 | 06-10-2026 | En vigor la orden de la solución pública; empiezan a contar los plazos | — | Orden HAC/1028/2026 |
 | 26-11-2026 | Nuevo aplazamiento de VERI\*FACTU y nuevo régimen de IVA de declaración anual | Autónomos | RDL 43/2026 |
@@ -72,7 +77,8 @@ Cada requisito lleva una etiqueta:
 | 06-10-2029 | Las personas físicas deben comunicar el pago o rechazo de las facturas electrónicas **recibidas** | El autónomo como cliente | RD 238/2026, DT 3.ª |
 
 Sobre el RDL 43/2026: según la prensa, la Diputación Permanente del Congreso lo convalidó el 22-12-2026 (36 votos a favor y 6 en
-contra). **A 23-12-2026 el acuerdo aún no aparecía en el BOE**; hay que comprobarlo.
+contra). **A 23-12-2026 el acuerdo aún no aparecía en el BOE**; hay que comprobarlo. Si no se hubiera convalidado, volvería el plazo anterior: **1 de julio de 2027** (RDL 15/2025). No cambia el
+diseño ni el orden de trabajo.
 
 ---
 
@@ -266,6 +272,9 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
 **Decisión:** el programa **nunca borra automáticamente** facturas, registros ni PDF, y no ofrece hacerlo. Un autónomo
 genera un volumen pequeño y el riesgo de borrar algo exigible es mayor que el coste de guardarlo.
 
+**Dónde se conservan.** En el ordenador del autónomo, en España. Una copia de seguridad o de consulta en la nube no cambia eso ⚠. Si algún día los originales se guardaran **fuera de España**, habría que
+comunicarlo **antes** a la AEAT y garantizarle el acceso en línea (ROF art. 22.2); y si los guardara un tercero de fuera de la Unión Europea, también (ROF art. 19.4).
+
 ### 4.11 Plazos de pago y pagos en efectivo
 
 - **Plazo de pago** (Ley 3/2004, art. 4): 30 días naturales si no se pacta otro, y **como máximo 60** si se pacta. Se aplica
@@ -283,10 +292,12 @@ soporte con una copia de la base de datos.
 |---|---|---|
 | Seguridad adecuada al riesgo (RGPD art. 32) | [O] | Cifrado de la base de datos y de las copias, bloqueo con contraseña, credenciales protegidas |
 | Conservar solo lo necesario y durante el plazo legal | [O] | Clientes sin facturas: se pueden eliminar. Clientes con facturas: se **bloquean** (LOPDGDD art. 32) y sus facturas se conservan |
-| Informar al cliente de quién trata sus datos, para qué y qué derechos tiene (RGPD art. 13; LOPDGDD art. 11) | [O] | Texto al pie de presupuestos y facturas con la información básica. La ayuda incluye un modelo |
+| Informar al cliente de quién trata sus datos, para qué y qué derechos tiene (RGPD art. 13; LOPDGDD art. 11) | [O] | Texto al pie de presupuestos y facturas con la información básica. La ayuda incluye un modelo de la completa, que cita a los proveedores si se usa una nube (art. 13.1.e) |
 | Atender el derecho de acceso | [O] | Exportar todos los datos de un cliente |
+| **Contrato con quien trate los datos por encargo** (RGPD art. 28): la nube donde se guarden copias, la futura API, el correo y, si ve datos reales, quien dé soporte | [O] | Avisa al elegir una carpeta en la nube. **No basta con que los datos vayan cifrados:** guardar datos cifrados ya es tratarlos, según las Directrices 07/2020 del Comité Europeo de Protección de Datos. Las cuentas de empresa suelen incluir ese contrato; las personales se rigen por condiciones de consumidor ⚠. Con un USB o un disco de red propio no hace falta |
+| Datos dentro de la Unión Europea, o con garantías si salen (arts. 44 a 46) | [O] | Se elige una región de la UE |
 | Registro de actividades de tratamiento (art. 30) | [O] ⚠ | La exención para menos de 250 empleados no se aplica si el tratamiento «no es ocasional». Se incluirá una plantilla en la ayuda |
-| Notificar brechas en 72 h (art. 33) | [O] | Fuera del programa; se explica en la ayuda |
+| Notificar brechas en 72 h (art. 33) | [O] | Fuera del programa; se explica en la ayuda. Si lo que se filtra está cifrado y la clave no, no hay que avisar a cada cliente (art. 34.3.a) |
 | Sin telemetría ni envío de datos al productor | [R] | Decisión de diseño |
 
 Texto propuesto para el pie, con la información básica que pide el art. 11.2 de la LOPDGDD ⚠:
@@ -342,26 +353,72 @@ facturas: a una empresa no le molesta, y así no hay olvidos.
 
 ## 5. Este caso: Córdoba y uso propio
 
-| Obligación | ¿Se aplica? | Por qué |
-|---|---|---|
-| Usar un programa que cumpla el RD 1007/2023 desde el 6-10-2028 | **Sí** | Art. 3.1.b): a los contribuyentes del IRPF con actividad económica que usen un sistema informático de facturación. No distingue si es comprado o propio. Art. 1.3: rige en toda España, salvo los territorios forales |
-| Declaración responsable en cada versión | **Sí** | Art. 13.1. [FAQ de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html) sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación» |
-| Plazo de los fabricantes, vencido el 29-7-2025 | **No** | DF 4.ª y art. 3.2: afecta a los sistemas «puestos a disposición» de otros obligados tributarios |
-| Sanción de 150.000 € por fabricar y vender | **No**, sin ventas | LGT 201 bis.4: «por cada ejercicio económico en el que se hayan producido ventas» |
-| Sanción de 50.000 € por ejercicio, por **tener** un programa sin certificar o alterado | **Sí**, cuando sea exigible | LGT 201 bis.2 y 4 |
-| Facturación, IVA, IRPF, libros registro, conservación, efectivo y protección de datos | **Sí**, igual que con cualquier programa | [§4](#4-qué-exige-cada-norma) |
-| Factura electrónica con clientes empresa desde el 6-10-2028 | **Sí** | [§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
-| Permitir que la AEAT acceda a los registros, con las claves necesarias | **Sí** | RD 1007/2023, art. 14.1 |
+La pregunta útil no es «¿se vende?», sino «¿quién hace qué?». Unas obligaciones son de quien factura, otras de quien produce el programa y otras, solo de quien lo pone en manos de terceros.
+
+### Qué se aplica y qué no
+
+| Obligación | De quién es | ¿Aquí? | Por qué |
+|---|---|---|---|
+| Usar un programa que cumpla el RD 1007/2023 desde el 6-10-2028 | Quien factura | **Sí** | Art. 3.1.b): a los contribuyentes del IRPF con actividad económica que usen un sistema informático de facturación. No distingue si es comprado o propio. Art. 1.3: rige en toda España, salvo los territorios forales |
+| No **tener** un programa sin certificar o alterado: 50.000 € por ejercicio | Quien factura | **Sí**, cuando sea exigible | LGT 201 bis.2 y 4 |
+| Dejar que la AEAT acceda a los registros, con las claves necesarias | Quien factura | **Sí** | RD 1007/2023, art. 14.1 |
+| Facturación, IVA, IRPF, libros registro, conservación, efectivo y protección de datos | Quien factura | **Sí**, igual que con cualquier programa | [§4](#4-qué-exige-cada-norma) |
+| Factura electrónica con clientes empresa desde el 6-10-2028 | Quien factura | **Sí** | [§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
+| Integridad, conservación, trazabilidad e inalterabilidad de los registros | Quien factura y quien produce | **Sí** | LGT 29.2.j) y RD 1007/2023, art. 8. Cómo se cumple: [§6](#6-especificación-verifactu-para-implementar) |
+| Declaración responsable en cada versión, visible en el programa | Quien produce | **Sí** | Art. 13.1 y 13.2. La AEAT, sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación». Y añade: «Si el software hubiera sido desarrollado por la propia empresa, será esta la que deba certificarlo» |
+| Guardar las declaraciones de **todas** las versiones y enseñarlas si las piden | Quien produce | **Sí** | Art. 13.3 |
+| Dar a la AEAT la información que pida sobre el programa | Quien produce | **Sí** | Art. 14.3 |
+| Tener el programa adaptado desde el 29-7-2025 | Quien lo ofrece a otros | **No**, si lo hace el propio autónomo | DF 4.ª y art. 3.2: sistemas «puestos a disposición» de otros contribuyentes |
+| Multa de 150.000 € por fabricar un programa que no cumple | Quien lo fabrica y lo vende | **No**, sin ventas | LGT 201 bis.4: «por cada ejercicio económico en el que se hayan producido ventas» |
+| Multa de 1.000 € por programa sin certificar | Quien lo vende | **No** | LGT 201 bis.4: por cada programa «comercializado» |
+| Entregar la declaración antes de la compra, y comprobar que lo que se vende está certificado | Quien lo vende | **No** | Art. 13.2 y [preguntas de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html) |
+| Publicar las declaraciones en internet | Consejo de la AEAT a los productores | **No** | No es obligatorio, y aquí no hay clientes del programa |
+| Reglamento europeo de ciberresiliencia, exigible desde el 11-12-2027 | Quien comercializa productos con software | **No** | [Reglamento (UE) 2024/2847](https://www.boe.es/doue/2024/2847/L00001-00081.pdf), arts. 2.1 y 3.22: suministro «en el curso de una actividad comercial» |
+
+### Papeles
+
+| Papel | Qué significa | Quién es aquí | Qué le toca |
+|---|---|---|---|
+| **Desarrollador** | Quien escribe el programa | **Sin confirmar** (D-14) | El reglamento no usa esta palabra. Responde si, además, es el productor |
+| **Productor** | Quien responde de que el programa cumple | Depende del [caso](#quién-es-el-productor-y-firma-la-declaración) | Firmar y guardar las declaraciones. Su nombre y su NIF van en cada registro que recibe la AEAT |
+| **Titular del programa** | El dueño de los derechos de autor: en principio, quien lo crea | **Sin confirmar** (D-14) | Si no es el autónomo, darle permiso de uso, mejor por escrito (Ley de Propiedad Intelectual, arts. 97 y 99) |
+| **Titular del negocio** | El «obligado tributario»: quien factura | El autónomo | Todo lo de quien factura, también si se las hace otro: delegar no le exime (ROF art. 5.1) |
+| **Usuario** | Quien maneja el programa | El autónomo | Si algún día lo usa alguien más, lo hace en su nombre, y el titular sigue respondiendo |
+| **Responsable de los datos** | Quien decide para qué se usan los datos de los clientes | El autónomo | RGPD, y contrato con quien los trate por encargo ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd)) |
 
 ### Quién es el «productor» y firma la declaración
 
-La AEAT lo aclara al hablar de las ampliaciones de un programa, y el criterio sirve igual aquí:
+**Falta confirmar si el autónomo y quien desarrolla son la misma persona** (D-14). Hay tres casos:
 
-- Si lo hace **el propio usuario con sus medios**, o alguien que trabaja para él y depende de él, el productor es **el usuario**: el autónomo.
-- Si lo hace **otra persona y se lo entrega como un producto**, el productor es **esa persona**, con las obligaciones de productor.
+| | A. Lo hace el propio autónomo | B. Lo hace otra persona, con los medios y bajo la dirección del autónomo | C. Lo hace otra persona y se lo entrega terminado |
+|---|---|---|---|
+| Productor, y quien firma | El autónomo | El autónomo | **Esa otra persona**, con su NIF y su dirección |
+| ¿Es uso propio? | Sí | Sí ⚠ | **Para quien lo entrega, no**, aunque no cobre: lo pone a disposición de un contribuyente (art. 3.2) ⚠ |
+| Plazo del 29-7-2025 | No le afecta | No le afecta | Vencido: el programa debe cumplir entero **desde que se entrega para facturar** ⚠ |
+| Multas | Por tener el programa sin certificar | Igual | Igual para el autónomo. Producir un programa que no cumple también es infracción para quien lo hace, aunque la multa se calcule sobre años «con ventas» ⚠ |
+| Derechos sobre el programa | Suyos | De quien lo escribe, salvo pacto o relación laboral | De quien lo escribe |
+| Si quien desarrolla ve datos reales de clientes | — | Contrato de encargado | Contrato de encargado. Mejor: que no los vea nunca |
 
-Si quien desarrolla el programa y quien factura no son la misma persona, hay que decidir en cuál de los dos casos están, y conviene que lo confirme el asesor ⚠. Es la decisión **D-14**. No impide empezar,
-pero los datos del productor hacen falta en la fase 6.
+De dónde sale: la AEAT atribuye la declaración al usuario cuando el trabajo se hace «con sus propios medios (personal propio y/o personal especializado contratado o subcontratado al efecto dependiente del usuario)», y al
+tercero cuando lo entrega «como un producto». Lo dice sobre las ampliaciones de un programa; aplicarlo a uno completo es una interpretación razonable, que debe confirmar el asesor.
+
+- **El diseño es el mismo en los tres.** La [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción) exige el cumplimiento completo antes de la primera factura real. Solo cambia quién firma.
+- **Usar una IA para programar no crea otro productor.** La declaración la suscribe una persona o entidad con NIF y dirección (Orden HAC/1177/2024, art. 15.1.h, i y j).
+- No impide empezar. Los datos del productor hacen falta en la fase 6.
+
+### El móvil y la nube
+
+Para las etapas 3 y 4 del [plan](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias). Condiciona el diseño desde ahora.
+
+| Pregunta | Respuesta | Base |
+|---|---|---|
+| ¿La app del móvil es parte del sistema de facturación? | **No, si solo consulta, apunta cobros y comparte el PDF original.** No necesita declaración | [Preguntas de desarrolladores de la AEAT](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf), apdo. 4: no hay que certificar los componentes que «no afecten a la generación del RF, a su encadenamiento, a la impresión de facturas, a la generación del QR, al envío a sede electrónica…» |
+| ¿Y si emitiera facturas? | Pasaría a ser un componente de facturación: declaración, registro y QR al momento y conexión garantizada con el resto. **No se hará** | El mismo apartado |
+| ¿Puede el móvil fabricar el PDF? | **No.** Comparte el archivo que hizo el ordenador, idéntico | La «impresión de facturas» y la «generación del QR» sí hay que certificarlas. Y solo hay un original (ROF art. 14.1) |
+| ¿Se vuelve a firmar la declaración al añadir la sincronización? | **Sí**, como en cualquier versión nueva | Art. 13.2 |
+| ¿Se conservan las facturas en la nube? | No: los originales siguen en el ordenador. La nube guarda una copia de consulta, que se puede borrar y volver a crear | [§4.10](#410-plazos-de-conservación) ⚠ |
+| ¿Se pueden guardar ahí datos de clientes? | Sí: con contrato de encargado, en la UE y cifrados | RGPD arts. 28, 32 y 44 |
+| ¿Compartir el PDF por WhatsApp o correo es entregar la factura? | Es entregarla en formato electrónico: el cliente tiene que haberlo aceptado y, si es un particular, expresamente. La app lo avisa | ROF art. 9.2; [§4.15](#415-clientes-particulares-y-normativa-andaluza) |
 
 ### Un repositorio público no es un programa ofrecido, pero hay que dejarlo claro
 
@@ -371,7 +428,7 @@ El código se puede leer. Para que nadie lo tome por un programa listo para fact
 - No lleva licencia: se puede leer, no reutilizar.
 - **No se publican instaladores.** Se entregan a mano ([cómo](ARCHITECTURE.md#14-instalación-firma-y-actualizaciones)).
 
-Si algún día se cede o se vende a alguien, cambia todo lo de la tabla: declaración de productor, plazo ya vencido y sanciones de fabricante. Habría que revisarlo **antes**.
+Si algún día se cede o se vende a alguien, cambian las filas marcadas con «No»: plazo ya vencido, sanciones de fabricante y normas de producto. Habría que revisarlo **antes**.
 
 **Decisión:** el programa no se usará para emitir facturas reales hasta que la parte VERI\*FACTU esté completa y probada, aunque la ley diera
 margen hasta 2028. Hasta entonces solo permite borradores marcados como «sin validez fiscal».
@@ -654,6 +711,7 @@ pago, IBAN, teléfono, correo y observaciones.
   tipos de firma, nombre del productor, NIF, dirección postal, manifestación de cumplimiento, y fecha y lugar (Orden HAC/1177/2024, art. 15).
 - La AEAT publica un ejemplo para un caso muy parecido: programa de escritorio, solo VERI\*FACTU, productor español.
 - **Quién la firma** en este proyecto: [§5](#quién-es-el-productor-y-firma-la-declaración) y decisión D-14.
+- Debe poder verse desde cualquier aparato con el que se **facture o administre** el programa. El móvil no hace ninguna de las dos cosas.
 
 **Es un acto con responsabilidad legal de una persona concreta.** El programa muestra el texto, pero los datos y la decisión de
 suscribirla son del productor. Una compilación de publicación **debe fallar** si faltan esos datos. No se rellenarán con valores
@@ -677,25 +735,27 @@ Las fases son las de [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 | L-08 | Cola sin conexión, reintento cada hora como máximo y aviso con el número de pendientes | [O] | 6 |
 | L-09 | Factura emitida inmutable, también en la base de datos | [O] | 1, 5 |
 | L-10 | Rectificativas, anulaciones y subsanaciones | [O] | 8 |
-| L-11 | Declaración responsable visible y por versión | [O] | 6, 13 |
+| L-11 | Declaración responsable visible y por versión | [O] | 6, 13, 18 |
 | L-12 | Número de instalación nuevo al reinstalar o restaurar | [O] | 7, 13 |
 | L-13 | Conservación del PDF original emitido | [O] | 5 |
 | L-14 | Datos del emisor y del cliente congelados en cada factura | [O] | 5 |
-| L-15 | Seguridad de los datos personales | [O] | 1, 7, 13 |
+| L-15 | Seguridad de los datos personales | [O] | 1, 7, 13, 17, 18, 19 |
 | L-16 | Tipos de IVA con fecha de vigencia | [T] | 1 |
 | L-17 | Total factura distinto de total a pagar | [T] | 1, 5 |
 | L-18 | Exportar el libro de facturas expedidas en el formato de la AEAT | [R] | 12 |
 | L-19 | Validar el NIF contra el censo de la AEAT | [R] | 6 |
 | L-20 | Conservar los borradores descartados y las versiones enviadas de los presupuestos | [R] ⚠ | 4, 11 |
 | L-21 | Registro de auditoría de operaciones | [R] | 1 |
-| L-22 | Aviso de pagos en efectivo de 1.000 € o más | [R] | 9 |
+| L-22 | Aviso de pagos en efectivo de 1.000 € o más | [R] | 9, 20 |
 | L-23 | Aviso de plazos de pago de más de 60 días | [R] | 4 |
 | L-24 | Factura electrónica B2B por la SPFE | [O] desde 6-10-2028 | 15 |
 | L-25 | Facturas simplificadas | [Op] | Según D-05 |
 | L-26 | Facturae para la Administración | [Op] | Posterior |
-| L-27 | Factura en papel para particulares, y por correo solo con su aceptación expresa | [O] | 3, 10 |
+| L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | 3, 10, 19 |
 | L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | 2, 5, 11 |
 | L-29 | Información básica de protección de datos al cliente | [O] | 2, 5, 11 |
+| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | 7, 16 |
+| L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | 16, 17, 19, 20 |
 
 Sobre L-20: la AEAT interpreta que proformas y prefacturas también deben conservarse, por el efecto directo del art. 29.2.j) de la LGT. Por
 prudencia, un borrador se «descarta» y queda guardado, no se destruye.
@@ -721,17 +781,28 @@ presentarse como el registro de eventos del reglamento**.
 
 ## 12. Dudas abiertas y puntos sin verificar
 
-| N.º | Duda | Quién la resuelve |
-|---|---|---|
-| 1 | ¿Quién figura como productor y firma la declaración? (D-14) | Usuario y asesor |
-| 2 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? ¿Hay normas propias del sector? (D-04) | Usuario y asesor |
-| 3 | Clave `R1` o `R4` para errores de precio o cantidad | Asesor o consulta a la AEAT |
-| 4 | Tratamiento de la cadena al restaurar una copia, y de las facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. La solución propuesta es una **interpretación prudente** | Consulta a la AEAT |
-| 5 | Alcance exacto de la conservación de presupuestos y borradores | Asesor |
-| 6 | Publicación en el BOE de la convalidación del RDL 43/2026 | Comprobar en boe.es |
-| 7 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025: estado actual. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable nulo |
-| 8 | Especificaciones técnicas de la SPFE. Están en el portal de pruebas (`preportal.aeat.es`), que no se ha podido leer | Fase 15 |
-| 9 | Si un programa de escritorio puede enviar facturas a la SPFE directamente. La FAQ 8.11 habla de «interconexión directa», pero falta la especificación | Fase 15 |
+La última columna dice si hay que resolverla **antes de la primera factura real**. Las tareas para hacerlo están en [TODO.md](TODO.md#comprobaciones-pendientes).
+
+| N.º | Duda | Quién la resuelve | ¿Antes de facturar? |
+|---|---|---|---|
+| 1 | ¿Quién desarrolla el programa y quién firma la declaración? (D-14) | Usuario y asesor | **Sí** |
+| 2 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? ¿Está en el SII? ¿Hay normas propias del sector? (D-04) | Usuario y asesor | **Sí** |
+| 3 | Clave `R1` o `R4` para errores de precio o cantidad | Asesor o consulta a la AEAT | **Sí** |
+| 4 | En qué trimestre de IVA se declara una rectificativa: aquí, en el que se expide | Asesor | **Sí** |
+| 5 | Cadena al restaurar una copia, y facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. Lo propuesto es una **interpretación prudente** | Consulta a la AEAT | **Sí**: puede hacer falta el primer día |
+| 6 | Publicación en el BOE de la convalidación del RDL 43/2026 | Comprobar en boe.es | **Sí** |
+| 7 | Texto al pie y registro de actividades de tratamiento ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd)) | Asesor | **Sí** |
+| 8 | Copias de seguridad en una nube: si la cuenta que se use tiene contrato de encargado, y si basta para no cambiar el lugar de conservación | Usuario y asesor | **Sí**, si se usa una nube |
+| 9 | ¿Un NIF correcto que no está en el censo se rechaza o se acepta con errores? | Entorno de pruebas, fase 6 | **Sí** |
+| 10 | ¿La comprobación de NIF acepta el nombre delante de los apellidos? | Fase 6 | **Sí** |
+| 11 | ¿Admite el servicio de la AEAT el QR de una rectificativa, con importe negativo? | Entorno de pruebas, fase 5 | **Sí** |
+| 12 | Clave de régimen `01` en ventas con recargo de equivalencia | Entorno de pruebas, fase 6 | Solo si vende a minoristas |
+| 13 | ¿Se puede seguir emitiendo con el certificado caducado, y enviar después? | Consulta a la AEAT | No: se avisa con tiempo para renovarlo |
+| 14 | Alcance exacto de la conservación de presupuestos y borradores | Asesor | No: por prudencia, se conservan |
+| 15 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable, nulo | No |
+| 16 | Que la app del móvil queda fuera del sistema de facturación, tal como se describe en [§5](#el-móvil-y-la-nube) | Asesor o consulta a la AEAT | No: etapa 4 |
+| 17 | Especificaciones técnicas de la SPFE. Están en el portal de pruebas (`preportal.aeat.es`), que no se ha podido leer | Fase 15 | No |
+| 18 | Si un programa de escritorio puede enviar facturas a la SPFE directamente. La FAQ 8.11 habla de «interconexión directa», pero falta la especificación | Fase 15 | No |
 
 ---
 
@@ -754,8 +825,11 @@ Consultadas el 23-12-2026.
 - [RD 439/2007, reglamento del IRPF](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) — arts. 68, 75, 76 y 95 · [Orden HAC/773/2019](https://www.boe.es/buscar/act.php?id=BOE-A-2019-10487)
 - [Código de Comercio](https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627), art. 30 · [Ley 3/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830), art. 4 ·
   [Ley 7/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-13416), art. 7 · [Ley 25/2013](https://www.boe.es/buscar/act.php?id=BOE-A-2013-13722), art. 4
-- [Reglamento (UE) 2016/679](https://www.boe.es/doue/2016/119/L00001-00088.pdf), arts. 13, 30, 32 y 33 · [LO 3/2018](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673), arts. 11 y 32
+- [Reglamento (UE) 2016/679](https://www.boe.es/doue/2016/119/L00001-00088.pdf), arts. 13, 28, 30, 32 a 34 y 44 a 46 · [LO 3/2018](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673), arts. 11 y 32
+- Comité Europeo de Protección de Datos: [Directrices 07/2020](https://www.edpb.europa.eu/system/files/documents/2023-10/EDPB_guidelines_202007_controllerprocessor_final_en.pdf) sobre responsable y encargado, ejemplo del alojamiento de datos cifrados (conocido por buscador)
 - [Ley General para la Defensa de los Consumidores y Usuarios](https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555) (RDLeg 1/2007), arts. 20 y 63
+- [Ley de Propiedad Intelectual](https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930) (RDLeg 1/1996), arts. 95 a 100
+- [Reglamento (UE) 2024/2847](https://www.boe.es/doue/2024/2847/L00001-00081.pdf), de ciberresiliencia, arts. 2, 3 y 71
 
 **Junta de Andalucía**
 

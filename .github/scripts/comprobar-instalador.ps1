@@ -107,9 +107,14 @@ Write-Host "Archivos por firma digital: $(($firmas | Group-Object Status | ForEa
 $raras = @($firmas | Where-Object { "$($_.Status)" -notin 'Valid', 'NotSigned' } | ForEach-Object { "$(Split-Path $_.Path -Leaf) ($($_.Status))" })
 Comprobar "los firmados por su fabricante siguen intactos $($raras -join ', ')" ($raras.Count -eq 0)
 Write-Host '::group::Suma de cada archivo instalado, para compararlos con los de otro instalador'
-Get-ChildItem (Join-Path $programa 'current') -File | ForEach-Object { Write-Host "suma $((Get-FileHash $_.FullName).Hash.ToLowerInvariant()) $($_.Name)" }
+Get-ChildItem (Join-Path $programa 'current'), (Join-Path $programa 'Update.exe') -File | ForEach-Object { Write-Host "suma $((Get-FileHash $_.FullName).Hash.ToLowerInvariant()) $($_.Name)" }
+$lista = [string[]] @(Get-Content (Join-Path $programa 'current\FactuDesk.deps.json') | ForEach-Object { $_.Trim().TrimEnd(',') }) # El orden y el fin de línea cambian de un sistema a otro
+[Array]::Sort($lista, [StringComparer]::Ordinal)
+Write-Host "suma $([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($lista -join "`n"))).ToLowerInvariant()) FactuDesk.deps.json ordenado"
+$latin = [Text.Encoding]::Latin1
+$propios = Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { $latin.GetString([IO.File]::ReadAllBytes($_.FullName)) }
+if (($propios -join '') -cmatch 'ClavePublicacion.([A-Za-z0-9+/=]{100,})') { Write-Host "clave pública $($Matches[1])" } # Con ella y la misma versión del SDK sale el mismo FactuDesk.dll
 Write-Host '::endgroup::'
-$propios = Get-ChildItem (Join-Path $programa 'current') -Filter 'FactuDesk*.dll' | ForEach-Object { [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($_.FullName)) }
 Comprobar 'lo propio no lleva dentro carpetas, cuentas ni enlaces de quien lo compila' ($propios.Count -eq 5 -and -not ($propios -cmatch 'MPDB|\.pdb|githubusercontent|\\Users\\|/home/'))
 Comprobar 'incluye las licencias' ((Test-Path (Join-Path $programa 'current\LICENCIAS.txt')) -and (Test-Path (Join-Path $programa 'current\LICENCIAS-dotnet.txt')))
 

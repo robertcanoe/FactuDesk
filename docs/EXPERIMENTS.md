@@ -68,6 +68,8 @@ En Windows de verdad, la protección de la clave con DPAPI funciona, y sin esa c
 
 El instalador ocupa unos 90 MB, porque lleva .NET dentro.
 
+**Dos compilaciones del mismo punto dan los mismos archivos**, también una en Linux y otra en Windows, si las dos usan la misma versión del SDK de .NET. La integración continua escribe la suma de cada archivo que instala: así se comprueba que un instalador lleva lo mismo que se ha probado.
+
 **Falta** instalarlo en tu ordenador y mirar si Windows lo deja abrir: ni SmartScreen ni el control inteligente de aplicaciones se pueden comprobar en la integración continua. Tampoco el Espacio aislado de Windows: `herramientas/prueba-aislada.wsb` sigue la documentación de Microsoft, pero no se ha podido abrir.
 
 ## E6 · Arranque, memoria y velocidad

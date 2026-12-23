@@ -796,7 +796,8 @@ desactivarlo cada vez. Por eso, a priori, **la primera es la más cómoda y segu
 | Base de datos | Las 84 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) y cada migración sobre datos de la versión anterior | Linux y Windows |
 | Fiscal | XML contra los XSD; cadena de 1.000 registros; todas las respuestas posibles con un servidor simulado: rechazo, duplicado, sin respuesta, `SOAPFault` | Linux y Windows |
 | PDF | Contenido obligatorio presente (PdfPig); QR legible y con la URL correcta (ZXing); QR de 35 mm | Linux y Windows |
-| Interfaz | Flujos completos sin pantalla y capturas comparadas | Linux y Windows |
+| Interfaz | Flujos completos sin pantalla, y acciones al azar si se piden | Linux y Windows |
+| Al azar | Meses de operaciones sin orden: facturas, cobros, informes y AEAT tienen que cuadrar entre sí | Linux y Windows |
 | Resistencia | Matar el proceso en cada paso de emitir, copiar y restaurar; disco lleno; USB retirado a mitad | Windows |
 | Integración real | Entorno de pruebas de la AEAT con un certificado real | Manual, en Windows |
 | Uso | Una persona sin conocimientos emite su primera factura sin ayuda | Manual, fases 4 y 14 |

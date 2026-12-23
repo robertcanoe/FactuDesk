@@ -285,6 +285,11 @@ internal sealed class Escenario : IAsyncDisposable
         await CalmaAsync();
     }
 
+    public void Teclear(string texto) => Ventana.KeyTextInput(texto);
+
+    /// <summary>Cómo se llama algo de la pantalla, para contarlo.</summary>
+    public string Nombre(Control c) => Rotulo(c) is { Length: > 0 } r ? r : AutomationProperties.GetName(c) is { Length: > 0 } n ? n : c.GetType().Name;
+
     public async Task TeclaAsync(Key tecla, RawInputModifiers con = RawInputModifiers.None)
     {
         Ventana.KeyPress(tecla, con, PhysicalKey.None, null);

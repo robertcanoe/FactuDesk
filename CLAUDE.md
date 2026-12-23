@@ -56,6 +56,8 @@ Una sola prueba, y otras cosas útiles:
 dotnet run --project tests/FactuDesk.Escritorio.Pruebas -- -method "*Primera_factura*"
 CAPTURAS=carpeta dotnet run --project tests/FactuDesk.Escritorio.Pruebas        guarda una imagen de cada pantalla
 dotnet run --project tests/FactuDesk.Aplicacion.Pruebas -- -explicit only -showLiveOutput       rendimiento con cinco mil facturas
+SEMILLA=7 PASOS=1000 dotnet run --project tests/FactuDesk.Fiscal.Pruebas -- -method "*de_trabajo_al_azar" -explicit only       operaciones al azar que tienen que cuadrar
+SEMILLA=7 PASOS=400 dotnet run --project tests/FactuDesk.Escritorio.Pruebas -- -method "*al_azar*" -explicit only              pulsar y escribir al azar
 FactuDesk.exe --autoprueba carpeta                                              comprueba un programa ya instalado
 PYTHON_COPIAS=python3 dotnet run --project tests/FactuDesk.Infraestructura.Pruebas   incluye abrir una copia sin el programa
 ```

@@ -109,6 +109,8 @@ Casi quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a un
 | Base de datos | SQLite cifrada de verdad. Todo lo que no se debe poder hacer se intenta: borrar una factura emitida, cambiarla, romper la cadena |
 | Numeración y cadena | Mil facturas seguidas con los registros de VERI\*FACTU de verdad, a lo largo de tres años: cada uno empieza en el 1, sin huecos y con una sola cadena |
 | Cierres inesperados | El programa se **mata desde fuera** cinco veces mientras emite. La restauración se corta después de cada uno de sus pasos. El disco se llena a mitad de una copia |
+| Operaciones al azar | Facturar, cobrar, corregir, anular y presupuestar sin orden, con la AEAT simulada fallando a ratos. Facturas, cobros, informes, Inicio y lo que consta en la AEAT cuentan siempre lo mismo. En cada cambio, 450; se han probado casi 13.000, unos veinte años de trabajo |
+| Pulsaciones al azar | Pulsar, elegir y escribir cualquier cosa en cualquier sitio, unas 15.000 veces: ningún error inesperado y los datos, íntegros. Solo se ejecuta si se pide (`AlAzarPruebas`) |
 | Interfaz | Una ventana sin pantalla en la que se pulsa, se despliega y se escribe. Lo de dentro es todo de verdad salvo Hacienda, la impresora y el correo |
 | Programa instalado | En dos Windows, con una cuenta de administrador y con otra que no lo es: se instala, emite una factura con el teclado, hace y restaura una copia, se actualiza y se desinstala |
 

@@ -80,6 +80,8 @@ Cuando te paguen, abre la factura y pulsa **«Registrar cobro»**. Viene puesto 
 
 La primera se conserva siempre. Envía la nueva a tu cliente.
 
+**¿Ya te la había pagado?** Lo que le sobra sale como «A devolver», en Inicio y en Facturas. Cuando le des su dinero, abre la factura y pulsa «Registrar devolución».
+
 **¿La hiciste con tu programa anterior?** Búscala por su número en Facturas. Al no encontrarla, pulsa «Es de mi programa anterior y la quiero corregir» y cópiala tal como está. No se vuelve a comunicar a Hacienda; después se corrige como cualquier otra.
 
 ![Corregir](img/corregir.png)
@@ -109,6 +111,7 @@ No tienes que hacer nada. Cada factura se comunica al emitirla. Abajo a la izqui
 | **2 por comunicar** | Están en camino, o esperan a que vuelva internet. Puedes seguir facturando |
 | **1 por revisar** | Hay algo que arreglar. Púlsalo: dice qué ocurre y qué puedes hacer |
 | **Sin certificado** | Falta elegirlo, en Configuración → Hacienda |
+| **Hacienda no lo admite** | Ha contestado que no, casi siempre por el certificado. Púlsalo: dice qué hacer |
 
 Lo más habitual es que Hacienda no encuentre el NIF de tu cliente. Pregúntale si está bien. Si lo está, pulsa «El NIF es correcto». Si no, «Corregir factura».
 
@@ -132,7 +135,7 @@ Todo se guarda en Excel para mandárselo a tu asesor.
 
 Con lo que elegiste el primer día, **cada vez que cierras el programa se hace una copia en el USB**. Solo tienes que:
 
-- **Dejar el USB conectado** al cerrar. Si no está, el programa avisa y guarda la copia en el ordenador mientras tanto.
+- **Dejar el USB conectado** al cerrar. Si no está, el programa avisa y guarda la copia en el ordenador mientras tanto. Cuando lo conectes, saldrá sola.
 - **Tener dos USB y turnarlos**, con uno siempre fuera de casa. Un robo o un incendio se llevan el ordenador y lo que haya al lado.
 - **Una vez al año, comprobar una**: Configuración → Copias de seguridad → «Comprobar una copia…».
 

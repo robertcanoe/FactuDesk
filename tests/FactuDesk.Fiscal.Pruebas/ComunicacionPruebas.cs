@@ -205,13 +205,13 @@ public class ComunicacionPruebas
     }
 
     [Theory]
-    [InlineData("Codigo[4112].El titular del certificado debe ser Obligado Emisión, Colaborador Social, Apoderado o Sucesor.", null, "no acepta tu certificado")]
-    [InlineData("Codigo[4104].Error en la cabecera: el valor del campo NIF del bloque ObligadoEmision no está identificado.", null, "no reconoce tus datos")]
-    [InlineData("Codigo[4134].Servicio no activo.", null, "no está disponible")]
-    [InlineData("Codigo[4102].El XML no cumple el esquema.", null, "ha rechazado el envío")]
-    [InlineData(null, HttpStatusCode.Forbidden, "no acepta tu certificado")]
-    [InlineData(null, HttpStatusCode.BadGateway, "No hemos podido hablar")]
-    public async Task Si_se_rechaza_el_envio_entero_nada_se_pierde(string? fallo, HttpStatusCode? http, string titulo)
+    [InlineData("Codigo[4112].El titular del certificado debe ser Obligado Emisión, Colaborador Social, Apoderado o Sucesor.", null, "no acepta tu certificado", false)]
+    [InlineData("Codigo[4104].Error en la cabecera: el valor del campo NIF del bloque ObligadoEmision no está identificado.", null, "no reconoce tus datos", false)]
+    [InlineData("Codigo[4134].Servicio no activo.", null, "no está disponible", true)]
+    [InlineData("Codigo[4102].El XML no cumple el esquema.", null, "ha rechazado el envío", false)]
+    [InlineData(null, HttpStatusCode.Forbidden, "no acepta tu certificado", false)]
+    [InlineData(null, HttpStatusCode.BadGateway, "No hemos podido hablar", true)]
+    public async Task Si_se_rechaza_el_envio_entero_nada_se_pierde(string? fallo, HttpStatusCode? http, string titulo, bool seArreglaSolo)
     {
         using var b = new Banco();
         (b.Aeat.Fallo, b.Aeat.CodigoHttp) = (fallo, http);
@@ -220,6 +220,7 @@ public class ComunicacionPruebas
         Assert.Contains(titulo, r.Problema!.Titulo, StringComparison.Ordinal);
         Assert.Equal((1, SituacionHacienda.EnEspera), (r.Pendientes, b.Situacion(id)));
         Assert.Contains(titulo, b.Hacienda.Situacion().UltimoProblema!.Titulo, StringComparison.Ordinal);
+        Assert.Equal(seArreglaSolo, b.Hacienda.Situacion().UltimoProblema!.SeArreglaSolo);
         (b.Aeat.Fallo, b.Aeat.CodigoHttp) = (null, null);
         Assert.Equal(1, (await b.Comunicar(yaMismo: true)).Comunicadas);
     }

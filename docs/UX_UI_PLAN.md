@@ -42,7 +42,7 @@ flowchart LR
     G[Configuración] --> CP[Copias de seguridad]
 ```
 
-Al pie de la barra, una línea de estado: «Hacienda al día», «2 por comunicar», «Sin conexión», «1 por revisar» o «Sin certificado». Pulsarla lleva al detalle.
+Al pie de la barra, una línea de estado: «Hacienda al día», «2 por comunicar», «Sin conexión», «1 por revisar», «Sin certificado» o «Hacienda no lo admite», cuando ha contestado que no y esperar no lo arregla. Pulsarla lleva al detalle.
 
 **Clics para lo habitual:**
 
@@ -200,6 +200,7 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 - «Más filtros»: entre fechas e importes. Por cliente se busca en la misma caja, o se abre su ficha.
 - Menú `⋮`: abrir o guardar el PDF, imprimir, enviar, registrar cobro, **hacer otra igual**, corregir, generar duplicado.
 - La fila entera abre el detalle, también sus etiquetas.
+- **«A devolver»** aparece solo si a algún cliente le sobra dinero, con cuántas son. Inicio lo recuerda también, hasta que se apunta la devolución.
 - Hay dos vistas más: «Borradores» y «Descartadas». Un borrador descartado se conserva y se puede recuperar.
 - El total no incluye las anuladas.
 
@@ -502,7 +503,7 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 ### 5.15 Copias y recuperación
 
 - Muestra la última copia verificada, los destinos y «Hacer copia ahora», que también permite guardarla en otro sitio, como un USB.
-- **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. No se puede desactivar. Si pasan siete días sin una copia fuera del ordenador, o falta la hoja de recuperación, Inicio lo dice hasta que se resuelve.
+- **Cada cuánto:** al cerrar el programa (lo recomendado), cada día o cada semana. No se puede desactivar. Si pasan siete días sin una copia fuera del ordenador, o falta la hoja de recuperación, Inicio lo dice hasta que se resuelve. Las que se quedan aquí porque el USB no estaba no cuentan, y salen solas cuando se conecta.
 - **Solo discos propios.** Si se elige una carpeta sincronizada: «Esta carpeta se sube a OneDrive. Tus copias y los datos de tus clientes se quedan contigo: elige un USB o una carpeta de este ordenador».
 - **Dos copias que se turnan.** Al configurarlas se propone: «Ten dos USB y guarda siempre uno fuera de casa. Guarda también fuera, en otro sitio, una de las dos hojas de recuperación: sin ella, la copia no se puede abrir».
 - **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.

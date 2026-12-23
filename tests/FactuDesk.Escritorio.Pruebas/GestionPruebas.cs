@@ -249,6 +249,12 @@ public class GestionPruebas
         await e.EscribirAsync("Importe desde", "1000");
         await Escenario.HastaAsync(() => m.Filas.Count == 4);
         e.Captura("42-filtros");
+        await e.EscribirAsync("Importe desde", "100000");
+        await Escenario.HastaAsync(() => m.Filas.Count == 0);
+        await e.PulsarAsync("Pendientes");
+        await Escenario.HastaAsync(() => e.SeLee("No hay facturas con estos filtros."));
+        Assert.False(e.SeLee("Nadie te debe dinero")); // Se debe, pero el filtro no lo deja ver
+        await e.PulsarAsync("Todas");
         await e.PulsarAsync("Quitar los filtros");
         await Escenario.HastaAsync(() => m.Filas.Count == 12);
 

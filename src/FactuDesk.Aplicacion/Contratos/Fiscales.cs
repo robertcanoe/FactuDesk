@@ -263,7 +263,12 @@ public interface IRegistroCopias
     long GuardarDestino(DestinoCopia destino);
     void QuitarDestino(long id);
     void Anotar(CopiaRealizada copia);
+
+    /// <summary>La última buena, aunque se quedara en este ordenador porque el USB no estaba.</summary>
     CopiaRealizada? UltimaVerificada();
+
+    /// <summary>La última que llegó a un USB o a otra carpeta elegida: la que salva si se rompe el ordenador.</summary>
+    CopiaRealizada? UltimaEnDestino();
     IReadOnlyList<CopiaRealizada> Ultimas(int limite);
 
     /// <summary>Resumen de cómo están los datos: cambia si se toca cualquier factura, ficha, cobro o presupuesto.</summary>

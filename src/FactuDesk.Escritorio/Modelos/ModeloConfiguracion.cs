@@ -37,7 +37,8 @@ public sealed partial class ModeloConfiguracion(Programa programa, IAnfitrion ve
         var hacienda = P.Hacienda.Situacion();
         var perfil = P.Configuracion.Perfil();
         var cuenta = P.Correo.Cuenta();
-        var (ultima, destinos, frecuencia) = P.Bd.Leer(s => (s.Copias.UltimaVerificada(), s.Copias.Destinos(), s.Preferencias().FrecuenciaCopia));
+        var (destinos, frecuencia) = P.Bd.Leer(s => (s.Copias.Destinos().Where(d => d.Activo).ToList(), s.Preferencias().FrecuenciaCopia));
+        var ultima = P.Bd.Leer(s => destinos.Count == 0 ? s.Copias.UltimaVerificada() : s.Copias.UltimaEnDestino());
         var dias = ultima?.TerminadaEn is { } t ? (int)(P.Reloj.Ahora - t).TotalDays : -1;
         var malCopias = dias is < 0 or >= 7 || frecuencia == FrecuenciaCopia.Nunca || destinos.Count == 0;
         var copias = dias < 0 ? "Aún no hay ninguna" : $"Última {(dias == 0 ? "hoy" : dias == 1 ? "ayer" : $"hace {dias} días")}{(destinos.Count == 0 ? " · solo en este ordenador" : $" · {string.Join(", ", destinos.Select(d => d.Nombre))}")}";

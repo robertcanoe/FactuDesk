@@ -253,9 +253,9 @@ public class FacturasPruebas
         int Hay(VistaFacturas vista, int? anio) => e.Facturas.Listar(new() { Vista = vista, Anio = anio }).Count;
         Assert.Equal((2, 1), (Hay(VistaFacturas.Pendientes, 2027), Hay(VistaFacturas.Vencidas, 2027)));
         Assert.Equal((1, 0, 1), (Hay(VistaFacturas.Todas, 2027), Hay(VistaFacturas.Cobradas, 2027), Hay(VistaFacturas.Cobradas, 2026)));
-        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 2), e.Facturas.Contar(new() { Anio = 2027 }));
-        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 1), e.Facturas.Contar(new() { Anio = 2027, Vista = VistaFacturas.Cobradas }));
-        Assert.Equal(new RecuentoFacturas(3, 2, 1, 1, 0, 0), e.Facturas.Contar(new()));
+        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 0, 2), e.Facturas.Contar(new() { Anio = 2027 }));
+        Assert.Equal(new RecuentoFacturas(1, 2, 1, 0, 0, 0, 1), e.Facturas.Contar(new() { Anio = 2027, Vista = VistaFacturas.Cobradas }));
+        Assert.Equal(new RecuentoFacturas(3, 2, 1, 0, 1, 0, 0), e.Facturas.Contar(new()));
         Assert.Equal("Pendientes de cobro", e.Informes.Facturas(new() { Anio = 2027, Vista = VistaFacturas.Pendientes }).Periodo);
     }
 

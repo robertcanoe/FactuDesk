@@ -77,6 +77,37 @@ public class RecorridoPruebas
         await Escenario.HastaAsync(() => e.Pagina is ModeloInformes { Clase: ClaseInforme.Cobros } && e.SeLee("F-2026-0002") && e.SeLee("60,50"));
     }
 
+    /// <summary>El cliente ya había pagado y devuelve una parte: Inicio lo recuerda hasta que se le da su dinero.</summary>
+    [AvaloniaFact]
+    public async Task Lo_que_hay_que_devolver_no_se_olvida()
+    {
+        await using var e = new Escenario().Estrenado();
+        var pagada = e.Factura(e.Cliente(retiene: false), 100);
+        e.P.Cobros.Registrar(new PeticionCobro(Guid.NewGuid(), pagada, 121, e.Reloj.Hoy, null), confirmado: true);
+        var abono = e.P.Correcciones.PrepararRectificativa(pagada, Dominio.Correcciones.QueHaPasado.DevolucionODescuento, "Devuelve una parte");
+        abono = e.P.Facturas.Guardar(abono with { Lineas = [e.Linea("Devuelto", -1, 20)] });
+        e.P.Facturas.Emitir(abono.Id, abono.Revision);
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        await e.PulsarAsync("A devolver 1");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Filas: [{ Numero: "R-2027-0001" }] });
+        e.Captura("45-a-devolver");
+        await e.IrAAsync("Inicio");
+        await e.CalmaAsync();
+        if (e.SePuedePulsar("Ver más avisos")) await e.PulsarAsync("Ver más avisos");
+        await Escenario.HastaAsync(() => e.SeLee("Tienes que devolver 24,20 € a Estudio Norte SL."));
+        e.Captura("46-aviso-devolver");
+        await e.PulsarAsync("Ver la factura");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloDetalleFactura && e.SeLee("R-2027-0001"));
+        await e.PulsarAsync("Registrar devolución");
+        e.Captura("47-devolucion");
+        await e.PulsarAsync("Registrar");
+        await Escenario.HastaAsync(() => e.P.Cobros.Pendiente(abono.Id) == 0);
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloFacturas { Filas.Count: 2 });
+        Assert.False(e.SePuedePulsar("A devolver 1") || e.SePuedePulsar("A devolver")); // Ya no hace falta
+    }
+
     [AvaloniaFact]
     public async Task Los_atajos_y_la_ayuda_de_cada_pantalla()
     {
@@ -180,6 +211,11 @@ public class RecorridoPruebas
         await Escenario.HastaAsync(() => e.SeLee("No hemos podido hablar con Hacienda"));
         e.Captura("B1-hacienda-sin-conexion");
         e.Aeat.SinConexion = false;
+        e.Aeat.CodigoHttp = System.Net.HttpStatusCode.Forbidden; // Ahora sí hay conexión, pero no admite el certificado: esperar no lo arregla
+        await e.PulsarAsync("Comunicar ahora");
+        await Escenario.HastaAsync(() => e.SeLee("Hacienda no lo admite") && !e.SeLee("Sin conexión"));
+        e.Captura("B2-hacienda-no-lo-admite");
+        e.Aeat.CodigoHttp = null;
         await e.PulsarAsync("Comunicar ahora");
         await Escenario.HastaAsync(() => e.SeLee("1 factura comunicada") && e.SeLee("Hacienda al día"));
         await e.PulsarAsync("Cómo conseguirlo");

@@ -1,6 +1,7 @@
 using FactuDesk.Aplicacion.Configuracion;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Documentos;
+using FactuDesk.Aplicacion.Facturas;
 using FactuDesk.Aplicacion.Inicio;
 using FactuDesk.Aplicacion.Seguridad;
 using FactuDesk.Dominio;
@@ -195,18 +196,47 @@ public class AjustesPruebas
 
         e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana Ejemplo Ficticio", "89890001K", F("2027-01-27"), "FNMT"));
         e.Configuracion.Cambiar(p => { p.HojaComprobada = true; p.CertificadoHuella = "AA"; });
-        e.Bd.Escribir(s => s.Copias.GuardarDestino(new DestinoCopia(0, "USB", "/usb", TipoDestino.Usb, true)));
-        void Copia(bool bien) => e.Bd.Escribir(s => s.Copias.Anotar(new CopiaRealizada { Ruta = "x", Verificada = bien, Correcta = bien, Error = bien ? null : "El USB no está.", IniciadaEn = e.Reloj.Ahora, TerminadaEn = e.Reloj.Ahora }));
+        var usb = e.Bd.Escribir(s => s.Copias.GuardarDestino(new DestinoCopia(0, "USB", "/usb", TipoDestino.Usb, true)));
+        void Copia(bool bien, bool enElUsb = true) => e.Bd.Escribir(s => s.Copias.Anotar(new CopiaRealizada { DestinoId = enElUsb ? usb : null, Ruta = "x", Verificada = bien, Correcta = bien, Error = bien ? null : "El USB no está.", IniciadaEn = e.Reloj.Ahora, TerminadaEn = e.Reloj.Ahora }));
+        Assert.Contains(e.Inicio.Resumen().Avisos, a => a.Grave && a.Texto == "Aún no tienes ninguna copia de seguridad.");
+        Copia(true, enElUsb: false);
+        Assert.Contains(e.Inicio.Resumen().Avisos, a => a.Grave && a.Texto == "Aún no tienes ninguna copia fuera de este ordenador. Conecta «USB».");
         Copia(true);
         Assert.Contains("caduca en 12 días", e.Inicio.Resumen().Avisos[0].Texto, StringComparison.Ordinal);
         Copia(false);
         Assert.Contains(e.Inicio.Resumen().Avisos, a => a.Texto.StartsWith("La última copia no se pudo guardar: El USB no está.", StringComparison.Ordinal));
 
         e.Reloj.Poner("2027-01-30");
+        Copia(true, enElUsb: false); // La de hoy se ha quedado aquí: si se rompe el ordenador, se va con él
         var avisos = e.Inicio.Resumen().Avisos;
         Assert.Contains(avisos, a => a.Grave && a.Texto.Contains("caducó el 27/01/2027", StringComparison.Ordinal));
-        Assert.Contains(avisos, a => a.Grave && a.Texto.Contains("hace 14 días", StringComparison.Ordinal));
+        Assert.Contains(avisos, a => a.Grave && a.Texto.StartsWith("Hace 14 días que no se guarda una copia en «USB».", StringComparison.Ordinal));
         Assert.Contains("para Marta Gil Pérez", avisos[^1].Texto, StringComparison.Ordinal);
+    }
+
+    /// <summary>Lo que se debe a un cliente se olvida con más facilidad que lo que él debe.</summary>
+    [Fact]
+    public void El_Inicio_recuerda_el_dinero_que_hay_que_devolver()
+    {
+        using var e = new Entorno();
+        AvisoInicio? Aviso() => e.Inicio.Resumen().Avisos.SingleOrDefault(a => a.Accion == AccionAviso.Devolver);
+        FacturaEmitida Devuelve(Cliente c, string cobrado, string importe)
+        {
+            var f = e.Emitir(e.Borrador(c, e.Linea("1", "100")));
+            e.Cobrar(f.Id, "2027-01-15", cobrado);
+            return e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, Dominio.Correcciones.QueHaPasado.DevolucionODescuento, "") with { Lineas = [e.Linea("-1", importe)] }));
+        }
+
+        Assert.Null(Aviso());
+        var abono = Devuelve(e.Marta, "121", "20");
+        Assert.Equal(("Tienes que devolver 24,20 € a Marta Gil Pérez.", abono.Id), (Aviso()!.Texto.Replace('\u00A0', ' '), Aviso()!.Id));
+        e.Reloj.Poner("2027-12-30");
+        Devuelve(e.Marta, "121", "50");
+        e.Reloj.Poner("2028-01-10"); // Y no se olvida al cambiar de año
+        Assert.Equal(("Tienes que devolver 84,70 € de 2 facturas.", (long?)null), (Aviso()!.Texto.Replace('\u00A0', ' '), Aviso()!.Id));
+        Assert.Equal(2, e.Facturas.Contar(new() { Anio = 2028 }).ADevolver);
+        e.Cobrar(abono.Id, "2028-01-10", "-24.20");
+        Assert.Contains("60,50", Aviso()!.Texto, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -141,6 +141,12 @@ public sealed partial class ModeloInicio(Programa programa, IAnfitrion ventana) 
             case AccionAviso.ContinuarBorrador:
                 await Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Vista = VistaFacturas.Borradores });
                 break;
+            case AccionAviso.Devolver when aviso.Id is { } id:
+                await Ventana.IrAsync(new ModeloDetalleFactura(P, Ventana, id));
+                break;
+            case AccionAviso.Devolver:
+                await Ventana.IrASeccionAsync(Seccion.Facturas, new ModeloFacturas(P, Ventana) { Vista = VistaFacturas.ADevolver });
+                break;
             case AccionAviso.RevisarRetencion:
                 await Hacer(() => P.Configuracion.Cambiar(p => p.AvisoRetencionVisto = Hoy.Year));
                 await CargarAsync();

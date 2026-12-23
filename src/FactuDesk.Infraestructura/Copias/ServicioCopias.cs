@@ -100,8 +100,12 @@ public sealed partial class ServicioCopias(BaseDatosActual bd, AlmacenClaves cla
     public bool Toca(bool alCerrar) => bd.HayDatos && bd.Leer(s =>
     {
         var p = s.Preferencias();
+        var ultima = s.Copias.UltimaVerificada();
+        var desde = ultima?.TerminadaEn is { } t ? reloj.Ahora - t : TimeSpan.MaxValue;
+        // Se quedó aquí porque el USB no estaba. En cuanto vuelve, se lleva; si está pero falla, no se insiste a cada rato
+        var seQuedoAqui = ultima is not null && s.Copias.UltimaEnDestino()?.IniciadaEn != ultima.IniciadaEn;
+        if (seQuedoAqui && p.FrecuenciaCopia != FrecuenciaCopia.Nunca && (alCerrar || desde > TimeSpan.FromHours(1)) && s.Copias.Destinos().Any(d => d.Activo && Localizar(d) is not null)) return true;
         if (s.Copias.MarcaDeCambios() == p.MarcaUltimaCopia) return false;
-        var desde = s.Copias.UltimaVerificada()?.TerminadaEn is { } t ? reloj.Ahora - t : TimeSpan.MaxValue;
         return p.FrecuenciaCopia switch
         {
             FrecuenciaCopia.Nunca => false,

@@ -111,7 +111,7 @@ public sealed partial class ModeloHacienda : Pagina
     public partial IReadOnlyList<FilaPorResolver> PorResolver { get; set; } = [];
 
     public bool EsDePruebas => P.Edicion.EsDePruebas;
-    public string TextoPendientes => Situacion is not { } s ? "" : s.Pendientes == 0 ? "Todo comunicado." : $"{Formato.Plural(s.Pendientes, "factura espera", "facturas esperan")} a comunicarse{(s.MasAntiguo is { } t ? $", la primera desde el {Formato.FechaHora(t)}" : "")}. Se envían solas en cuanto se puede.";
+    public string TextoPendientes => Situacion is not { } s ? "" : s.Pendientes == 0 ? s.PorResolver.Count == 0 ? "Todo comunicado." : "No queda nada por enviar." : $"{Formato.Plural(s.Pendientes, "factura espera", "facturas esperan")} a comunicarse{(s.MasAntiguo is { } t ? $", la primera desde el {Formato.FechaHora(t)}" : "")}. Se envían solas en cuanto se puede.";
     public string TextoUltima => Situacion?.UltimaRespuesta is { } t ? $"Última respuesta de Hacienda: {Formato.FechaHora(t)}" : "Aún no se ha comunicado nada.";
     public bool HayPendientes => Situacion is { Pendientes: > 0, CertificadoElegido: true };
     public bool HayProblema => Situacion?.UltimoProblema is not null;
@@ -133,7 +133,7 @@ public sealed partial class ModeloHacienda : Pagina
         Ventana.Avisar(c.Fin switch
         {
             FinComunicacion.Comunicado => $"{Formato.Plural(c.Comunicadas, "factura comunicada", "facturas comunicadas")}",
-            FinComunicacion.NadaPendiente => "No hay nada pendiente",
+            FinComunicacion.NadaPendiente => "No hay nada por enviar",
             FinComunicacion.Esperando => $"Hacienda pide esperar un poco{(c.ProximoIntento is { } t ? $", hasta las {t:HH:mm}" : "")}. Se enviará solo.",
             _ => c.Problema?.Titulo ?? "No se ha podido comunicar. Se volverá a intentar solo.",
         }, problema: c.Fin is not (FinComunicacion.Comunicado or FinComunicacion.NadaPendiente or FinComunicacion.Esperando));

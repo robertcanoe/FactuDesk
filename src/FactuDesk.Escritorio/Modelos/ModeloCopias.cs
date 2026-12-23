@@ -209,11 +209,19 @@ public sealed partial class ModeloCopias : Pagina
         if (r.Correcta) Ventana.Avisar("Copia hecha y comprobada");
     }
 
+    private static string Contar(CopiaRealizada? ultima, CopiaRealizada? fuera, IReadOnlyList<FilaDestino> destinos)
+    {
+        if (ultima?.TerminadaEn is not { } cuando) return "Aún no has hecho ninguna copia.";
+        if (destinos.Count == 0 || ultima.IniciadaEn == fuera?.IniciadaEn) return $"Última copia comprobada: {Formato.FechaHora(cuando)} ({Math.Max(1, (ultima.Tamano ?? 0) / 1024):#,##0} KB)";
+        var salio = fuera?.TerminadaEn is { } antes ? $"En {destinos.FirstOrDefault(d => d.D.Id == fuera.DestinoId)?.D.Nombre ?? "tu USB"}, la última es del {Formato.FechaHora(antes)}." : "Fuera de él aún no hay ninguna.";
+        return $"La última copia, del {Formato.FechaHora(cuando)}, está solo en este ordenador. {salio}";
+    }
+
     private async Task LeerAsync()
     {
-        var (ultima, frecuencia, destinos) = await Hacer(() => (P.Bd.Leer(s => s.Copias.UltimaVerificada()), P.Configuracion.Preferencia(p => p.FrecuenciaCopia), P.Copias.Destinos().Where(d => d.Activo).Select(d => new FilaDestino(d, P.Copias.Localizar(d))).ToList()));
+        var (ultima, fuera, frecuencia, destinos) = await Hacer(() => (P.Bd.Leer(s => s.Copias.UltimaVerificada()), P.Bd.Leer(s => s.Copias.UltimaEnDestino()), P.Configuracion.Preferencia(p => p.FrecuenciaCopia), P.Copias.Destinos().Where(d => d.Activo).Select(d => new FilaDestino(d, P.Copias.Localizar(d))).ToList()));
         _leyendo = true;
-        Ultima = ultima?.TerminadaEn is { } t ? $"Última copia comprobada: {Formato.FechaHora(t)} ({Math.Max(1, (ultima.Tamano ?? 0) / 1024):#,##0} KB)" : "Aún no has hecho ninguna copia.";
+        Ultima = Contar(ultima, fuera, destinos);
         Frecuencia = Frecuencias.First(f => f.Valor == frecuencia);
         Destinos = destinos;
         Hojas.Leer();

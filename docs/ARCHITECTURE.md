@@ -467,7 +467,7 @@ Copiar el archivo de la base de datos sin más **no es una copia**: puede pillar
 | Cuándo | Al cerrar, si hubo cambios, y cada 24 horas si sigue abierto. Siempre antes de actualizar o restaurar |
 | Dónde | Uno o varios destinos **locales**: USB, disco externo o disco de red propio |
 | Cuántas | 7 diarias, 4 semanales, 12 mensuales y todas las anuales. Solo borra archivos que creó el propio programa, y nunca la última verificada |
-| Sin copia verificada en 7 días | Aviso permanente en Inicio |
+| Sin copia en ninguno de sus destinos en 7 días | Aviso permanente en Inicio. Las que se quedan en el ordenador porque el USB no estaba no cuentan, y se llevan a él en cuanto se conecta |
 | Destino en el mismo disco | Aviso: «si se rompe este disco, perderás también la copia» |
 | Destino no disponible (USB sin conectar) | Se guarda en local y se avisa |
 | Carpeta sincronizada con una nube | No se acepta ([por qué](#nada-se-guarda-en-la-nube)) |

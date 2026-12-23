@@ -18,6 +18,7 @@ public enum AccionAviso
     ConfigurarCopias,
     ImprimirHoja,
     ContinuarBorrador,
+    Devolver,
     RevisarRetencion,
     VerIntegridad,
 }
@@ -97,6 +98,10 @@ public sealed class ServicioInicio(IBaseDatos bd, IReloj reloj, ICertificados ce
         if (p.PerfilFiscal is var perfil && perfil.AcabaElPeriodoDeInicio(hoy.Year) && p.AvisoRetencionVisto < hoy.Year)
             avisos.Add(new(false, $"Desde este año tu retención pasa del 7 % al {PerfilFiscal.RetencionGeneral:0} %. El programa ya la aplica en las facturas nuevas.", AccionAviso.RevisarRetencion, "Entendido"));
 
+        if (s.Facturas.Listar(new FiltroFacturas { Vista = VistaFacturas.ADevolver }, hoy) is { Count: > 0 } sobra)
+            avisos.Add(sobra is [var una] ? new(false, $"Tienes que devolver {Formato.Euros(-una.Pendiente)} a {una.ClienteNombre}.", AccionAviso.Devolver, "Ver la factura", una.Id)
+                : new(false, $"Tienes que devolver {Formato.Euros(-sobra.Sum(f => f.Pendiente))} de {sobra.Count} facturas.", AccionAviso.Devolver, "Verlas"));
+
         if (s.Facturas.Listar(new FiltroFacturas { Vista = VistaFacturas.Borradores, Limite = 20 }, hoy) is { Count: > 0 } borradores)
             avisos.Add(new(false, borradores.Count == 1 ? $"Tienes una factura sin terminar{Para(borradores[0])}." : $"Tienes {borradores.Count} facturas sin terminar.", AccionAviso.ContinuarBorrador, "Continuar", borradores.Count == 1 ? borradores[0].Id : null));
 
@@ -128,16 +133,19 @@ public sealed class ServicioInicio(IBaseDatos bd, IReloj reloj, ICertificados ce
     private void Copias(ISesion s, Preferencias p, bool hayFacturas, List<AvisoInicio> avisos)
     {
         if (!hayFacturas) return;
-        if (p.FrecuenciaCopia == FrecuenciaCopia.Nunca || s.Copias.Destinos().All(d => !d.Activo))
+        var destinos = s.Copias.Destinos().Where(d => d.Activo).ToList();
+        if (p.FrecuenciaCopia == FrecuenciaCopia.Nunca || destinos.Count == 0)
         {
             avisos.Add(new(true, "No se están haciendo copias de seguridad. Si se rompe este ordenador, lo pierdes todo.", AccionAviso.ConfigurarCopias, "Configurarlas"));
             return;
         }
 
-        var ultima = s.Copias.UltimaVerificada();
+        // Las que se quedan aquí porque el USB no está no cuentan: se romperían con el ordenador
+        var ultima = s.Copias.UltimaEnDestino();
         var dias = ultima?.TerminadaEn is { } t ? (int)(reloj.Ahora - t).TotalDays : int.MaxValue;
-        if (ultima is null) avisos.Add(new(true, "Aún no tienes ninguna copia de seguridad.", AccionAviso.HacerCopia, "Hacer copia ahora"));
-        else if (dias >= DiasSinCopia) avisos.Add(new(true, $"Tu última copia de seguridad es de hace {dias} días.", AccionAviso.HacerCopia, "Hacer copia ahora"));
+        var donde = string.Join(" ni en ", destinos.Select(d => $"«{d.Nombre}»"));
+        if (ultima is null) avisos.Add(new(true, s.Copias.UltimaVerificada() is null ? "Aún no tienes ninguna copia de seguridad." : $"Aún no tienes ninguna copia fuera de este ordenador. Conecta {string.Join(" o ", destinos.Select(d => $"«{d.Nombre}»"))}.", AccionAviso.HacerCopia, "Hacer copia ahora"));
+        else if (dias >= DiasSinCopia) avisos.Add(new(true, $"Hace {dias} días que no se guarda una copia en {donde}. Si se rompe este ordenador, pierdes lo de después.", AccionAviso.HacerCopia, "Hacer copia ahora"));
         else if (s.Copias.Ultimas(1) is [{ Correcta: false } fallida]) avisos.Add(new(false, $"La última copia no se pudo guardar: {fallida.Error} Tus datos siguen bien en este ordenador.", AccionAviso.HacerCopia, "Reintentar"));
     }
 

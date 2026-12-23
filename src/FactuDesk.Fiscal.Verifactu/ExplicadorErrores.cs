@@ -20,7 +20,11 @@ public enum SalidaHacienda
 /// <param name="Titulo">Qué ha pasado.</param>
 /// <param name="Explicacion">Qué supone y qué se puede hacer.</param>
 /// <param name="Detalle">El código y el texto de la AEAT, para el asesor o para el soporte.</param>
-public sealed record ProblemaHacienda(string Titulo, string Explicacion, string Detalle, IReadOnlyList<SalidaHacienda> Salidas);
+public sealed record ProblemaHacienda(string Titulo, string Explicacion, string Detalle, IReadOnlyList<SalidaHacienda> Salidas)
+{
+    /// <summary>Basta con esperar: sin internet, o con una avería suya. Lo demás no se arregla hasta que se haga algo.</summary>
+    public bool SeArreglaSolo { get; init; }
+}
 
 /// <summary>Traduce los códigos de la AEAT (listado «errores.properties») a algo que se pueda entender y resolver.</summary>
 public static class ExplicadorErrores
@@ -68,8 +72,8 @@ public static class ExplicadorErrores
             4112 or 4108 or 4132 or 4140 => new("Hacienda no acepta tu certificado", "El certificado tiene que ser tuyo, o de alguien autorizado por ti. Tus facturas se guardan y se comunicarán cuando elijas otro.", detalle, [SalidaHacienda.ElegirCertificado]),
             4104 or 4107 or 4109 or 4115 or 4116 or 1282 => new("Hacienda no reconoce tus datos", "Tu nombre o tu NIF no coinciden con los de su censo. Escríbelos igual que en tu certificado digital.", detalle, [SalidaHacienda.RevisarMisDatos]),
             4141 => new("Hacienda ha suspendido el acceso", "Su sistema ha bloqueado temporalmente las comunicaciones con tu certificado. Ponte en contacto con su soporte. Mientras tanto puedes seguir facturando.", detalle, []),
-            4134 or 4139 or 3500 or 3501 or 4128 or 4110 or 4111 => new("El servicio de Hacienda no está disponible", "Es una avería suya. Puedes seguir facturando: lo comunicaremos en cuanto vuelva.", detalle, [SalidaHacienda.VolverAComunicar]),
-            null => new("No hemos podido hablar con Hacienda", "Puedes seguir facturando: lo comunicaremos en cuanto se pueda.", detalle, [SalidaHacienda.VolverAComunicar]),
+            4134 or 4139 or 3500 or 3501 or 4128 or 4110 or 4111 => new("El servicio de Hacienda no está disponible", "Es una avería suya. Puedes seguir facturando: lo comunicaremos en cuanto vuelva.", detalle, [SalidaHacienda.VolverAComunicar]) { SeArreglaSolo = true },
+            null => new("No hemos podido hablar con Hacienda", "Puedes seguir facturando: lo comunicaremos en cuanto se pueda.", detalle, [SalidaHacienda.VolverAComunicar]) { SeArreglaSolo = true },
             _ => new("Hacienda ha rechazado el envío", "Es un fallo del programa o de su servicio, no de tus facturas, que están guardadas. Guarda un informe de errores en Ayuda.", detalle, [SalidaHacienda.VolverAComunicar]),
         };
     }

@@ -45,6 +45,7 @@ public static class Ayuda
             "¿La hiciste con tu programa anterior? Búscala por su número. Al no encontrarla, pulsa «Es de mi programa anterior y la quiero corregir» y cópiala. No se vuelve a comunicar a Hacienda.",
             "Si te pagan una parte, registra el cobro con ese importe. El resto sigue pendiente.",
             "Si has apuntado un cobro que no era, anúlalo desde el historial. Queda tachado, con el motivo.",
+            "«A devolver» quiere decir que el cliente ha pagado de más, casi siempre porque ya había pagado lo que devuelve. Cuando le des su dinero, pulsa «Registrar devolución».",
         ]),
         new("clientes", "Clientes",
         [
@@ -109,6 +110,7 @@ public static class Ayuda
         [
             "Tus facturas están solo en este ordenador. Si se rompe o te lo roban, lo único que te salva es una copia en otro sitio y la hoja de recuperación.",
             "Ten dos USB y ve turnándolos: guarda siempre uno fuera de casa. Guarda también fuera una de las dos hojas.",
+            "Si al cerrar no está el USB, la copia se queda en este ordenador y sale sola cuando lo conectes.",
             "Las copias van cifradas. Quien encuentre el USB no puede abrirlas sin la hoja, y tú tampoco: no la pierdas.",
             "De vez en cuando pulsa «Comprobar una copia»: la abre con tu hoja y te dice si está bien, sin cambiar nada.",
             "La ley obliga a conservar las facturas. No tires las copias antiguas aunque cambies de programa.",

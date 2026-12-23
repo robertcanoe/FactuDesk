@@ -43,6 +43,9 @@ public enum VistaFacturas
     Todas,
     Pendientes,
     Vencidas,
+
+    /// <summary>Se ha cobrado de más: por una devolución, un descuento o una equivocación.</summary>
+    ADevolver,
     Cobradas,
     Borradores,
     Descartadas,
@@ -74,7 +77,7 @@ public sealed record FiltroFacturas
 }
 
 /// <param name="DeOtrosAnios">Las que saldrían en la misma lista si no se mirara el año.</param>
-public sealed record RecuentoFacturas(int Todas, int Pendientes, int Vencidas, int Cobradas, int Borradores, int DeOtrosAnios);
+public sealed record RecuentoFacturas(int Todas, int Pendientes, int Vencidas, int ADevolver, int Cobradas, int Borradores, int DeOtrosAnios);
 
 public interface IFacturas
 {

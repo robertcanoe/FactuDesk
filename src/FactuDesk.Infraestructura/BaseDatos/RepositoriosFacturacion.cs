@@ -93,9 +93,10 @@ internal sealed class RepositorioFacturas(Sql sql) : IFacturas
 
     public RecuentoFacturas Contar(FiltroFacturas filtro, DateOnly hoy) => sql.Uno($"""
         {Resumenes} SELECT coalesce(sum({De(VistaFacturas.Todas)}), 0) AS todas, coalesce(sum({De(VistaFacturas.Pendientes)}), 0) AS pendientes,
-               coalesce(sum({De(VistaFacturas.Vencidas)}), 0) AS vencidas, coalesce(sum({De(VistaFacturas.Cobradas)}), 0) AS cobradas, coalesce(sum({De(VistaFacturas.Borradores)}), 0) AS borradores,
+               coalesce(sum({De(VistaFacturas.Vencidas)}), 0) AS vencidas, coalesce(sum({De(VistaFacturas.ADevolver)}), 0) AS a_devolver, coalesce(sum({De(VistaFacturas.Cobradas)}), 0) AS cobradas,
+               coalesce(sum({De(VistaFacturas.Borradores)}), 0) AS borradores,
                coalesce(sum({Estado(filtro.Vista)} AND NOT ({De(filtro.Vista)})), 0) AS otros FROM lista l WHERE {Comunes}
-        """, f => new RecuentoFacturas(f.Corto("todas"), f.Corto("pendientes"), f.Corto("vencidas"), f.Corto("cobradas"), f.Corto("borradores"), f.Corto("otros")), Parametros(filtro, hoy))!;
+        """, f => new RecuentoFacturas(f.Corto("todas"), f.Corto("pendientes"), f.Corto("vencidas"), f.Corto("a_devolver"), f.Corto("cobradas"), f.Corto("borradores"), f.Corto("otros")), Parametros(filtro, hoy))!;
 
     public FacturaResumen? Resumen(long id) => sql.Uno($"{Resumenes} {Columnas} WHERE l.id = @id", LeerResumen, ("id", id));
 
@@ -135,6 +136,7 @@ internal sealed class RepositorioFacturas(Sql sql) : IFacturas
     {
         VistaFacturas.Pendientes => "l.estado = 'EMITIDA' AND l.pendiente_c > 0",
         VistaFacturas.Vencidas => "l.estado = 'EMITIDA' AND l.pendiente_c > 0 AND l.fecha_vencimiento < @hoy",
+        VistaFacturas.ADevolver => "l.estado = 'EMITIDA' AND l.pendiente_c < 0",
         VistaFacturas.Cobradas => "l.estado = 'EMITIDA' AND l.pendiente_c = 0",
         VistaFacturas.Borradores => "l.estado = 'BORRADOR'",
         VistaFacturas.Descartadas => "l.estado = 'DESCARTADA'",

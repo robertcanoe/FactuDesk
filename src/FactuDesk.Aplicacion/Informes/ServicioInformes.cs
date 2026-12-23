@@ -97,6 +97,7 @@ public sealed class ServicioInformes(IBaseDatos bd, IReloj reloj)
             {
                 VistaFacturas.Pendientes => "Pendientes de cobro",
                 VistaFacturas.Vencidas => "Vencidas",
+                VistaFacturas.ADevolver => "A devolver",
                 VistaFacturas.Borradores => "Borradores",
                 VistaFacturas.Descartadas => "Descartadas",
                 _ => filtro.Anio is { } a ? Periodo.Anio(a).Nombre : "Todas",

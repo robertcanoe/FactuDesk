@@ -39,7 +39,7 @@ public sealed partial class ModeloFacturas : Pagina
     public override string Ayuda => "facturas";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EnTodas), nameof(EnPendientes), nameof(EnVencidas), nameof(EnCobradas), nameof(EnBorradores), nameof(EnDescartadas), nameof(EligeAnio))]
+    [NotifyPropertyChangedFor(nameof(EnTodas), nameof(EnPendientes), nameof(EnVencidas), nameof(EnADevolver), nameof(HayADevolver), nameof(EnCobradas), nameof(EnBorradores), nameof(EnDescartadas), nameof(EligeAnio))]
     public partial VistaFacturas Vista { get; set; }
 
     [ObservableProperty]
@@ -82,8 +82,8 @@ public sealed partial class ModeloFacturas : Pagina
     public partial FilaFactura? Seleccionada { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TextoPendientes), nameof(TextoVencidas), nameof(TextoBorradores), nameof(NoHayNinguna), nameof(TextoVacia), nameof(PuedeSerDeOtroPrograma), nameof(TextoOtrosAnios), nameof(HayDeOtrosAnios))]
-    public partial RecuentoFacturas Recuento { get; set; } = new(0, 0, 0, 0, 0, 0);
+    [NotifyPropertyChangedFor(nameof(TextoPendientes), nameof(TextoVencidas), nameof(TextoADevolver), nameof(HayADevolver), nameof(TextoBorradores), nameof(NoHayNinguna), nameof(TextoVacia), nameof(PuedeSerDeOtroPrograma), nameof(TextoOtrosAnios), nameof(HayDeOtrosAnios))]
+    public partial RecuentoFacturas Recuento { get; set; } = new(0, 0, 0, 0, 0, 0, 0);
 
     [ObservableProperty]
     public partial bool Cargada { get; set; }
@@ -91,12 +91,17 @@ public sealed partial class ModeloFacturas : Pagina
     public bool EnTodas { get => Vista == VistaFacturas.Todas; set => Cambiar(VistaFacturas.Todas, value); }
     public bool EnPendientes { get => Vista == VistaFacturas.Pendientes; set => Cambiar(VistaFacturas.Pendientes, value); }
     public bool EnVencidas { get => Vista == VistaFacturas.Vencidas; set => Cambiar(VistaFacturas.Vencidas, value); }
+    public bool EnADevolver { get => Vista == VistaFacturas.ADevolver; set => Cambiar(VistaFacturas.ADevolver, value); }
     public bool EnCobradas { get => Vista == VistaFacturas.Cobradas; set => Cambiar(VistaFacturas.Cobradas, value); }
     public bool EnBorradores { get => Vista == VistaFacturas.Borradores; set => Cambiar(VistaFacturas.Borradores, value); }
     public bool EnDescartadas { get => Vista == VistaFacturas.Descartadas; set => Cambiar(VistaFacturas.Descartadas, value); }
 
     public string TextoPendientes => ConNumero("Pendientes", Recuento.Pendientes);
     public string TextoVencidas => ConNumero("Vencidas", Recuento.Vencidas);
+    public string TextoADevolver => ConNumero("A devolver", Recuento.ADevolver);
+
+    /// <summary>Pasa pocas veces: solo ocupa sitio cuando hace falta.</summary>
+    public bool HayADevolver => Recuento.ADevolver > 0 || Vista == VistaFacturas.ADevolver;
     public string TextoBorradores => ConNumero("Borradores", Recuento.Borradores);
     public string FlechaFecha => Flecha(OrdenFacturas.Fecha);
     public string FlechaNumero => Flecha(OrdenFacturas.Numero);
@@ -108,7 +113,7 @@ public sealed partial class ModeloFacturas : Pagina
     public bool EligeAnio => Vista is VistaFacturas.Todas or VistaFacturas.Cobradas;
 
     /// <summary>Primera vez: no es que el filtro no encuentre nada, es que aún no hay facturas.</summary>
-    public bool NoHayNinguna => Vacia && Recuento is { Todas: 0, Borradores: 0, DeOtrosAnios: 0 } && Texto.Length == 0 && Anio?.Anio == Hoy.Year;
+    public bool NoHayNinguna => Vacia && Recuento is { Todas: 0, Borradores: 0, DeOtrosAnios: 0 } && Texto.Length == 0 && !HayMasFiltros && Anio?.Anio == Hoy.Year;
 
     /// <summary>Se ha buscado y no está en ningún año: quien viene a corregir una factura antigua llega justo aquí.</summary>
     public bool PuedeSerDeOtroPrograma => Vacia && Vista == VistaFacturas.Todas && Texto.Trim().Length > 0 && Recuento.DeOtrosAnios == 0;
@@ -118,16 +123,19 @@ public sealed partial class ModeloFacturas : Pagina
 
     public string TextoOtrosAnios => $"Ver {(Vacia ? "" : "también ")}{Formato.Plural(Recuento.DeOtrosAnios, "factura", "facturas")} de otros años";
 
-    public string TextoVacia => NoHayNinguna ? "Aún no tienes facturas." : Texto.Length > 0 ? $"No hay nada con «{Texto}»{(EligeAnio && Anio?.Anio is { } a ? $" en {a}" : "")}." : Vista switch
+    public string TextoVacia => NoHayNinguna ? "Aún no tienes facturas." : Texto.Length > 0 ? $"No hay nada con «{Texto}»{(EligeAnio && Anio?.Anio is { } a ? $" en {a}" : "")}." : HayMasFiltros ? "No hay facturas con estos filtros." : Vista switch
     {
         VistaFacturas.Todas when Recuento.DeOtrosAnios > 0 && Anio?.Anio == Hoy.Year => $"Aún no hay facturas de {Anio}.",
         VistaFacturas.Cobradas when Recuento.DeOtrosAnios > 0 => $"No hay facturas de {Anio} cobradas.",
         VistaFacturas.Pendientes => "Nadie te debe dinero ahora mismo.",
         VistaFacturas.Vencidas => "No hay ninguna factura vencida.",
+        VistaFacturas.ADevolver => "No tienes que devolver nada.",
         VistaFacturas.Borradores => "No tienes facturas a medias.",
         VistaFacturas.Descartadas => "No has descartado ninguna.",
-        _ => "No hay facturas con estos filtros.",
+        _ => "No hay facturas.",
     };
+
+    private bool HayMasFiltros => Desde is not null || Hasta is not null || Minimo is not null || Maximo is not null;
 
     public string Pie => Formato.Plural(Filas.Count, "factura", "facturas");
 
@@ -234,7 +242,7 @@ public sealed partial class ModeloFacturas : Pagina
     [RelayCommand]
     private Task Exportar() => IntentarAsync(async () =>
     {
-        var nombre = Vista switch { VistaFacturas.Pendientes => "Facturas pendientes", VistaFacturas.Vencidas => "Facturas vencidas", _ when EligeAnio && Anio?.Anio is { } a => $"Facturas {a}", _ => "Facturas" };
+        var nombre = Vista switch { VistaFacturas.Pendientes => "Facturas pendientes", VistaFacturas.Vencidas => "Facturas vencidas", VistaFacturas.ADevolver => "Facturas a devolver", _ when EligeAnio && Anio?.Anio is { } a => $"Facturas {a}", _ => "Facturas" };
         if (await Ventana.Archivos.GuardarComoAsync("Exportar a Excel", nombre + ".xlsx", "Excel", "xlsx") is not { } ruta) return;
         var filtro = Filtro();
         await Hacer(() => File.WriteAllBytes(ruta, P.Exportador.Excel(P.Informes.Facturas(filtro))));

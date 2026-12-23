@@ -364,6 +364,29 @@ public class CopiasPruebas
         Assert.False(e.Bd.Leer(s => s.Copias.Ultimas(1))[0].Correcta); // Queda anotado para avisar en Inicio
     }
 
+    /// <summary>Quien conecta el USB al día siguiente no tiene que acordarse de nada más.</summary>
+    [Fact]
+    public void La_copia_que_se_quedo_aqui_sale_sola_cuando_vuelve_el_USB()
+    {
+        using var e = new Equipo();
+        e.ConectarUsb();
+        e.E.Emitir(e.E.Borrador(e.E.Norte, e.E.Linea("1", "100")));
+        var usb = e.Usb();
+        Directory.Move(usb, e.Carpeta.En("en-el-cajon"));
+        Assert.True(e.Copias.Hacer(OrigenCopia.Automatica).SoloEnEsteDisco);
+        Assert.Null(e.Bd.Leer(s => s.Copias.UltimaEnDestino()));
+        Assert.False(e.Copias.Toca(alCerrar: true)); // Nada ha cambiado y sigue sin estar
+
+        Directory.Move(e.Carpeta.En("en-el-cajon"), usb);
+        Assert.True(e.Copias.Toca(alCerrar: true));
+        Assert.False(e.Copias.Toca(alCerrar: false)); // Si está pero falla, no se insiste a cada rato
+        e.Reloj.Ahora = e.Reloj.Ahora.AddHours(2);
+        Assert.True(e.Copias.Toca(alCerrar: false));
+        Assert.False(e.Copias.Hacer(OrigenCopia.Automatica).SoloEnEsteDisco);
+        Assert.NotNull(e.Bd.Leer(s => s.Copias.UltimaEnDestino()));
+        Assert.False(e.Copias.Toca(alCerrar: true));
+    }
+
     [Fact]
     public void Una_carpeta_que_se_sube_a_internet_no_se_acepta()
     {

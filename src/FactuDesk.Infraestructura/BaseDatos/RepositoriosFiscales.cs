@@ -241,6 +241,8 @@ internal sealed class RepositorioCopias(Sql sql) : IRegistroCopias
 
     public CopiaRealizada? UltimaVerificada() => sql.Uno("SELECT * FROM copia_seguridad WHERE verificada = 1 AND resultado = 'CORRECTA' ORDER BY id DESC LIMIT 1", Leer);
 
+    public CopiaRealizada? UltimaEnDestino() => sql.Uno("SELECT * FROM copia_seguridad WHERE verificada = 1 AND resultado = 'CORRECTA' AND destino_id IS NOT NULL ORDER BY id DESC LIMIT 1", Leer);
+
     public IReadOnlyList<CopiaRealizada> Ultimas(int limite) => sql.Lista("SELECT * FROM copia_seguridad ORDER BY id DESC LIMIT @n", Leer, ("n", limite));
 
     public string MarcaDeCambios() => sql.Valor<string>("""

@@ -15,12 +15,13 @@
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnTodas}" Content="Todas" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnPendientes}" Content="{Binding TextoPendientes}" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnVencidas}" Content="{Binding TextoVencidas}" />
+          <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnADevolver}" IsVisible="{Binding HayADevolver}" Content="{Binding TextoADevolver}" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnCobradas}" Content="Cobradas" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnBorradores}" Content="{Binding TextoBorradores}" />
           <RadioButton Classes="filtro" GroupName="vista" IsChecked="{Binding EnDescartadas}" Content="Descartadas" />
         </StackPanel>
-        <ToggleButton Grid.Column="1" Classes="boton" Margin="0,0,10,0" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding EligeAnio}">
+        <ToggleButton Grid.Column="1" Classes="boton" MinHeight="36" IsChecked="{Binding MasFiltros}" Content="Más filtros" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="10,0,0,0" IsVisible="{Binding EligeAnio}">
           <TextBlock Classes="suave" Text="Año" />
           <ComboBox Width="104" ItemsSource="{Binding Anios}" SelectedItem="{Binding Anio}" AutomationProperties.Name="Año" />
         </StackPanel>

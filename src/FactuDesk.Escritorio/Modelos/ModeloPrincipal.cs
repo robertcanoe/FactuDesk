@@ -53,6 +53,7 @@ public sealed partial class ModeloPrincipal : ObservableObject
         {
             { PorResolver.Count: > 0 } => new($"{s.PorResolver.Count} por revisar", "Aviso", s.PorResolver.Any(p => p.Rechazada) ? Tono.Mal : Tono.Ojo),
             { Pendientes: > 0, CertificadoElegido: false } => new($"{s.Pendientes} por comunicar", "Reloj", Tono.Ojo),
+            { UltimoProblema: { SeArreglaSolo: false } } => new("Hacienda no lo admite", "Aviso", Tono.Mal),
             { UltimoProblema: not null } => new($"Sin conexión · {s.Pendientes} por comunicar", "SinConexion", Tono.Neutro),
             { Pendientes: > 0 } => new($"{s.Pendientes} por comunicar", "Reloj", Tono.Neutro),
             { CertificadoElegido: false } => new("Hacienda: sin certificado", "Info", Tono.Neutro),

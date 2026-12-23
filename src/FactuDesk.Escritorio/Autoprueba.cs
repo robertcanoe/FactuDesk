@@ -52,6 +52,7 @@ internal static class Autoprueba
             Bien("Integridad comprobada");
             Bien($"Marca de esta instalación: {(File.Exists(Path.Combine(p.Entorno.CarpetaPrograma, "instalacion.id")) ? "correcta" : throw new InvalidOperationException("No se ha creado la marca de instalación."))}");
             Bien($"Impresoras: {p.Entorno.Impresora.Disponibles().Count} · Certificados: {p.Entorno.Certificados.Disponibles().Count}");
+            Bien($"Excel de facturas: {p.Exportador.Excel(p.Informes.Facturas(new FiltroFacturas())).Length / 1024} KB");
             AbrirVentana(p);
             Bien("Ventana abierta y dibujada");
             if (versiones is not null)

@@ -43,12 +43,14 @@ public class ExportacionPruebas
     [Fact]
     public void El_Excel_lleva_numeros_y_fechas_de_verdad()
     {
-        using var libro = new XLWorkbook(new MemoryStream(Exportador.Excel(Ejemplo)));
+        using var libro = HojaDeCalculo.Abrir(Exportador.Excel(Ejemplo));
         var h = libro.Worksheet(1);
         Assert.Equal(("Ventas por cliente", "Año 2027", "Cliente"), (h.Cell(1, 1).GetString(), h.Cell(2, 1).GetString(), h.Cell(4, 1).GetString()));
         Assert.Equal((1234.5, new DateTime(2027, 1, 5), 2d), (h.Cell(5, 3).GetDouble(), h.Cell(5, 2).GetDateTime(), h.Cell(5, 4).GetDouble()));
         Assert.Equal(("Total", 1224.5), (h.Cell(7, 1).GetString(), h.Cell(7, 3).GetDouble()));
         Assert.False(h.Cell(6, 1).HasFormula); // Un nombre no puede colar una fórmula
+        Assert.InRange(h.Column(1).Width, 30, 40); // Cabe lo más largo que hay
+        Assert.InRange(h.Column(4).Width, 10, 11);
     }
 
     [Fact]
@@ -64,7 +66,7 @@ public class ExportacionPruebas
     {
         var contenido = Exportador.LibroExpedidas(Libro());
         if (Environment.GetEnvironmentVariable("CAPTURAS") is { Length: > 0 } carpeta) File.WriteAllBytes(Path.Combine(carpeta, Libro().NombreArchivo), contenido);
-        using var libro = new XLWorkbook(new MemoryStream(contenido));
+        using var libro = HojaDeCalculo.Abrir(contenido);
         Assert.Equal(["EXPEDIDAS_INGRESOS", "RECIBIDAS_GASTOS"], libro.Worksheets.Select(w => w.Name));
         var h = libro.Worksheet(1);
         string C(string celda) => h.Cell(celda).GetFormattedString(System.Globalization.CultureInfo.InvariantCulture);

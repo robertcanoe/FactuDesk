@@ -51,7 +51,7 @@ public class ExportarTodoPruebas
         Assert.DoesNotContain(dentro.Keys, k => k.Contains("ajuste", StringComparison.Ordinal) || k.Contains("cuenta", StringComparison.Ordinal));
         Assert.DoesNotContain(dentro.Values, v => Encoding.UTF8.GetString(v).Contains(q.Hoja, StringComparison.Ordinal));
         Assert.False(File.Exists(ruta + ".tmp"));
-        using var libro = new XLWorkbook(new MemoryStream(dentro["Facturas.xlsx"]));
+        using var libro = HojaDeCalculo.Abrir(dentro["Facturas.xlsx"]);
         Assert.Contains(libro.Worksheets.First().CellsUsed(), c => c.GetString() == "F-2027-0001");
     }
 
@@ -90,7 +90,7 @@ public class ExportarTodoPruebas
     {
         using var q = new Equipo();
         var ruta = q.Carpeta.En("clientes.xlsx");
-        using (var libro = new XLWorkbook())
+        using (var libro = HojaDeCalculo.Nueva())
         {
             var h = libro.AddWorksheet("Hoja1");
             h.Cell(1, 1).SetValue("Mis clientes");

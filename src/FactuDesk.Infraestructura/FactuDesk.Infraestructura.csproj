@@ -18,6 +18,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Migraciones/*.sql" LogicalName="%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="FactuDesk.Infraestructura.Pruebas" />
+    <InternalsVisibleTo Include="FactuDesk.Escritorio.Pruebas" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../FactuDesk.Aplicacion/FactuDesk.Aplicacion.csproj" />

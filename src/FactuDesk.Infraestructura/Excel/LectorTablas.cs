@@ -23,7 +23,7 @@ public sealed class LectorTablas : ILectorTablas
         XLWorkbook libro;
         try
         {
-            libro = new XLWorkbook(ruta);
+            libro = HojaDeCalculo.Abrir(ruta);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

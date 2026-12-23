@@ -14,7 +14,7 @@ public sealed class ExportadorInformes : IExportador
     public byte[] Excel(Informe informe)
     {
         ArgumentNullException.ThrowIfNull(informe);
-        using var libro = new XLWorkbook();
+        using var libro = HojaDeCalculo.Nueva();
         var h = libro.AddWorksheet(informe.Titulo.Length > 31 ? informe.Titulo[..31] : informe.Titulo);
         h.Cell(1, 1).SetValue(informe.Titulo).Style.Font.SetBold().Font.SetFontSize(14);
         h.Cell(2, 1).SetValue(informe.Periodo);
@@ -132,7 +132,7 @@ internal static class LibroAeat
     public static byte[] Escribir(LibroExpedidas libro)
     {
         ArgumentNullException.ThrowIfNull(libro);
-        using var excel = new XLWorkbook();
+        using var excel = HojaDeCalculo.Nueva();
         var h = excel.AddWorksheet("EXPEDIDAS_INGRESOS");
         Cabecera(h, Expedidas);
         var fila = PrimeraFila;

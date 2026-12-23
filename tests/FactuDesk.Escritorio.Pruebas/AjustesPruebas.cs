@@ -2,12 +2,12 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
-using ClosedXML.Excel;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Dominio.Emisor;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Escritorio.Modelos;
 using FactuDesk.Infraestructura.Copias;
+using FactuDesk.Infraestructura.Excel;
 using FactuDesk.Infraestructura.Seguridad;
 
 namespace FactuDesk.Escritorio.Pruebas;
@@ -178,7 +178,7 @@ public class AjustesPruebas
             e.Archivos.Respuestas.Enqueue(e.En($"{n}.xlsx"));
             await e.PulsarAsync("Exportar a Excel");
             await Escenario.HastaAsync(() => File.Exists(e.En($"{n}.xlsx")));
-            using (var libro = new XLWorkbook(e.En($"{n}.xlsx"))) Assert.True(libro.Worksheets.First().RowsUsed().Count() > 2, clase);
+            using (var libro = HojaDeCalculo.Abrir(e.En($"{n}.xlsx"))) Assert.True(libro.Worksheets.First().RowsUsed().Count() > 2, clase);
             Assert.EndsWith(".xlsx", e.Archivos.UltimoNombre, StringComparison.Ordinal);
             Assert.DoesNotContain(e.Archivos.UltimoNombre!, c => Path.GetInvalidFileNameChars().Contains(c) || c is ':' or '/' or '\\' or '?' or '*');
             e.Archivos.Respuestas.Enqueue(e.En($"{n}.csv"));
@@ -191,7 +191,7 @@ public class AjustesPruebas
         e.Archivos.Respuestas.Enqueue(e.En("libro.xlsx"));
         await e.PulsarAsync("Libro de facturas para Hacienda o tu asesor");
         await Escenario.HastaAsync(() => File.Exists(e.En("libro.xlsx")) && e.SeLee("Libro guardado"));
-        using (var libro = new XLWorkbook(e.En("libro.xlsx"))) Assert.True(libro.Worksheets.Contains("EXPEDIDAS_INGRESOS"));
+        using (var libro = HojaDeCalculo.Abrir(e.En("libro.xlsx"))) Assert.True(libro.Worksheets.Contains("EXPEDIDAS_INGRESOS"));
 
         // Cancelar no hace nada ni da error
         e.Archivos.Respuestas.Enqueue(null);

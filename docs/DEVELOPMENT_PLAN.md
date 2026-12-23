@@ -124,7 +124,7 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | 10 · Correo | Hecha, contra un servidor de prueba con cifrado | Una cuenta de Gmail y otra de un dominio propio |
 | 11 · Presupuestos | Hecha | |
 | 12 · Inicio, informes y exportación | Hecha. El validador de la AEAT acepta el libro | Importarlo en el Pre303: hay que entrar con certificado |
-| 13 · Pruebas completas, seguridad e instalador | Hecha en los Windows de la integración continua | El ordenador del autónomo, y una cuenta de Windows sin permisos de administrador |
+| 13 · Pruebas completas, seguridad e instalador | Hecha en los Windows de la integración continua, también con una cuenta sin permisos de administrador | El ordenador del autónomo |
 | 14 · Piloto y versión 1.0 | Sin empezar | Es de quien lo usa: tres personas, y un trimestre de facturas reales |
 | 15 a 20 | Sin empezar | |
 

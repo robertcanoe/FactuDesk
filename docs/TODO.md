@@ -277,6 +277,7 @@ Ninguna afecta a importes, numeración, registros ni copias.
 
 - Con Outlook.com, Hotmail y Microsoft 365 no se envía desde el programa: se abre el correo habitual y el PDF se arrastra
 - Una factura recuperada de Hacienda no trae sus líneas. El PDF se le puede añadir a mano
+- Si se empieza a mitad de año, los informes y el libro de ese año solo llevan lo hecho con FactuDesk. Lo anterior no se importa: hay que darle al asesor las dos listas
 - No sigue la opción «Tamaño del texto» de Windows, solo la escala de pantalla
 - Volver a ejecutar el instalador cuenta como reinstalar, y empieza otra cadena de registros. Actualizar desde dentro, no
 - Windows avisa al instalar, porque el programa no lleva una firma comprada

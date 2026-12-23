@@ -130,7 +130,7 @@ No estaba pedido y hace falta:
 5. **Hoja de recuperación** impresa.
 6. **Conciliación con la AEAT** después de restaurar.
 7. **Libro registro en formato de la AEAT**: sirve para pasar los datos a los modelos de IVA e IRPF sin teclearlos.
-8. **Continuar la numeración** del programa anterior y, si se quiere, importar el histórico.
+8. **Continuar la numeración** del programa anterior, y poder corregir sus facturas desde este. El histórico entero no se importa.
 9. **Aviso de pagos en efectivo** de 1.000 € o más, que están prohibidos y se sancionan.
 10. **Texto al pie** de presupuestos y facturas: hojas de quejas de Andalucía y protección de datos.
 11. **Aceptación del cliente** para recibir facturas por correo. Un particular tiene derecho a la factura en papel.
@@ -163,7 +163,7 @@ Ninguna ha impedido programar la versión 1.0, que se ha hecho con la propuesta 
 | D-07 | ¿Tiene certificado electrónico, y está instalado en ese ordenador? | Obtener el de la FNMT | **Probar con la AEAT**, y facturar |
 | D-04 | ¿A qué se dedica, y en qué epígrafe del IAE está de alta? ¿Módulos o estimación directa? ¿Régimen especial de IVA? ¿Está en el SII, por ejemplo por pedir la devolución mensual del IVA? ¿En qué año empezó? ¿Atiende en un local abierto al público? | Profesional, estimación directa, IVA general, sin SII y sin local | Fase 2 |
 | D-06 | ¿Clientes: empresas, particulares, comunidades, Administración, extranjeros? | Todos, salvo la Administración: esa factura va fuera del programa | Nada más, si es así |
-| D-09 | ¿Con qué factura ahora? ¿Ese programa ya comunica las facturas a Hacienda? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Se importan los clientes desde Excel o CSV. Las facturas antiguas, no. Cambiar un 1 de enero | Empezar a usarlo |
+| D-09 | ¿Con qué factura ahora? ¿Ese programa ya comunica las facturas a Hacienda? ¿Hay que traer clientes o facturas antiguas? ¿Fecha de cambio? | Se importan los clientes desde Excel o CSV. Las facturas antiguas, solo las que haya que corregir, una a una. Cambiar un 1 de enero | Empezar a usarlo |
 | D-05 | ¿Necesita hacer tiques a clientes que no dan su NIF? | No | Si hace falta, hay que programarlo |
 | D-13 | ¿Qué asesor fiscal revisará la parte legal? | Imprescindible antes de la primera factura real | La puerta de producción |
 | D-08 | ¿Qué correo usa? | Gmail o dominio propio. Con Outlook.com, a través de su programa de correo | Configurarlo |

@@ -56,7 +56,7 @@ En Windows de verdad, la protección de la clave con DPAPI funciona, y sin esa c
 
 | Paso | Resultado |
 |---|---|
-| Instalar | En la carpeta del usuario, con accesos directos. No pide permisos de administrador¹ |
+| Instalar | En la carpeta del usuario, con accesos directos. No pide permisos de administrador: probado con una cuenta de Windows que no los tiene |
 | Abrir dos veces | La segunda trae al frente la primera |
 | Actualizar desde el programa, con el paquete firmado | Instala la versión nueva, vuelve a abrirse y **conserva la marca de instalación** |
 | Un paquete cambiado, sin firma o firmado por otro | No se instala |
@@ -65,18 +65,16 @@ En Windows de verdad, la protección de la clave con DPAPI funciona, y sin esa c
 
 El instalador ocupa unos 90 MB, porque lleva .NET dentro.
 
-¹ La cuenta de la integración continua ya es de administrador, así que esto se deduce de dónde escribe, no de haberlo probado con una cuenta normal.
-
 **Falta** instalarlo en tu ordenador y mirar si Windows lo deja abrir: ni SmartScreen ni el control inteligente de aplicaciones se pueden comprobar en la integración continua.
 
 ## E6 · Arranque, memoria y velocidad
 
-| Medida | Objetivo | Windows de 64 bits | Windows 11 ARM² |
+| Medida | Objetivo | Windows de 64 bits | Windows 11 ARM¹ |
 |---|---|---|---|
 | Desde que se abre hasta que se ve la ventana | 3 s | **1,3 a 1,6 s** | 3,8 s |
 | Memoria, recién abierto | 250 MB | **123 MB** | 187 MB |
 
-² Allí el programa se traduce sobre la marcha: está compilado para 64 bits de Intel y AMD.
+¹ Allí el programa se traduce sobre la marcha: está compilado para 64 bits de Intel y AMD.
 
 **Con cinco mil facturas de diez años y cinco mil clientes** (en un Linux de cuatro núcleos; `dotnet run --project tests/FactuDesk.Aplicacion.Pruebas -- -explicit only -showLiveOutput`):
 
@@ -103,15 +101,16 @@ Esto valida el formato del libro. **No tiene nada que ver con VERI\*FACTU.**
 
 ## Las pruebas automáticas
 
-Más de 450, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
+Casi quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
 
 | Qué | Cómo |
 |---|---|
 | Cálculo, NIF, reglas y fechas | Casos con el resultado escrito a mano, y cinco mil facturas al azar que siempre cuadran |
 | Base de datos | SQLite cifrada de verdad. Todo lo que no se debe poder hacer se intenta: borrar una factura emitida, cambiarla, romper la cadena |
+| Numeración y cadena | Mil facturas seguidas con los registros de VERI\*FACTU de verdad, a lo largo de tres años: cada uno empieza en el 1, sin huecos y con una sola cadena |
 | Cierres inesperados | El programa se **mata desde fuera** cinco veces mientras emite. La restauración se corta después de cada uno de sus pasos. El disco se llena a mitad de una copia |
 | Interfaz | Una ventana sin pantalla en la que se pulsa, se despliega y se escribe. Lo de dentro es todo de verdad salvo Hacienda, la impresora y el correo |
-| Programa instalado | En dos Windows: se instala, emite una factura con el teclado, hace y restaura una copia, se actualiza y se desinstala |
+| Programa instalado | En dos Windows, con una cuenta de administrador y con otra que no lo es: se instala, emite una factura con el teclado, hace y restaura una copia, se actualiza y se desinstala |
 
 **Cobertura: 92 % de las líneas** (dominio 97 %, casos de uso 96 %, módulo fiscal 93 %, infraestructura 91 %, interfaz 89 %), medida en Linux. Lo que falta es sobre todo lo que solo corre en Windows, que se ejecuta en la integración continua pero no se cuenta: imprimir, el almacén de certificados, el arranque
 y la autoprueba. La cifra dice por dónde se ha pasado, no que esté bien: el fallo más grave que tuvo la interfaz, un desplegable de IVA que no guardaba lo elegido, estaba en líneas ya cubiertas.

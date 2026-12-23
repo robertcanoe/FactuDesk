@@ -436,6 +436,7 @@ public sealed partial class ModeloEditor : Pagina
     partial void OnTrabajoHoyChanged(bool value)
     {
         if (!value) FechaTrabajo ??= Hoy.AddDays(-1);
+        Corregido(nameof(FechaTrabajo));
         Cambiado();
     }
 
@@ -498,7 +499,7 @@ public sealed partial class ModeloEditor : Pagina
 
     private async Task<bool> GuardarAhoraAsync()
     {
-        var bien = await IntentarAsync(async () =>
+        var bien = await PorDetras(() => IntentarAsync(async () =>
         {
             _porGuardar = false;
             try
@@ -520,7 +521,7 @@ public sealed partial class ModeloEditor : Pagina
                 _porGuardar = true;
                 throw;
             }
-        });
+        }));
         if (bien) Guardado = $"Guardado {P.Reloj.Ahora:HH:mm}";
         OnPropertyChanged(nameof(SePuedeDescartar));
         OnPropertyChanged(nameof(Titulo));
@@ -570,10 +571,12 @@ public sealed partial class ModeloEditor : Pagina
     }
 
     /// <summary>Una fecha en blanco se tomaría por la de hoy, y puede que solo esté mal escrita.</summary>
-    private Task ComprobarFechas() =>
-        TrabajoOtroDia && FechaTrabajo is null && !EsPresupuesto && !EsRectificativa ? throw new Dominio.ReglaNegocioException("Escribe qué día se hizo el trabajo, o marca «Hoy».")
-        : Vence is null ? throw new Dominio.ReglaNegocioException(EsPresupuesto ? "Escribe hasta cuándo vale el presupuesto." : "Escribe cuándo vence la factura.")
-        : Task.CompletedTask;
+    private Task ComprobarFechas()
+    {
+        if (TrabajoOtroDia && FechaTrabajo is null && !EsPresupuesto && !EsRectificativa) throw new Dominio.ReglaNegocioException([new(nameof(FechaTrabajo), "Escribe qué día se hizo el trabajo, o marca «Hoy».")]);
+        if (Vence is null) throw new Dominio.ReglaNegocioException([new(nameof(Vence), EsPresupuesto ? "Escribe hasta cuándo vale el presupuesto." : "Escribe cuándo vence la factura.")]);
+        return Task.CompletedTask;
+    }
 
     [RelayCommand]
     private async Task Descartar()

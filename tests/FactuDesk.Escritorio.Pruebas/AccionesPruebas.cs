@@ -222,6 +222,44 @@ public class AccionesPruebas
         await Escenario.HastaAsync(() => e.SeLee("Cobrada"));
     }
 
+    /// <summary>El programa guarda y se pone al día solo. Eso no puede llevarse por delante lo que le acaba de decir a la persona.</summary>
+    [AvaloniaFact]
+    public async Task Un_mensaje_no_desaparece_hasta_que_se_arregla()
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(), 100);
+        await e.AbrirAsync();
+        await e.ComunicadoAsync();
+
+        // El guardado automático
+        var editor = await NuevaFacturaAsync(e);
+        await e.EscribirAsync("Concepto", "Trabajo");
+        await e.EscribirAsync("Precio sin IVA", "100");
+        await e.PulsarAsync("Otro día");
+        await e.EscribirAsync("Día en que se hizo el trabajo", "31/2");
+        await e.TeclaAsync(Key.Tab);
+        await e.PulsarAsync("Vista previa y emitir");
+        Assert.True(e.SeLee("Escribe qué día se hizo el trabajo"), e.Texto);
+        await Escenario.HastaAsync(() => editor.Guardado.Length > 0);
+        Assert.True(e.SeLee("Escribe qué día se hizo el trabajo"), e.Texto);
+        await e.EscribirAsync("Día en que se hizo el trabajo", "10/1");
+        await e.TeclaAsync(Key.Tab);
+        Assert.False(e.SeLee("Escribe qué día se hizo el trabajo"), e.Texto); // Arreglado, se va
+
+        // Y lo que llega de Hacienda
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Any());
+        e.Archivos.Respuestas.Enqueue(e.En("no existe", "lista.xlsx"));
+        await e.PulsarAsync("Exportar");
+        Assert.True(e.SeLee("No se ha podido leer o escribir en el disco"), e.Texto);
+        e.P.Cobros.Registrar(new Aplicacion.Cobros.PeticionCobro(Guid.NewGuid(), id, 106m, new DateOnly(2027, 1, 15), 1), confirmado: true);
+        await e.Pagina.PonerAlDiaAsync();
+        await Escenario.HastaAsync(() => e.SeLee("Cobrada"));
+        Assert.True(e.SeLee("No se ha podido leer o escribir en el disco"), e.Texto);
+        await e.PulsarAsync("Fecha"); // Otra cosa que hace la persona
+        Assert.False(e.SeLee("No se ha podido leer o escribir en el disco"), e.Texto);
+    }
+
     /// <summary>Entre pulsar el botón y soltarlo pasa una décima de segundo. Si justo entonces contesta Hacienda, la pulsación no se puede perder.</summary>
     [AvaloniaTheory]
     [InlineData("F-2027-0001")]

@@ -151,9 +151,16 @@ public abstract partial class Modelo(Programa programa, IAnfitrion anfitrion) : 
     {
         ArgumentNullException.ThrowIfNull(accion);
         if (Ocupado) return false;
+        var porDetras = _porDetras;
+        _porDetras = false;
         Ocupado = true;
-        Error = null;
-        Errores.Poner([]);
+        if (!porDetras || Error == _errorPorDetras)
+        {
+            Error = null;
+            Errores.Poner([]);
+        }
+
+        _errorPorDetras = null;
         try
         {
             await accion();
@@ -187,7 +194,29 @@ public abstract partial class Modelo(Programa programa, IAnfitrion anfitrion) : 
             Ocupado = false;
         }
 
+        if (porDetras) _errorPorDetras = Error;
         return false;
+    }
+
+    private bool _porDetras;
+    private string? _errorPorDetras;
+
+    /// <summary>
+    /// Para lo que el programa hace por su cuenta, como guardar solo o ponerse al día: no borra lo que le acaba de decir a la persona. Solo quita
+    /// los errores suyos de la vez anterior.
+    /// </summary>
+    protected TTarea PorDetras<TTarea>(Func<TTarea> accion) where TTarea : Task
+    {
+        ArgumentNullException.ThrowIfNull(accion);
+        _porDetras = true;
+        try
+        {
+            return accion();
+        }
+        finally
+        {
+            _porDetras = false;
+        }
     }
 }
 
@@ -210,7 +239,7 @@ public abstract partial class Pagina(Programa programa, IAnfitrion anfitrion) : 
     public Task PonerAlDiaAsync()
     {
         _hayNovedades = Ocupado || _retenciones > 0;
-        return _hayNovedades ? Task.CompletedTask : CargarAsync();
+        return _hayNovedades ? Task.CompletedTask : PorDetras(CargarAsync);
     }
 
     /// <summary>

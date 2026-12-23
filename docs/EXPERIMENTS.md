@@ -114,5 +114,5 @@ Casi quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a un
 | Interfaz | Una ventana sin pantalla en la que se pulsa, se despliega y se escribe. Lo de dentro es todo de verdad salvo Hacienda, la impresora y el correo |
 | Programa instalado | En dos Windows, con una cuenta de administrador y con otra que no lo es: se instala, emite una factura con el teclado, hace y restaura una copia, se actualiza y se desinstala |
 
-**Cobertura: 92 % de las líneas** (dominio 97 %, casos de uso 96 %, módulo fiscal 93 %, infraestructura 91 %, interfaz 89 %), medida en Linux. Lo que falta es sobre todo lo que solo corre en Windows, que se ejecuta en la integración continua pero no se cuenta: imprimir, el almacén de certificados, el arranque
+**Cobertura: 92 % de las líneas** (dominio 98 %, casos de uso 97 %, módulo fiscal 93 %, infraestructura 91 %, interfaz 89 %), medida en Linux. Lo que falta es sobre todo lo que solo corre en Windows, que se ejecuta en la integración continua pero no se cuenta: imprimir, el almacén de certificados, el arranque
 y la autoprueba. La cifra dice por dónde se ha pasado, no que esté bien: el fallo más grave que tuvo la interfaz, un desplegable de IVA que no guardaba lo elegido, estaba en líneas ya cubiertas.

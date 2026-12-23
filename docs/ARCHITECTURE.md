@@ -10,15 +10,18 @@ técnica en la fase 0, antes de construir nada encima.
 
 | N.º | Decisión | Motivo principal | Estado |
 |---|---|---|---|
-| A-01 | Aplicación de escritorio instalable, un solo proceso, sin servidor | Funciona sin red; nada que administrar | Propuesta |
-| A-02 | C# sobre **.NET 10 LTS** | Usa directamente el almacén de certificados de Windows, que VERI\*FACTU necesita. Soporte hasta el 14-11-2028 | Propuesta |
-| A-03 | Interfaz con **Avalonia 12**; WPF como alternativa | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | ◐ Requiere tu visto bueno (D-03) |
-| A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | ◐ |
+| A-01 | Aplicación de escritorio para Windows, instalable, un solo proceso, sin servidor | Funciona sin red; nada que administrar | **Decidida** |
+| A-02 | C# sobre **.NET 10 LTS** | Usa directamente el almacén de certificados de Windows, que VERI\*FACTU necesita. Soporte hasta el 14-11-2028 | **Decidida** |
+| A-03 | Interfaz con **Avalonia 12** | Nativa y ligera, y se puede ejecutar y probar fuera de Windows | **Decidida** ◐ |
+| A-04 | **SQLite** en un archivo local cifrado | Sin instalación, muy estable, copia sencilla | **Decidida** ◐ |
 | A-05 | Programa «solo VERI\*FACTU» | Cumple con menos mecanismos y menos riesgo | Propuesta |
 | A-06 | Emitir es **una transacción local**; todo lo que usa la red va después | La factura nunca depende de internet | Propuesta |
-| A-07 | Clave de cifrado protegida por Windows **y** por una clave de recuperación impresa | Si se rompe el ordenador, las copias se abren en otro | ◐ |
+| A-07 | Clave de cifrado protegida por Windows **y** por una clave de recuperación impresa | Si se rompe el ordenador, las copias se abren en otro | Propuesta ◐ |
 | A-08 | Los PDF se guardan dentro de la base de datos | Una sola copia lo protege todo | Propuesta |
 | A-09 | Cuatro bibliotecas de proyecto más la interfaz, sin microservicios, *plugins* ni mediadores | Lo mantiene una persona | Propuesta |
+| A-10 | Actualizaciones desde una carpeta o un archivo, sin servidor ni descarga pública | Es para un solo usuario: menos piezas y nada que exponer | Propuesta ◐ |
+
+«Decidida»: confirmada por el usuario el 23-12-2026. «Propuesta»: se da por aprobada al aprobar esta documentación.
 
 ## 2. Qué condiciona el diseño
 
@@ -38,7 +41,7 @@ pedir al usuario que exporte su certificado a un archivo, justo lo que no convie
 
 | Opción | A favor | En contra | Veredicto |
 |---|---|---|---|
-| **.NET 10 + Avalonia 12** | Nativa, un proceso, licencia MIT. Funciona en Windows, Linux y macOS. Pruebas de interfaz sin pantalla. La versión 11 recibió parches durante 3 años y medio y aún los recibe ocho meses después de salir la 12 | No es de Microsoft. Cada versión mayor trae cambios incompatibles (la 12, unos 37). No trae impresión: hay que añadirla | **Recomendada** |
+| **.NET 10 + Avalonia 12** | Nativa, un proceso, licencia MIT. Funciona en Windows, Linux y macOS. Pruebas de interfaz sin pantalla. La versión 11 recibió parches durante 3 años y medio y aún los recibe ocho meses después de salir la 12 | No es de Microsoft. Cada versión mayor trae cambios incompatibles (la 12, unos 37). No trae impresión: hay que añadirla | **Elegida** |
 | .NET 10 + WPF | La más estable: 20 años, soporte mientras exista .NET. Impresión y accesibilidad incluidas | **Solo se ejecuta en Windows**: no se puede ver ni probar la interfaz en Linux, donde trabajan los agentes de IA en la nube y casi toda la integración continua. El estilo moderno sigue «en desarrollo», según Microsoft | **Plan B**, muy cercana |
 | .NET 10 + WinUI 3 | Aspecto Windows 11 y es la opción que promociona Microsoft | Cada versión del SDK tiene unos 12 meses de soporte: actualizaciones forzosas cada año | Descartada |
 | .NET 10 + Blazor en WebView2 | HTML y CSS, reutilizable en web | Dos motores (navegador y .NET) y más memoria. El componente se publica con MAUI, cuyo soporte para la versión 10 acaba el 11-05-2027 | Descartada para v1 |
@@ -46,9 +49,9 @@ pedir al usuario que exporte su certificado a un archivo, justo lo que no convie
 | Electron | Muy extendida | Versión mayor cada ocho semanas (seis en 2026) y solo se mantienen las últimas: actualización constante. Más memoria | Descartada |
 | Aplicación web alojada | Acceso desde cualquier sitio | Contradice el uso sin conexión y añade servidor, coste y custodia de datos ajenos | Descartada |
 
-**Avalonia y WPF quedan muy cerca.** Decide la posibilidad de probar la interfaz en cualquier entorno, porque la calidad de este programa depende
-sobre todo de su interfaz. Si el desarrollo y las pruebas se van a hacer siempre en un PC con Windows, WPF es igual de válido. La elección
-**no es irreversible**: la interfaz es una capa fina, y pasar de una a otra obliga a rehacer las vistas, no la lógica.
+**Avalonia y WPF quedaban muy cerca.** Decidió la posibilidad de probar la interfaz en cualquier entorno, porque la calidad de este programa depende
+sobre todo de su interfaz. La elección **no es irreversible**: la interfaz es una capa fina, y pasar de una a otra obliga a rehacer las vistas, no la
+lógica. La fase 0 lo confirma con el editor de líneas, que es la pieza más exigente.
 
 ### 3.2 Base de datos
 
@@ -118,10 +121,10 @@ flowchart LR
     SEG -->|"HTTPS + certificado"| AEAT["Agencia Tributaria"]
     SEG -->|"SMTP con TLS"| MAIL["Servidor de correo"]
     SEG --> COP["Copias: USB, red,<br/>carpeta de OneDrive"]
-    SEG -->|HTTPS| UPD["Actualizaciones"]
+    UPD["Carpeta de<br/>actualizaciones"] --> SEG
 ```
 
-Todo lo que cruza la frontera del ordenador es **prescindible en el momento**: si falla, se reintenta. No se abre ningún puerto de red.
+Todo lo que cruza la frontera del ordenador es **prescindible en el momento**: si falla, se reintenta. No se abre ningún puerto de red. Las únicas conexiones a internet son con la AEAT y con el servidor de correo.
 
 ### Ubicación de los datos
 
@@ -155,15 +158,17 @@ contiene cálculos ni SQL.
 | Facturas | `GuardarBorrador`, `DescartarBorrador`, `DuplicarComoBorrador`, `VistaPrevia`, **`EmitirFactura`**, `GenerarDuplicado` |
 | Correcciones | `CorregirFactura` (elige rectificativa, anulación o subsanación) |
 | Cobros | `RegistrarCobro`, `AnularCobro`, `RegistrarDevolucion` |
-| Clientes y conceptos | `GuardarCliente`, `BloquearCliente`, `ExportarDatosDeCliente`, `GuardarArticulo` |
+| Configuración | `GuardarDatosEmisor`, `GuardarSerie`, `CrearSeriesDelAnio` |
+| Clientes y conceptos | `GuardarCliente`, `BuscarClientes`, `BloquearCliente`, `ExportarDatosDeCliente`, `GuardarArticulo` |
 | Presupuestos | `GuardarPresupuesto`, `EntregarPresupuesto`, `MarcarDecision`, `ConvertirEnFactura` |
 | AEAT | `EnviarPendientes`, `ConsultarRegistros`, `ComprobarCertificado`, `ComprobarNif` |
 | Copias | `HacerCopia`, `VerificarCopia`, `RestaurarCopia`, `ConciliarConAeat` |
-| Informes | `ResumenInicio`, `InformeVentas`, `InformeIva`, `InformeRetenciones`, `ExportarLibroAeat` |
+| Correo | `EnviarDocumento` |
+| Informes | `ResumenInicio`, `InformeVentas`, `InformeIva`, `InformeRetenciones`, `InformeCobros`, `ExportarLibroAeat` |
 
 ### Contratos que permiten cambiar piezas
 
-`IModuloFiscal`, `IRepositorioFacturas`, `IGeneradorPdf`, `IImpresora`, `ICorreo`, `ICopias`, `IProteccionSecretos`, `ICertificados`, `IReloj`. Se crean
+`IUnidadDeTrabajo` (una transacción), `IModuloFiscal`, `IRepositorioFacturas`, `IGeneradorPdf`, `IImpresora`, `ICorreo`, `ICopias`, `IProteccionSecretos`, `ICertificados`, `IReloj`. Se crean
 porque hay una razón concreta para sustituirlas (otro territorio fiscal, otro correo, pruebas), no por costumbre.
 
 ## 7. Comunicación entre componentes
@@ -238,8 +243,10 @@ pagar **707,66 €**.
 - Tres líneas de 10,07 € al 21 %: por grupo **6,34**; línea a línea saldría 6,33.
 - 100,00 € con el 21 % incluido: precio 82,6446 → base 82,64 y cuota 17,35 → **99,99**. El total exacto no existe: con 82,65 saldría 100,01.
 
+Todos los casos, con un juego de datos completo para los informes, en [TEST_CASES.md](TEST_CASES.md).
+
 **Qué fecha cuenta en cada informe:** facturación e Inicio, la de **expedición**. IVA, la de **operación** (devengo) o, si no hay, la de expedición. En las
-rectificativas, la de expedición ⚠ (a confirmar con el asesor). Cobros, la del cobro. Las vistas `v_venta` y `v_venta_impuesto` ya lo aplican.
+rectificativas, la de expedición ⚠ (a confirmar con el asesor). Retenciones, la de expedición ⚠: el cliente las ingresa cuando paga, y el informe lo dice. Cobros, la del cobro. Las vistas `v_venta` y `v_venta_impuesto` ya lo aplican.
 
 ## 9. Módulo VERI\*FACTU
 
@@ -493,7 +500,7 @@ VERI\*FACTU actúa aquí como una segunda red: la AEAT conserva los datos esenci
 | Manipulación de facturas antiguas | Disparadores, huella de contenido, cadena de auditoría y registros en la AEAT |
 | Robo de la contraseña del correo | DPAPI; nunca en la base de datos, las copias ni los registros de error |
 | Uso indebido del certificado | La clave no sale del almacén de Windows; solo se guarda qué certificado se eligió |
-| Actualización falsa | HTTPS, y comprobar antes de instalar que el paquete lo firma el mismo editor |
+| Actualización falsa | Cada paquete lleva una firma propia (ECDSA P-256). El programa incluye la clave pública y no instala nada que no la cumpla |
 | XML malicioso | DTD prohibidas y sin resolución de entidades externas |
 | Corte de luz | WAL, `synchronous=FULL` y transacciones |
 | Reloj equivocado | Se compara con la hora que devuelve el servidor de la AEAT y se avisa |
@@ -513,26 +520,44 @@ clientes sin facturas.
 
 ## 14. Instalación, firma y actualizaciones
 
-- **Instalador por usuario**, sin permisos de administrador. Incluye .NET: no hay que instalar nada más.
-- **Actualizaciones:** se comprueban una vez al día, se descargan en segundo plano y se aplican **al volver a abrir**, nunca mientras se trabaja y siempre tras una copia verificada. Se pueden
-  posponer.
+Es un programa para **un solo usuario**: no hacen falta tienda, servidor de descargas ni certificado de firma comprado.
+
+- **Instalador por usuario**, sin permisos de administrador. Incluye .NET: no hay que instalar nada más. Se entrega a mano: USB, carpeta compartida o correo.
+- **Actualizar, de dos formas:**
+  1. **Carpeta de actualizaciones** (opcional): una carpeta de OneDrive compartida, o de red. El programa la mira al abrir y ofrece la versión nueva.
+  2. **«Instalar una versión nueva…»** en Configuración: se elige el archivo.
+
+  En ambos casos comprueba la firma del paquete, hace una copia verificada y aplica el cambio **al volver a abrir**, nunca mientras se trabaja. Se puede posponer. Velopack ya
+  admite carpetas locales y de red como origen (`SimpleFileSource`).
+- **No se publican instaladores en el repositorio**, que es público: sería ponerlos a disposición de cualquiera ([por qué importa](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)).
 - **Reinstalar cambia el número de instalación; actualizar, no.** Así lo exige la AEAT. El programa guarda una marca en su propia carpeta, que sobrevive a las actualizaciones y desaparece al
   desinstalar. Si al arrancar no coincide con la de la base de datos, cierra la instalación anterior y empieza una cadena nueva. ◐ Se comprueba en el experimento E5.
 - **Cada versión lleva su declaración responsable.** Publicar una actualización es también un acto legal: conviene agrupar cambios en pocas versiones.
-- **Canal de descarga:** las versiones publicadas en GitHub, porque el repositorio es público. Si algún día pasa a privado haría falta otro alojamiento público para los instaladores: incrustar una
-  credencial en el programa no es una opción.
 
-**Firma de código.** Sin firma, Windows muestra una advertencia alarmante. Situación para un particular en España (Microsoft, diciembre de 2026):
+### La firma propia de los paquetes
 
-| Vía | Coste | ¿Sirve? |
+La clave privada la guarda quien desarrolla, **fuera del repositorio** y con copia. Se firma en su equipo, no en la integración continua. Cuesta unas decenas de líneas con las clases de .NET y evita
+instalar un archivo manipulado o equivocado. No sirve para Windows: para eso está lo siguiente.
+
+### Windows puede bloquear un programa sin firmar
+
+Hay dos protecciones distintas, y conviene mirarlas **antes** de terminar el programa:
+
+| Protección | Qué hace con un programa sin firma comprada | Qué hacer |
 |---|---|---|
-| Microsoft Store (MSIX) | Gratis; la Store firma | Sí técnicamente, y es la única sin avisos. **Pero** exige cuenta de *empresa* si la app pide datos bancarios o fiscales. ⚠ Confirmar si un autónomo puede abrirla |
-| Azure Artifact Signing | ~10 $/mes | **No para particulares** (solo EE. UU. y Canadá). Sí para organizaciones de la UE ⚠ |
-| Certificado OV | 150–300 $/año, con llave física o en la nube | Sí. Habrá avisos hasta ganar reputación |
-| Certificado EV | 400 $/año o más | Ya no evita los avisos: no compensa |
-| Sin firma | Gratis | Solo para uso propio en un equipo |
+| SmartScreen | Avisa la primera vez: «Más información» → «Ejecutar de todas formas» | Lo hace quien instala. Puede repetirse con cada instalador nuevo |
+| **Control inteligente de aplicaciones** (Windows 11) | Si está **activado, lo bloquea siempre**, también después de instalado. No admite excepciones por programa | Comprobar si está activado en ese ordenador (D-10) |
 
-Si el programa lo va a usar solo su autor, no hace falta comprar nada al principio. Es la decisión **D-11**.
+Se ve en *Seguridad de Windows → Control de aplicaciones y navegador*. Suele estar activado solo en equipos con Windows 11 recién instalado. Si lo está, hay dos salidas: desactivarlo en ese equipo, o firmar el
+programa. No se decide hasta saberlo.
+
+| Firma | Coste | ¿Sirve? |
+|---|---|---|
+| Ninguna | — | **Elegida**, si el control anterior está desactivado |
+| Certificado OV | 150–300 $/año | Sí. Es la alternativa si hay que firmar |
+| Azure Artifact Signing | ~10 $/mes | No para particulares de la UE (solo EE. UU. y Canadá) |
+| Certificado EV | 400 $/año o más | No aporta nada más: no compensa |
+| Microsoft Store | Gratis | No procede: es distribución pública |
 
 ## 15. Errores y soporte
 
@@ -578,6 +603,7 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 
 | Riesgo | Prob. | Impacto | Qué se hace |
 |---|---|---|---|
+| Windows bloquea el programa por no estar firmado | Media | Alto | Comprobarlo en el ordenador real en la fase 0, no al final (§14) |
 | Cambia otra vez la normativa | Alta | Medio | Módulo fiscal aislado, tipos con vigencia, revisión legal en cada versión |
 | Restaurar mal y duplicar números | Media | Muy alto | Conciliación obligatoria (§12.4) y restricciones en la base de datos |
 | El usuario pierde la clave de recuperación | Media | Muy alto | Confirmación en el asistente, reimpresión y exportación abierta |
@@ -596,7 +622,7 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 - Microsoft: [novedades de WPF en .NET 10](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net100),
   [servicio del Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels),
   [opciones de firma de código](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options),
-  [políticas de la Store, 10.8 y 10.14](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies),
+  [Control inteligente de aplicaciones](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview),
   [ciclo de Windows 10](https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro),
   [ámbitos de DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope)
 - SQLite: [cómo se corrompe una base de datos](https://www.sqlite.org/howtocorrupt.html) · Cifrado: [opciones para SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw/wiki/SQLite-encryption-options-for-use-with-SQLitePCLRaw)

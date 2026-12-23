@@ -12,7 +12,7 @@ De ahí salen las reglas:
 1. **Una pantalla, una tarea.** Se ve lo necesario; lo demás está en «Más opciones».
 2. **El programa propone, la persona confirma.** Cliente habitual, IVA, retención, vencimiento y forma de pago vienen puestos.
 3. **Habla como una persona.** «Te deben», no «saldo deudor». Las claves de la AEAT no aparecen nunca.
-4. **Nada se pierde.** El borrador se guarda solo. No hay botón «Guardar».
+4. **Nada se pierde.** El borrador se guarda solo cada pocos segundos. Aun así hay un botón «Guardar borrador», porque la gente lo busca y le da tranquilidad.
 5. **Avisa antes, no después.** Un NIF mal escrito se señala al escribirlo, no cuando Hacienda lo rechaza.
 6. **Lo irreversible se explica.** En el día a día solo hay una acción así, emitir, y se confirma con todo a la vista.
 7. **Los problemas de red no paran el trabajo.** Se informa sin alarmar.
@@ -47,6 +47,7 @@ Al pie de la barra, una línea de estado: «Hacienda ✓», «2 por comunicar» 
 | Tarea | Clics |
 |---|---|
 | Empezar una factura | 1 |
+| Elegir un cliente reciente | 1 |
 | Emitirla, una vez rellena | 2 (vista previa, emitir) |
 | Enviarla por correo tras emitir | 2 (enviar, confirmar) |
 | Registrar un cobro completo desde Facturas | 2 (menú de la fila, registrar) |
@@ -112,6 +113,7 @@ Hacienda va en columna aparte, porque es independiente del cobro: ✓ Comunicada
 | Inversión del sujeto pasivo | «El IVA lo declara el cliente» |
 | Destinatario obligado a retener | «Este cliente me retiene IRPF» |
 | Serie | «Numeración» |
+| Expedir | «Emitir»: guardarla para siempre, con su número, y comunicarla |
 | SMTP | «Correo»; el nombre técnico solo aparece en ajustes avanzados |
 | Instancia, excepción, *timeout* | No aparecen |
 
@@ -127,8 +129,10 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 
 1. **Bienvenida.** «Empezar de cero» o **«Recuperar mis datos de una copia»**. Quien acaba de cambiar de ordenador necesita la segunda, y la necesita ya.
 2. **Tus datos.** Nombre, NIF, dirección, teléfono, correo, logotipo e IBAN. Vista en vivo de cómo queda la factura.
+   - ¿Atiendes a tus clientes en un local abierto al público? → *Si no, los presupuestos y facturas llevarán al pie la información sobre hojas de quejas que exige Andalucía. El programa pone el texto.*
+   - Texto de protección de datos: viene propuesto y se puede cambiar.
 3. **Cómo tributas.** Preguntas, no claves:
-   - ¿Dónde tienes tu domicilio fiscal? → *País Vasco y Navarra: el programa explica que no puede usarse allí y no continúa. Canarias, Ceuta y Melilla: todavía no.*
+   - Dónde tributas no se pregunta: lo dice la provincia de tu dirección. *Si fuera País Vasco, Navarra, Canarias, Ceuta o Melilla, el programa explica que no está preparado y no continúa.*
    - ¿Tu actividad es profesional (diseño, asesoría, formación…) o empresarial (comercio, obras, talleres…)?
    - ¿Tus clientes te retienen IRPF? ¿En qué año empezaste? → 15 %, 7 %, 1 % o ninguna. El 1 de enero en que deja de corresponder el 7 %, el programa avisa y propone el 15 %.
    - ¿Tu asesor te ha dicho que estás en un régimen especial de IVA? → *Lo normal es que no. Si es uno que el programa no cubre, lo dice y no deja emitir.*
@@ -162,7 +166,7 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 └───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Los avisos aparecen solo si hay algo que hacer. Máximo dos; el resto, en «Ver más avisos».
+- Los avisos aparecen solo si hay algo que hacer. Máximo dos; el resto, en «Ver más avisos». Si quedó una factura a medias: «Tienes 1 factura sin terminar · **Continuar**».
 - Las tarjetas se pulsan. «Facturado» lleva a Informes; «Pendiente» y «Cobrado», a las facturas ya filtradas.
 - El gráfico compara los meses del año. Al pasar el ratón o el foco, muestra la cifra. Tiene alternativa en texto.
 - No hay más indicadores. Lo que no cabe aquí está en Informes.
@@ -197,9 +201,32 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 
 ### 5.4 Editor de factura
 
+**Primero, el cliente.** Es lo único que se ve al empezar:
+
 ```text
 ┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
-│ Ana Ejemplo           │ Nueva factura                       Borrador guardado 10:24  [ Vista previa y emitir ] │
+│ Ana Ejemplo           │ Nueva factura                                                             [ Cancelar ] │
+│                       │                                                                                        │
+│  Inicio               │ ¿Para quién es la factura?                                                             │
+│ ▌Facturas             │                                                                                        │
+│  Clientes             │ [ Escribe el nombre o el NIF…                      ]               [ + Cliente nuevo ] │
+│  Presupuestos         │                                                                                        │
+│  Productos y servicios│ Tus últimos clientes                                                                   │
+│  Informes             │ ────────────────────────────────────────────────────────────────────────────────────── │
+│  Configuración        │ Reformas Sur SL          Última factura el 03/06/2027      484,00 €                    │
+│                       │ Bar La Plaza             Última factura el 28/05/2027      121,00 €                    │
+│                       │ Marta Gil Pérez          Última factura el 20/05/2027      302,50 €                    │
+│ Hacienda ✓            │ Hotel Mar SA             Última factura el 12/05/2027    1.210,00 €                    │
+└───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Los últimos clientes están a un clic, sin escribir nada. «+ Cliente nuevo» abre un panel lateral con lo mínimo, sin salir de la factura. Desde la ficha de un cliente, «+ Factura» se salta este paso.
+
+**Después, el trabajo.** Al elegir el cliente aparece la factura con IVA, retención, forma de pago y vencimiento ya puestos. Solo falta el concepto, la cantidad y el precio:
+
+```text
+┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
+│ Ana Ejemplo           │ Nueva factura          Guardado 10:24  [ Guardar borrador ]  [ Vista previa y emitir ] │
 │                       │                                                                                        │
 │  Inicio               │ Cliente   [ Cliente Ficticio SL                        ▾ ]   B12345674 · Empresa       │
 │ ▌Facturas             │ ¿Cuándo se hizo el trabajo?   (•) Hoy   ( ) Otro día [            ]                    │
@@ -220,8 +247,6 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 └───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Cliente.** Se escribe y se elige. Si no existe, «Crear “Cliente Ficticio”» abre un panel lateral con lo mínimo, sin salir de la factura. Al elegirlo se rellenan IVA, retención, forma de pago y vencimiento.
-
 **Fecha.** No se pide la de emisión: es siempre hoy, por ley. Quien busque cómo cambiarla encuentra junto al campo: «La fecha de la factura será la del día en que la emitas. Si el trabajo fue antes, indícalo aquí».
 
 **Líneas.**
@@ -234,6 +259,8 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 - Una línea puede ser negativa, por ejemplo para descontar un anticipo ya facturado. El total no: para eso está «Corregir factura».
 
 **Totales.** Siempre visibles, y se actualizan al momento. «Total factura» y «Total a pagar» se distinguen solo si hay retención.
+
+**Guardar borrador** cierra la factura y la deja en «Borradores», sin número, para seguir otro día. **Vista previa y emitir** es el paso siguiente si está terminada.
 
 **Más opciones:** numeración distinta de la habitual, retención, suplidos, casos especiales de IVA y nota interna.
 
@@ -268,17 +295,17 @@ Siete pasos, con «Atrás» siempre disponible. Se puede cerrar y seguir otro d�
 - Si algo impide emitir, el botón está desactivado y **dice por qué**, con un enlace que lleva al campo: «Falta el NIF del cliente».
 - Los avisos que no impiden (plazo de más de 60 días, trabajo del mes anterior fuera de plazo) aparecen en ámbar.
 
-Después de emitir:
+Después de emitir, la factura ya está guardada para siempre. Solo queda darle una copia al cliente:
 
 ```text
 ┌─ Factura emitida ──────────────────────────────────────────────────────┐
 │                                                                        │
-│  ✓ F-2027-0001 · Cliente Ficticio SL · 808,88 €                        │
+│  ✓ Emitida y guardada: F-2027-0001 · Cliente Ficticio SL · 808,88 €    │
 │                                                                        │
-│  Guardada en Documentos\Facturas\2027.                                 │
+│  También tienes el PDF en Documentos\Facturas\2027.                    │
 │  Hacienda: comunicando…                                                │
 │                                                                        │
-│  [ Enviar por correo ]   [ Imprimir ]   [ Abrir PDF ]        [ Cerrar ]│
+│  [ Imprimir ]   [ Enviar por correo ]   [ Abrir PDF ]        [ Cerrar ]│
 │                                                                        │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -427,7 +454,7 @@ Cada informe dice qué incluye y qué no. El periodo ofrece mes, trimestre y añ
 ┌───────────────────────┬────────────────────────────────────────────────────────────────────────────────────────┐
 │ Ana Ejemplo           │ Configuración                                                                          │
 │                       │                                                                                        │
-│  Inicio               │ Mis datos              Nombre, NIF, dirección, logotipo e IBAN                         │
+│  Inicio               │ Mis datos              Nombre, NIF, dirección, logotipo, IBAN y texto al pie           │
 │  Facturas             │ Impuestos              Cómo tributas, IVA y retención habituales                       │
 │  Clientes             │ Numeración             Series y siguiente número                                       │
 │  Presupuestos         │ Formas de pago         Transferencia, efectivo…                                        │
@@ -440,7 +467,7 @@ Cada informe dice qué incluye y qué no. El periodo ofrece mes, trimestre y añ
 └───────────────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» se avisa: «Se usarán en las próximas facturas. Las ya emitidas no cambian». En «Impuestos» se elige qué tipos de IVA se usan y cuál es el habitual; no se pueden inventar, porque Hacienda rechaza los que no existen. La numeración de una serie usada no se puede editar: se explica y se ofrece crear otra.
+Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» se avisa: «Se usarán en las próximas facturas. Las ya emitidas no cambian». En «Impuestos» se elige qué tipos de IVA se usan y cuál es el habitual; no se pueden inventar, porque Hacienda rechaza los que no existen. En «Mis datos» está también el texto al pie de presupuestos y facturas. En «Ayuda y versión», «Instalar una versión nueva…». La numeración de una serie usada no se puede editar: se explica y se ofrece crear otra.
 
 ### 5.14 Enviar por correo
 
@@ -463,7 +490,7 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 - La primera vez, si no está configurado, ofrece hacerlo o abrir el programa de correo habitual.
 - Al configurar se elige el proveedor (Gmail, Outlook, mi propio dominio…) y se dan los pasos concretos. Si es Outlook.com o Hotmail, se explica que no admite contraseña y se propone la otra vía.
 - Los textos son plantillas editables, con número, importe y nombre automáticos.
-- Si el cliente no ha aceptado recibir facturas por correo, se pregunta una vez y se recuerda.
+- La primera vez con cada cliente se pregunta si ha aceptado recibir facturas por correo, y se guarda la fecha. Si es un **particular**, se explica que la ley exige que lo acepte expresamente, que puede echarse atrás y que siempre puede pedirla en papel. Hay un texto listo para pedírselo.
 
 ### 5.15 Copias y recuperación
 
@@ -478,9 +505,21 @@ Pantalla con el nombre del negocio y el campo de PIN. «He olvidado mi PIN» pid
 
 ## 6. Flujos principales
 
-### Primera factura del día a un cliente habitual
+### La factura de cada día
 
-`Ctrl+N` → escribir tres letras del cliente → elegir el servicio → `Vista previa` → `Emitir` → `Enviar por correo` → `Enviar`. **Objetivo: menos de un minuto.**
+Abrir → seleccionar cliente → crear factura → guardar → imprimir o enviar. **Objetivo: menos de un minuto.**
+
+| Paso | Qué ve la persona | Qué hace |
+|---|---|---|
+| 1. Abrir | Inicio, con «+ Nueva factura» arriba | Doble clic en el icono. Y el PIN, si lo activó |
+| 2. Seleccionar cliente | «¿Para quién es la factura?» y sus últimos clientes | Pulsa «+ Nueva factura» y elige |
+| 3. Crear la factura | Una línea vacía. Lo demás ya viene puesto | Elige un servicio guardado, o escribe concepto, cantidad y precio |
+| 4. Guardar | La vista previa y qué pasará al emitirla | «Vista previa y emitir» → «Emitir factura». Queda en el programa y en Documentos |
+| 5. Imprimir o enviar | «Emitida y guardada», con los dos botones | «Imprimir», o «Enviar por correo» → «Enviar» |
+
+Con teclado: `Ctrl+N`, tres letras del cliente, `Intro`, el servicio, `Ctrl+Intro`, `Intro`.
+
+**«Guardar» tiene dos sentidos, y se ven distintos.** A medias: «Guardar borrador», que se puede cambiar o descartar. Terminada: «Emitir factura», que es definitiva. La ley obliga a esa diferencia; el programa la explica en una frase, justo antes de emitir.
 
 ### Sin conexión
 
@@ -558,7 +597,8 @@ A4 vertical, un solo color de acento, legible en blanco y negro.
 3. Conceptos: descripción, cantidad, precio, descuento, IVA e importe. La cabecera se repite en cada página.
 4. Desglose de IVA por tipo, total factura, retención y **total a pagar** destacado.
 5. Menciones legales, forma de pago, IBAN en grupos de cuatro, vencimiento y observaciones.
-6. Pie: página X de Y.
+6. **Texto al pie**, de 8 puntos como mínimo, porque la norma lo pide «perfectamente legible»: hojas de quejas, si no hay local, y protección de datos.
+7. Página X de Y.
 
 La posición del QR la fija la AEAT: al principio y antes del contenido. Un logotipo muy alto se reduce para no desplazarlo.
 

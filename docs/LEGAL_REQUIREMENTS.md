@@ -3,6 +3,8 @@
 Normativa española que condiciona el programa de facturación, con lo que exige, a quién y desde cuándo, y lo que supone
 para el diseño.
 
+**Caso analizado:** un autónomo, persona física, con domicilio fiscal en **Córdoba**, que usa el programa **solo para sí mismo**. Qué le obliga y qué no, en [§5](#5-este-caso-córdoba-y-uso-propio).
+
 - **Fecha de consulta de todas las fuentes: 23 de diciembre de 2026.** Los textos se han leído en el BOE (versiones
   consolidadas) y en la sede y el portal de desarrolladores de la Agencia Tributaria (AEAT). Lista completa en
   [§13](#13-fuentes).
@@ -31,10 +33,11 @@ Cada requisito lleva una etiqueta:
    requerimientos de registros) y es la que la propia AEAT considera más sencilla. El programa se construirá como
    **«solo VERI\*FACTU»**.
 3. **El autónomo tiene de plazo hasta el 6 de octubre de 2028** para usar un programa adaptado.
-4. **Quien fabrica o comercializa el programa no tiene ese plazo.** Desde el **29 de julio de 2025** solo puede ofrecer
-   programas ya adaptados. Si este programa se va a entregar o vender a otras personas, no puede existir una versión
-   «sin VERI\*FACTU de momento».
-5. **También un programa hecho para uso propio necesita declaración responsable** de quien lo produce, en cada versión.
+4. **Que el programa sea para uso propio no quita esas obligaciones.** El reglamento se fija en quién factura, no en de dónde sale el
+   programa. Lo que no se aplica es el régimen de quien fabrica para otros, con su plazo ya vencido (29 de julio de 2025), **mientras el programa no se
+   ponga a disposición de nadie más**.
+5. **También un programa hecho para uso propio necesita declaración responsable** de quien lo produce, en cada versión. La AEAT lo
+   dice expresamente.
 6. **VERI\*FACTU funciona sin conexión.** Si no hay internet se sigue facturando; los registros quedan en cola, se
    reintenta el envío al menos cada hora y se avisa de cuántos faltan. No contradice el requisito de trabajar sin red.
 7. **La fecha de expedición no se elige.** Debe coincidir con el momento en que se genera el registro. Lo que el usuario
@@ -45,8 +48,8 @@ Cada requisito lleva una etiqueta:
    sirviendo para particulares y clientes extranjeros.
 9. **Una factura emitida no se borra ni se modifica nunca.** Se corrige con una factura rectificativa (casi siempre), con
    un registro de anulación (solo si la factura no debió existir) o con una subsanación (errores internos del registro).
-10. **Todo esto vale para territorio común, Canarias, Ceuta y Melilla.** En **País Vasco y Navarra** rige normativa
-    foral distinta y este diseño no sirve tal cual. ⚠ Falta saber dónde tributa el autónomo.
+10. **Córdoba es territorio común:** se aplica la normativa estatal completa y la gestiona la AEAT. Andalucía no tiene normas propias de
+    facturación, pero sí una de **consumo** que afecta al texto de presupuestos y facturas ([§4.15](#415-clientes-particulares-y-normativa-andaluza)).
 
 ---
 
@@ -57,11 +60,12 @@ Cada requisito lleva una etiqueta:
 | 11-10-2021 | Obligación general de que los programas de facturación garanticen integridad, conservación, trazabilidad e inalterabilidad, con su régimen sancionador | Productores y usuarios | LGT 29.2.j) y 201 bis (Ley 11/2021) |
 | 29-10-2024 | En vigor las especificaciones técnicas | Productores | Orden HAC/1177/2024 |
 | 23-04-2025 | La AEAT abre en producción la recepción de registros VERI\*FACTU | Todos (voluntario) | FAQ de desarrolladores, apdo. 1 |
-| **29-07-2025** | Los productores y comercializadores solo pueden ofrecer programas **plenamente adaptados** | **Quien fabrica o vende el programa** | RD 1007/2023, DF 4.ª |
+| **29-07-2025** | Los productores y comercializadores solo pueden ofrecer programas **plenamente adaptados** | Quien fabrica o vende programas a otros. **No a este proyecto**, mientras sea de uso propio | RD 1007/2023, DF 4.ª |
 | 20-04-2026 | En vigor el reglamento de factura electrónica B2B | — | RD 238/2026 |
 | 06-10-2026 | En vigor la orden de la solución pública; empiezan a contar los plazos | — | Orden HAC/1028/2026 |
 | 26-11-2026 | Nuevo aplazamiento de VERI\*FACTU y nuevo régimen de IVA de declaración anual | Autónomos | RDL 43/2026 |
 | 01-01-2027 | Empieza el régimen especial de IVA de declaración anual (voluntario) | Autónomos con ≤ 85.000 € de volumen de operaciones | RDL 43/2026, art. 3 |
+| 20-05-2027 | Alta en Hoj@, si trabaja para particulares | El autónomo, no el programa | Orden de la Junta de Andalucía de 24-4-2026 |
 | 06-10-2027 | Factura electrónica B2B obligatoria para quien facture más de 8 M€. Durante 12 meses deben acompañarla de un PDF | Grandes proveedores del autónomo | RD 238/2026, DF 4.ª y DT 2.ª |
 | **06-10-2028** | **El autónomo debe usar un programa adaptado a VERI\*FACTU** | **Usuarios** | RD 1007/2023, DF 4.ª (redacción del RDL 43/2026) |
 | **06-10-2028** | **Factura electrónica B2B obligatoria para el resto** | **El autónomo, con clientes empresa** | RD 238/2026, DF 4.ª.1.b) |
@@ -86,6 +90,8 @@ flowchart TD
     H --> I["VERI*FACTU<br/>(recomendada)"]
     H --> J["NO VERI*FACTU"]
 ```
+
+**Este caso:** Córdoba → territorio común → no está en el SII → usa un programa → **VERI\*FACTU**.
 
 ### Comparación de las dos modalidades
 
@@ -165,7 +171,7 @@ Desarrollada en [§6](#6-especificación-verifactu-para-implementar). Puntos pro
 | 6.1.d.3.º | El NIF del cliente es obligatorio en operaciones interiores | No se puede emitir una factura completa sin NIF |
 | 7.1.a | Si en el año se emiten completas y simplificadas, van en series separadas | Serie «S», si se activan |
 | 4 | Factura simplificada: hasta 400 € IVA incluido, o hasta 3.000 € en las actividades que enumera la norma (venta al por menor, servicios a domicilio del consumidor, hostelería, peluquería…) | Fuera de la versión 1 salvo que el usuario la necesite |
-| 9.2 | La factura electrónica (también un PDF enviado por correo) requiere consentimiento del cliente | Casilla «acepta recibir facturas por correo» en la ficha |
+| 9.2 | La factura electrónica (también un PDF enviado por correo) requiere consentimiento del cliente | La ficha guarda **cuándo** aceptó el cliente. Con particulares hay reglas más estrictas: [§4.15](#415-clientes-particulares-y-normativa-andaluza) |
 | 11 | Plazo: en el momento de la operación. Si el cliente es empresa o profesional, **antes del día 16 del mes siguiente** al devengo | Aviso cuando la fecha de operación quede fuera de plazo |
 | 13 | Recapitulativas: varias operaciones del mismo mes natural | [Op] Posible con el editor normal |
 | 14 | Solo hay **un original**. Las copias por pérdida llevan la palabra «duplicado» | Reimprimir o reenviar usa el mismo archivo; existe además «Generar duplicado» |
@@ -204,6 +210,7 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
   liquidación.
 - Es incompatible con el criterio de caja. Quien cambie desde él debe rectificar las facturas emitidas desde el 1-1-2027 para quitar
   la mención «régimen especial del criterio de caja».
+- El mismo decreto cambia desde 2027 los pagos fraccionados del IRPF (modelo 130). **No** cambia las retenciones de las facturas.
 - **Efecto en el diseño:** el informe de IVA debe poder agrupar por **trimestre y por año completo**.
 
 ### 4.7 IVA
@@ -276,10 +283,16 @@ soporte con una copia de la base de datos.
 |---|---|---|
 | Seguridad adecuada al riesgo (RGPD art. 32) | [O] | Cifrado de la base de datos y de las copias, bloqueo con contraseña, credenciales protegidas |
 | Conservar solo lo necesario y durante el plazo legal | [O] | Clientes sin facturas: se pueden eliminar. Clientes con facturas: se **bloquean** (LOPDGDD art. 32) y sus facturas se conservan |
+| Informar al cliente de quién trata sus datos, para qué y qué derechos tiene (RGPD art. 13; LOPDGDD art. 11) | [O] | Texto al pie de presupuestos y facturas con la información básica. La ayuda incluye un modelo |
 | Atender el derecho de acceso | [O] | Exportar todos los datos de un cliente |
 | Registro de actividades de tratamiento (art. 30) | [O] ⚠ | La exención para menos de 250 empleados no se aplica si el tratamiento «no es ocasional». Se incluirá una plantilla en la ayuda |
 | Notificar brechas en 72 h (art. 33) | [O] | Fuera del programa; se explica en la ayuda |
 | Sin telemetría ni envío de datos al productor | [R] | Decisión de diseño |
+
+Texto propuesto para el pie, con la información básica que pide el art. 11.2 de la LOPDGDD ⚠:
+
+> Responsable de tus datos: {nombre}. Los usamos para gestionar presupuestos y facturas y cumplir las obligaciones fiscales. Puedes ejercer tus derechos de acceso, rectificación, supresión y otros, y pedir más
+> información, en {correo}.
 
 Base jurídica habitual: ejecución del contrato y cumplimiento de obligaciones legales. No hace falta consentimiento para
 facturar. **Sí** hace falta que el cliente acepte la factura en formato electrónico (ROF art. 9.2).
@@ -298,18 +311,70 @@ facturar. **Sí** hace falta que el cliente acepte la factura en formato electr�
 La Ley 25/2013 (art. 4) obliga a la factura electrónica a sociedades y otras entidades, **no a las personas físicas**. **[Op]** Un autónomo puede usarla
 voluntariamente en FACe, con formato Facturae. Fuera de la versión 1.
 
+### 4.15 Clientes particulares y normativa andaluza
+
+Solo afecta si el autónomo trabaja para **personas consumidoras**: particulares, y también comunidades de propietarios y asociaciones. Falta
+saberlo (D-04 y D-06). El programa queda preparado en cualquier caso.
+
+**En toda España** (Ley de Consumidores, RDLeg 1/2007):
+
+- **[O]** El consumidor tiene **derecho a la factura en papel, gratis** (art. 63.3). Para mandársela por correo electrónico hace falta su aceptación
+  **expresa**. Al pedírsela hay que decirle cómo la recibirá, que puede echarse atrás y cómo hacerlo.
+- **[O]** El precio que se le ofrece es el **final, con impuestos** (art. 20.1.c). El presupuesto muestra siempre el total con IVA.
+
+**En Andalucía** (Decreto 82/2022 y Orden de 24 de abril de 2026, sobre hojas de quejas y reclamaciones):
+
+| Obligación | Base | ¿Afecta al programa? |
+|---|---|---|
+| **[O]** Si no hay un local donde se atienda, **presupuestos y facturas** deben decir, de forma perfectamente legible, que hay hojas de quejas y reclamaciones, en papel y electrónicas, a disposición de quien las pida | Decreto, art. 7.3 | **Sí:** texto al pie |
+| **[O]** Si hay local, un cartel visible en él | Decreto, art. 7.1 | No |
+| **[O]** Tener las hojas en papel, y llevarlas encima si se trabaja a domicilio | Decreto, arts. 4.1 y 5.1 | No |
+| **[O]** Darse de alta en **Hoj@**, el sistema electrónico de la Junta, hasta el **20 de mayo de 2027** | Decreto, art. 4.2; Orden, disposición adicional 3.ª.2 | No |
+
+**Efecto en el diseño:** el asistente pregunta si se atiende en un local y, si no, propone este texto al pie, que se puede cambiar:
+
+> Hay hojas de quejas y reclamaciones, en papel y en formato electrónico, a disposición de quien las solicite. Más información: www.consumoresponde.es · 900 21 50 80
+
+La Orden ofrece además un cartel para estos documentos (Anexo IV), que es optativo. No se usa porque lleva otro código QR, y junto al de Hacienda solo confundiría. El texto se imprime en todos los presupuestos y
+facturas: a una empresa no le molesta, y así no hay olvidos.
+
 ---
 
-## 5. Requisitos según el uso del programa
+## 5. Este caso: Córdoba y uso propio
 
-| Situación | ¿Declaración responsable? | ¿Adaptado desde cuándo? | Sanción posible |
-|---|---|---|---|
-| El autónomo (o su empresa) desarrolla el programa **solo para sí mismo** | **Sí**, la emite él mismo | Antes del 6-10-2028 | 50.000 €/ejercicio por tenencia |
-| Se **entrega o vende** a otras personas | **Sí**, la emite el productor, en cada versión | **Desde el 29-7-2025: ya** | 150.000 €/ejercicio al productor |
-| Se publica como código abierto | **Sí**, quien programe o integre el código | Igual que el caso anterior ⚠ | Igual ⚠ |
+| Obligación | ¿Se aplica? | Por qué |
+|---|---|---|
+| Usar un programa que cumpla el RD 1007/2023 desde el 6-10-2028 | **Sí** | Art. 3.1.b): a los contribuyentes del IRPF con actividad económica que usen un sistema informático de facturación. No distingue si es comprado o propio. Art. 1.3: rige en toda España, salvo los territorios forales |
+| Declaración responsable en cada versión | **Sí** | Art. 13.1. FAQ de la AEAT sobre el «desarrollo propio y sólo para uso propio»: «Cada sistema en operación debe disponer de una Certificación» |
+| Plazo de los fabricantes, vencido el 29-7-2025 | **No** | DF 4.ª y art. 3.2: afecta a los sistemas «puestos a disposición» de otros obligados tributarios |
+| Sanción de 150.000 € por fabricar y vender | **No**, sin ventas | LGT 201 bis.4: «por cada ejercicio económico en el que se hayan producido ventas» |
+| Sanción de 50.000 € por ejercicio, por **tener** un programa sin certificar o alterado | **Sí**, cuando sea exigible | LGT 201 bis.2 y 4 |
+| Facturación, IVA, IRPF, libros registro, conservación, efectivo y protección de datos | **Sí**, igual que con cualquier programa | [§4](#4-qué-exige-cada-norma) |
+| Factura electrónica con clientes empresa desde el 6-10-2028 | **Sí** | [§4.5](#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026) |
+| Permitir que la AEAT acceda a los registros, con las claves necesarias | **Sí** | RD 1007/2023, art. 14.1 |
 
-**Decisión:** el programa no se usará para emitir facturas reales hasta que la parte VERI\*FACTU esté completa y probada, sea
-cual sea la situación. Hasta entonces solo permite borradores marcados como «sin validez fiscal».
+### Quién es el «productor» y firma la declaración
+
+La AEAT lo aclara al hablar de las ampliaciones de un programa, y el criterio sirve igual aquí:
+
+- Si lo hace **el propio usuario con sus medios**, o alguien que trabaja para él y depende de él, el productor es **el usuario**: el autónomo.
+- Si lo hace **otra persona y se lo entrega como un producto**, el productor es **esa persona**, con las obligaciones de productor.
+
+Si quien desarrolla el programa y quien factura no son la misma persona, hay que decidir en cuál de los dos casos están, y conviene que lo confirme el asesor ⚠. Es la decisión **D-14**. No impide empezar,
+pero los datos del productor hacen falta en la fase 6.
+
+### Un repositorio público no es un programa ofrecido, pero hay que dejarlo claro
+
+El código se puede leer. Para que nadie lo tome por un programa listo para facturar, y para seguir siendo «uso propio»:
+
+- El README avisa de que está en desarrollo, que es de uso propio y que no se ofrece a terceros.
+- No lleva licencia: se puede leer, no reutilizar.
+- **No se publican instaladores.** Se entregan a mano ([cómo](ARCHITECTURE.md#14-instalación-firma-y-actualizaciones)).
+
+Si algún día se cede o se vende a alguien, cambia todo lo de la tabla: declaración de productor, plazo ya vencido y sanciones de fabricante. Habría que revisarlo **antes**.
+
+**Decisión:** el programa no se usará para emitir facturas reales hasta que la parte VERI\*FACTU esté completa y probada, aunque la ley diera
+margen hasta 2028. Hasta entonces solo permite borradores marcados como «sin validez fiscal».
 
 ---
 
@@ -557,7 +622,7 @@ Reglas:
 
 ## 8. Contenido obligatorio de la factura
 
-Lista de control para la plantilla PDF (ROF art. 6.1):
+Lista de control para la plantilla PDF. Todo es del ROF art. 6.1, salvo los dos últimos puntos:
 
 - [ ] Número y serie
 - [ ] Fecha de expedición
@@ -572,6 +637,7 @@ Lista de control para la plantilla PDF (ROF art. 6.1):
 - [ ] Menciones especiales, si proceden: motivo de exención, «inversión del sujeto pasivo», «régimen especial del criterio de caja»…
 - [ ] En rectificativas: factura que se corrige e importe de la rectificación
 - [ ] QR con «QR tributario:» encima y «VERI\*FACTU» debajo
+- [ ] Texto al pie: hojas de quejas, si no hay local ([§4.15](#415-clientes-particulares-y-normativa-andaluza)), y protección de datos ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd))
 
 Añadidos no obligatorios que se incluirán: logotipo, total factura y total a pagar por separado, retención, vencimiento, forma de
 pago, IBAN, teléfono, correo y observaciones.
@@ -586,7 +652,8 @@ pago, IBAN, teléfono, correo y observaciones.
 - **[O]** Empieza con el título «DECLARACIÓN RESPONSABLE DEL SISTEMA INFORMÁTICO DE FACTURACIÓN» e incluye, **en este orden** y con el texto de
   cada apartado delante: nombre del sistema, código (2 caracteres), versión, componentes y descripción, si es solo VERI\*FACTU, si admite varios contribuyentes,
   tipos de firma, nombre del productor, NIF, dirección postal, manifestación de cumplimiento, y fecha y lugar (Orden HAC/1177/2024, art. 15).
-- La AEAT publica un ejemplo para un caso idéntico a este: programa de escritorio, solo VERI\*FACTU, productor español.
+- La AEAT publica un ejemplo para un caso muy parecido: programa de escritorio, solo VERI\*FACTU, productor español.
+- **Quién la firma** en este proyecto: [§5](#quién-es-el-productor-y-firma-la-declaración) y decisión D-14.
 
 **Es un acto con responsabilidad legal de una persona concreta.** El programa muestra el texto, pero los datos y la decisión de
 suscribirla son del productor. Una compilación de publicación **debe fallar** si faltan esos datos. No se rellenarán con valores
@@ -626,6 +693,9 @@ Las fases son las de [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 | L-24 | Factura electrónica B2B por la SPFE | [O] desde 6-10-2028 | 15 |
 | L-25 | Facturas simplificadas | [Op] | Según D-05 |
 | L-26 | Facturae para la Administración | [Op] | Posterior |
+| L-27 | Factura en papel para particulares, y por correo solo con su aceptación expresa | [O] | 3, 10 |
+| L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | 2, 5, 11 |
+| L-29 | Información básica de protección de datos al cliente | [O] | 2, 5, 11 |
 
 Sobre L-20: la AEAT interpreta que proformas y prefacturas también deben conservarse, por el efecto directo del art. 29.2.j) de la LGT. Por
 prudencia, un borrador se «descarta» y queda guardado, no se destruye.
@@ -653,18 +723,15 @@ presentarse como el registro de eventos del reglamento**.
 
 | N.º | Duda | Quién la resuelve |
 |---|---|---|
-| 1 | ¿En qué territorio tributa el autónomo? Condiciona todo el módulo fiscal | Usuario |
-| 2 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? | Usuario y asesor |
-| 3 | ¿El programa se distribuirá a terceros? | Usuario |
-| 4 | Publicación en el BOE de la convalidación del RDL 43/2026 | Comprobar en boe.es |
-| 5 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025: estado actual. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable nulo |
-| 6 | Clave `R1` o `R4` para errores de precio o cantidad | Asesor o consulta a la AEAT |
-| 7 | Tratamiento de la cadena al restaurar una copia, y de las facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. La solución propuesta es una **interpretación prudente** | Consulta a la AEAT |
+| 1 | ¿Quién figura como productor y firma la declaración? (D-14) | Usuario y asesor |
+| 2 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? ¿Hay normas propias del sector? (D-04) | Usuario y asesor |
+| 3 | Clave `R1` o `R4` para errores de precio o cantidad | Asesor o consulta a la AEAT |
+| 4 | Tratamiento de la cadena al restaurar una copia, y de las facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. La solución propuesta es una **interpretación prudente** | Consulta a la AEAT |
+| 5 | Alcance exacto de la conservación de presupuestos y borradores | Asesor |
+| 6 | Publicación en el BOE de la convalidación del RDL 43/2026 | Comprobar en boe.es |
+| 7 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025: estado actual. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable nulo |
 | 8 | Especificaciones técnicas de la SPFE. Están en el portal de pruebas (`preportal.aeat.es`), que no se ha podido leer | Fase 15 |
 | 9 | Si un programa de escritorio puede enviar facturas a la SPFE directamente. La FAQ 8.11 habla de «interconexión directa», pero falta la especificación | Fase 15 |
-| 10 | Alcance exacto de la conservación de presupuestos y borradores | Asesor |
-| 11 | Efecto de publicar el código como software libre en la figura de «productor» | Asesor |
-| 12 | Situación de Navarra y calendarios forales: solo fuentes secundarias | Solo si el usuario tributa allí |
 
 ---
 
@@ -687,7 +754,13 @@ Consultadas el 23-12-2026.
 - [RD 439/2007, reglamento del IRPF](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) — arts. 68, 75, 76 y 95 · [Orden HAC/773/2019](https://www.boe.es/buscar/act.php?id=BOE-A-2019-10487)
 - [Código de Comercio](https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627), art. 30 · [Ley 3/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830), art. 4 ·
   [Ley 7/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-13416), art. 7 · [Ley 25/2013](https://www.boe.es/buscar/act.php?id=BOE-A-2013-13722), art. 4
-- [Reglamento (UE) 2016/679](https://www.boe.es/doue/2016/119/L00001-00088.pdf), arts. 30, 32 y 33 · [LO 3/2018](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673), art. 32
+- [Reglamento (UE) 2016/679](https://www.boe.es/doue/2016/119/L00001-00088.pdf), arts. 13, 30, 32 y 33 · [LO 3/2018](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673), arts. 11 y 32
+- [Ley General para la Defensa de los Consumidores y Usuarios](https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555) (RDLeg 1/2007), arts. 20 y 63
+
+**Junta de Andalucía**
+
+- [Decreto 82/2022](https://www.juntadeandalucia.es/boja/2022/95/42), hojas de quejas y reclamaciones — arts. 1, 4, 5 y 7
+- [Orden de 24 de abril de 2026](https://www.juntadeandalucia.es/boja/2026/82/BOJA26-082-00021-5609-01_00336846.pdf) (BOJA núm. 82, de 30-04-2026), sistema Hoj@ y carteles
 
 **Agencia Tributaria**
 

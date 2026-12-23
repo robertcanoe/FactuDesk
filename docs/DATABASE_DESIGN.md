@@ -87,7 +87,7 @@ CREATE TABLE migracion (
   aplicada_en  TEXT NOT NULL
 ) STRICT;
 
--- Preferencias sueltas: régimen fiscal, tiempo de bloqueo, carpeta de PDF, frecuencia de copias...
+-- Preferencias sueltas: régimen fiscal, año de inicio, si hay local abierto al público, tiempo de bloqueo, carpeta de PDF, frecuencia de copias...
 CREATE TABLE ajuste (
   clave          TEXT PRIMARY KEY,
   valor          TEXT NOT NULL,
@@ -109,6 +109,7 @@ CREATE TABLE emisor_version (
   email            TEXT,
   web              TEXT,
   iban             TEXT,
+  texto_pie        TEXT,                   -- hojas de reclamaciones, protección de datos, número de colegiado…
   logo             BLOB,
   logo_mime        TEXT,
   creado_en        TEXT NOT NULL
@@ -206,7 +207,7 @@ CREATE TABLE cliente (
   provincia         TEXT,
   pais              TEXT NOT NULL DEFAULT 'ES' CHECK (length(pais) = 2),
   email             TEXT,
-  acepta_email      INTEGER NOT NULL DEFAULT 0 CHECK (acepta_email IN (0,1)),
+  email_aceptado_en TEXT,                  -- cuándo aceptó recibir facturas por correo; NULL = no consta. A un particular hay que pedírselo expresamente
   telefono          TEXT,
   observaciones     TEXT,
   lleva_retencion   INTEGER NOT NULL DEFAULT 0 CHECK (lleva_retencion IN (0,1)),
@@ -799,7 +800,7 @@ SELECT f.id AS factura_id, f.num_serie, f.cliente_id, f.cliente_nombre, f.fecha_
        coalesce(c.cobrado_c, 0)                   AS cobrado_c,
        f.total_pagar_c - coalesce(c.cobrado_c, 0) AS pendiente_c,
        CASE WHEN f.total_pagar_c - coalesce(c.cobrado_c, 0) = 0 THEN 'COBRADA'
-            WHEN f.total_pagar_c < 0                            THEN 'A_DEVOLVER'
+            WHEN f.total_pagar_c - coalesce(c.cobrado_c, 0) < 0 THEN 'A_DEVOLVER'
             WHEN coalesce(c.cobrado_c, 0) <> 0                  THEN 'PARCIAL'
             ELSE 'PENDIENTE' END                  AS situacion
   FROM factura f
@@ -938,8 +939,12 @@ Las compensaciones mueven saldo entre dos facturas. No son dinero recibido y **n
 | Abono de −24,20 € sobre una factura de 121 € sin cobrar | En el abono: compensación −24,20 → queda a 0. En la original: +24,20 → quedan 96,80 por cobrar |
 | El mismo abono, con la original ya cobrada | Ninguno: el abono queda en «a devolver» −24,20. Al devolver el dinero se registra una devolución de −24,20 |
 | Rectificativa **por sustitución** de una factura de 121 € con 50 € cobrados | En la original: +71 → queda a 0. En la nueva: +50 → hereda lo ya cobrado |
+| Sustitución a la baja (302,50 → 275 €) de una factura **ya cobrada** | En la original, nada. En la nueva: +302,50 → queda «a devolver» 27,50 |
 
-Regla general: se compensa como máximo lo pendiente de la factura original.
+Regla para programarlo, siendo `p` lo pendiente de la original y `c` lo cobrado:
+
+- **Por diferencias**, con un abono de importe `a` (negativo): `x = min(−a, p)`. Si `x > 0`, compensación `−x` en el abono y `+x` en la original.
+- **Por sustitución:** compensación `+p` en la original y `+c` en la nueva. Las que den 0 no se crean.
 
 ### 8.3 Importar el histórico
 

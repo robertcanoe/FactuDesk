@@ -1,28 +1,45 @@
 # Plan de desarrollo
 
-Quince fases hasta la versión 1.0 (de la 0 a la 14) y una posterior con fecha legal. Cada una deja algo que se puede probar. Las tareas concretas están en
+Quince fases hasta la versión 1.0 (de la 0 a la 14) y una posterior con fecha legal. Cada una deja algo que se puede probar. Las tareas sueltas, con su casilla, están en
 [TODO.md](TODO.md).
 
-**Nada de esto está empezado.** El plan espera la aprobación del usuario y sus respuestas a las [decisiones pendientes](PROJECT_OVERVIEW.md#7-decisiones-pendientes).
+**Nada de esto está empezado.** Espera el visto bueno del usuario.
 
-## 1. Reglas para quien implemente
+## 1. Cómo se trabaja
 
-1. **Una fase cada vez, en orden.** No se pasa a la siguiente si falta un criterio de aceptación. Si uno no se puede comprobar (por ejemplo, porque falta un certificado), se
-   dice y se deja abierto: **no se marca como hecho**.
-2. **Leer antes** [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md) y volver a comprobar los plazos y las versiones de los documentos de la AEAT. Si han cambiado, primero se actualiza la
-   documentación.
+### El ciclo de cada fase
+
+1. **Visto bueno** del usuario para empezarla.
+2. **Leer** lo que dice «Leer antes» y comprobar que están tomadas las [decisiones](PROJECT_OVERVIEW.md#7-decisiones) que necesita.
+3. **Escribir las pruebas** de los criterios de aceptación, y después el código.
+4. **Comprobar** cada criterio, uno a uno. Si alguno no se puede comprobar (falta un certificado, por ejemplo), se dice y se queda abierto: **no se marca como hecho**.
+5. **Actualizar** la documentación y `TODO.md` en el mismo cambio.
+6. **Parar y enseñar** qué hay, con capturas, el resultado de las pruebas y lo que falta. La siguiente fase no empieza sin otro visto bueno.
+
+### Reglas
+
+1. **Una fase cada vez, en orden.**
+2. **Nada provisional.** No se entrega algo «para que funcione de momento» y rehacerlo después. Si una pieza no está lista, esa opción no aparece en pantalla.
 3. **Nada de cumplimiento aparente.** Hasta la [puerta de producción](#4-puerta-de-producción), el programa no emite facturas reales, no pone la leyenda VERI\*FACTU y
    no incluye una declaración responsable.
-4. **Pruebas junto al código.** En cálculo, numeración, registros y copias, la prueba se escribe **antes**.
+4. **Comprobar la ley al empezar:** plazos y versiones de los documentos de la AEAT. Si han cambiado, primero se actualiza [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md).
 5. **Sin dependencias nuevas** sin justificar por qué, su licencia y qué alternativa se descartó.
 6. **Sin funciones no pedidas.** Las buenas ideas van a la sección «Ideas» de `TODO.md`.
-7. **El repositorio es público.** El README avisa de que el programa está en desarrollo y no sirve para facturar, y no se publica ningún instalador antes de la puerta de producción.
-   Ofrecer un programa sin adaptar está sancionado.
-8. **Datos ficticios** en pruebas, ejemplos y capturas. Nunca NIF, certificados ni facturas reales en el repositorio.
+7. **El repositorio es público.** El README avisa de que está en desarrollo y de que es de uso propio. No se publican instaladores ([por qué](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)).
+8. **Datos ficticios** en pruebas, ejemplos y capturas. Nunca NIF, certificados, contraseñas ni facturas reales, tampoco dentro de una captura o de una respuesta de la AEAT.
 9. Si la documentación y la realidad se contradicen, se corrige la documentación en el mismo cambio.
 
 **Terminado significa:** criterios cumplidos y comprobados, pruebas en verde en Linux y Windows, sin avisos del compilador, textos en español revisados, documentación al día y una
 captura de cada pantalla nueva.
+
+### Dónde se prueba cada cosa
+
+| Lugar | Qué se prueba allí | Fases |
+|---|---|---|
+| Linux | Cálculo, base de datos, registros, PDF e interfaz sin pantalla, con capturas | Todas |
+| Windows en la integración continua | Lo mismo, más instalación y protección de claves | Todas |
+| **Un ordenador real con Windows 11** | Certificado, impresora, instalación, bloqueo de programas sin firma y correo | 0, 5, 6, 7, 10, 13 y 14 |
+| **Entorno de pruebas de la AEAT**, con un certificado real | Envío, corrección y consulta | 0, 6, 7 y 8 |
 
 ## 2. Orden y dependencias
 
@@ -55,7 +72,7 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 
 | Hito | Tras la fase | Qué demuestra |
 |---|---|---|
-| H1 | 4 | Se crea un borrador y se ve en PDF. Primera opinión real sobre la interfaz |
+| H1 | 4 | Se elige un cliente, se crea un borrador y se ve en PDF. Primera opinión real sobre la interfaz |
 | H2 | 6 | El entorno de pruebas de la AEAT acepta una factura |
 | H3 | 7 | Se destruye el equipo y se recupera todo en otro |
 | H4 | 14 | Versión 1.0 |
@@ -64,29 +81,53 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 
 El tamaño es relativo (S, M, L, XL). No se dan plazos: dependen de quién lo haga y con cuánta dedicación.
 
+Los requisitos `L-xx` son los de la [matriz legal](LEGAL_REQUIREMENTS.md#10-matriz-de-requisitos), y los casos `C-xx`, los de [TEST_CASES.md](TEST_CASES.md). En «Archivos», las rutas parten de `src/FactuDesk.`
+salvo que empiecen por otra carpeta. Las listas orientan: si al programar aparece una división mejor, se usa y se corrige aquí.
+
 ---
 
 ### Fase 0 · Preparación y pruebas técnicas — M
 
 **Objetivo.** Repositorio listo y dudas técnicas resueltas con experimentos desechables, no con suposiciones.
 
-**Módulos.** Estructura de la solución, `global.json`, `Directory.Packages.props`, `.editorconfig`, integración continua, `recursos/aeat/`. Los experimentos van en `experimentos/` y se borran al terminar.
+**Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §3, §4, §6 y §14.
+
+**Archivos.**
+
+```text
+FactuDesk.slnx                         Solución
+global.json                            Versión exacta del SDK de .NET 10
+Directory.Build.props                  Nulos comprobados, avisos como errores, analizadores
+Directory.Packages.props               Versiones de todos los paquetes, en un solo sitio, con archivo de bloqueo
+.editorconfig · .gitattributes · .gitignore
+.github/workflows/ci.yml               Compilar, probar, formato y auditoría, en Linux y Windows
+src/FactuDesk.{Dominio,Aplicacion,Fiscal.Verifactu,Infraestructura,Escritorio}/
+tests/FactuDesk.{Dominio,Aplicacion,Fiscal,Infraestructura,Escritorio}.Pruebas/
+recursos/aeat/                         XSD, WSDL y PDF oficiales, y FUENTES.md con dirección, fecha y SHA-256
+experimentos/E1 … E6/                  Desechables: se borran al cerrar la fase
+docs/EXPERIMENTS.md                    Resultado real de cada experimento
+```
 
 **Funcionalidades.** Ninguna para el usuario. Seis experimentos:
 
-| N.º | Pregunta | Se acepta si… |
-|---|---|---|
-| E1 | ¿Conecta .NET con el entorno de pruebas de la AEAT usando un certificado del almacén de Windows con clave **no exportable**? | La AEAT responde a un envío, aunque sea con error de contenido |
-| E2 | ¿Se cifra SQLite, se copia en caliente con la API de copia y se abre en **otro** equipo solo con la clave de recuperación? | `integrity_check` correcto y todas las filas iguales |
-| E3 | ¿Sale el QR a 35 mm al imprimir, y lo lee un móvil? | Medido con regla en dos impresoras; el servicio de pruebas lo interpreta |
-| E4 | ¿Es cómodo el editor de líneas en Avalonia, solo con teclado? | Diez líneas sin tocar el ratón, y capturas generadas en Linux |
-| E5 | ¿Instala y actualiza Velopack sin permisos de administrador ni tocar los datos? | De 0.0.1 a 0.0.2 conservando la base de datos. La marca de instalación sobrevive a la actualización y no a la desinstalación |
-| E6 | ¿Cabe todo en los objetivos de arranque y memoria? | Menos de 3 s y menos de 250 MB |
+| N.º | Pregunta | Cómo | Se acepta si… | Dónde |
+|---|---|---|---|---|
+| E1 | ¿Conecta .NET con el entorno de pruebas de la AEAT usando un certificado del almacén de Windows con clave **no exportable**? | Programa de consola que envía el [registro de ejemplo](ARCHITECTURE.md#registro-de-alta-de-ejemplo) con el certificado elegido | La AEAT responde, aunque sea con error de contenido | PC con certificado |
+| E2 | ¿Se cifra SQLite, se copia en caliente con la API de copia y se abre en **otro** equipo solo con la clave de recuperación? | Crear la base del diseño, cifrarla, copiarla mientras otro hilo escribe y abrirla en otra máquina | `integrity_check` correcto, todas las filas iguales, y sin clave no se abre | Linux y Windows |
+| E3 | ¿Sale el QR a 35 mm al imprimir, y lo lee un móvil? | Imprimir un PDF de prueba al 100 % en dos impresoras | Medido con regla: 35 ± 1 mm. El servicio de pruebas lo interpreta | PC con impresora |
+| E4 | ¿Es cómodo el editor de líneas en Avalonia, solo con teclado? | Prototipo de la tabla de líneas con sugerencias | Diez líneas sin tocar el ratón, y capturas generadas en Linux | Linux |
+| E5 | ¿Instala y actualiza Velopack sin permisos de administrador ni tocar los datos? ¿**Deja Windows ejecutar un programa sin firmar**? | Versiones 0.0.1 y 0.0.2 desde una carpeta. En el ordenador del autónomo, mirar el control inteligente de aplicaciones | Conserva los datos. La marca de instalación sobrevive a la actualización y no a la desinstalación. El programa arranca en el ordenador real | Windows y PC real |
+| E6 | ¿Cabe todo en los objetivos de arranque y memoria? | Ventana vacía con todas las bibliotecas cargadas | Menos de 3 s y menos de 250 MB | Windows |
 
-**Dependencias.** Decisiones D-01, D-02, D-03 y D-12. Un certificado electrónico real y un Windows 11 para E1, E3 y E5.
+**Dependencias.** Para empezar, solo la aprobación. Para **terminar**, D-07 (certificado) y D-10 (ordenador con Windows 11 e impresora). E2, E4, E6 y la preparación no los necesitan.
 
-**Aceptación.** Informe breve de cada experimento con su resultado real. Decisión de interfaz confirmada o cambiada a WPF. La integración continua compila y prueba en Linux y Windows. Las especificaciones de la AEAT descargadas llevan fecha y suma de
-comprobación.
+**Aceptación.**
+
+- `docs/EXPERIMENTS.md` recoge cada experimento con su resultado real, también si sale mal.
+- Avalonia, el cifrado y la instalación quedan confirmados, o cambiados con su motivo.
+- La integración continua compila y prueba en Linux y Windows, y falla ante un aviso, un formato incorrecto o una vulnerabilidad conocida.
+- Las especificaciones de la AEAT descargadas llevan fecha y suma de comprobación.
+- `experimentos/` ya no está en el repositorio.
 
 **Pruebas.** Los propios experimentos.
 
@@ -96,7 +137,23 @@ comprobación.
 
 **Objetivo.** El núcleo que no puede fallar, sin pantallas.
 
-**Módulos.** `Dominio/Dinero`, `Dominio/Calculo`, `Dominio/Identificadores`, `Infraestructura/BaseDatos`, `Infraestructura/Migraciones/001_inicial.sql`, `Infraestructura/Auditoria`, `Infraestructura/Claves`.
+**Leer antes.** [DATABASE_DESIGN.md](DATABASE_DESIGN.md) entero, [ARCHITECTURE.md §8](ARCHITECTURE.md#8-reglas-de-cálculo) y [§12.3](ARCHITECTURE.md#123-la-clave-de-recuperación), y [TEST_CASES.md](TEST_CASES.md) §1 y §3.
+
+**Requisitos legales.** L-09, L-15, L-16, L-17, L-21.
+
+**Archivos.**
+
+```text
+Dominio/Dinero/                        Importe.cs, Porcentaje.cs, Redondeo.cs
+Dominio/Calculo/                       CalculadoraFactura.cs, LineaCalculo.cs, ResultadoCalculo.cs
+Dominio/Identificadores/               Nif.cs, NifIva.cs
+Dominio/Tiempo/                        IReloj.cs
+Aplicacion/Contratos/                  IUnidadDeTrabajo.cs, IProteccionSecretos.cs
+Infraestructura/BaseDatos/             ConexionBaseDatos.cs, UnidadDeTrabajo.cs, Migrador.cs
+Infraestructura/Migraciones/           001_inicial.sql, copiado de DATABASE_DESIGN.md
+Infraestructura/Claves/                ClaveBaseDatos.cs, ClaveRecuperacion.cs, ProteccionWindows.cs
+Infraestructura/Auditoria/             RegistroAuditoria.cs
+```
 
 **Funcionalidades.** Importes y redondeo. Cálculo completo de una factura. Validación de NIF, NIE, CIF y NIF-IVA. Migraciones. Apertura cifrada. Auditoría encadenada. Generación y uso de la clave de
 recuperación.
@@ -105,10 +162,11 @@ recuperación.
 
 **Aceptación.**
 
-- El ejemplo y los casos límite de [ARCHITECTURE.md §8](ARCHITECTURE.md#8-reglas-de-cálculo) dan exactamente esos céntimos.
+- Los casos C-01 a C-16 dan exactamente esos céntimos, y la tabla de NIF, ese resultado.
 - Las 78 comprobaciones de [DATABASE_DESIGN.md §9](DATABASE_DESIGN.md#9-comprobaciones-realizadas) son pruebas automáticas en verde, **con la base cifrada**.
 - Un archivo cifrado no se abre sin clave y se abre en otro equipo con la clave de recuperación.
 - Alterar una fila de `auditoria` por fuera se detecta.
+- El programa se niega a abrir una base más nueva que él o con una migración modificada.
 
 **Pruebas.** Unitarias; de propiedades (con importes al azar, los totales siempre cuadran); migración desde vacío; proceso muerto a mitad de escritura.
 
@@ -118,18 +176,34 @@ recuperación.
 
 **Objetivo.** Una aplicación que se abre, se configura y se entiende.
 
-**Módulos.** `Escritorio/Arranque`, `Escritorio/Tema`, `Escritorio/Navegacion`, `Escritorio/Asistente`, `Escritorio/Configuracion`, `Aplicacion/Emisor`, `Aplicacion/Series`.
+**Leer antes.** [UX_UI_PLAN.md](UX_UI_PLAN.md) §1 a §4, §5.1 y §5.13. [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md) §4.7, §4.8 y §4.15.
 
-**Funcionalidades.** Barra lateral, tema, instancia única y avisos. Asistente inicial, salvo los pasos de Hacienda y copias, que se completan en las fases 6 y 7. Mis datos, logotipo, impuestos, numeración y formas de pago. Creación automática de las series del
+**Requisitos legales.** L-02, L-28, L-29.
+
+**Archivos.**
+
+```text
+Escritorio/Arranque/                   Program.cs, App.axaml, Composicion.cs, InstanciaUnica.cs
+Escritorio/Tema/                       Colores.axaml, Tipografia.axaml, Controles.axaml
+Escritorio/Comun/                      Aviso, EtiquetaEstado, CampoImporte, CampoFecha, CampoNif, PanelLateral, EstadoVacio
+Escritorio/Navegacion/                 VentanaPrincipal.axaml, BarraLateral.axaml, Navegador.cs
+Escritorio/Asistente/                  Asistente, un archivo por paso, RespuestasFiscales.cs
+Escritorio/Configuracion/              MisDatos, Impuestos, Numeracion, FormasDePago
+Aplicacion/Emisor/                     GuardarDatosEmisor.cs, PerfilFiscal.cs, TextoAlPie.cs
+Aplicacion/Series/                     GuardarSerie.cs, CrearSeriesDelAnio.cs
+```
+
+**Funcionalidades.** Barra lateral, tema, instancia única y avisos. Asistente inicial, salvo los pasos de Hacienda y copias, que se completan en las fases 6 y 7. Mis datos, logotipo, texto al pie, impuestos, numeración y formas de pago. Creación automática de las series del
 año nuevo.
 
-**Dependencias.** Fase 1.
+**Dependencias.** Fase 1. Decisión D-04 (actividad, régimen de IVA y si hay local).
 
 **Aceptación.**
 
 - Cerrar el asistente a mitad y volver continúa donde estaba.
 - Indicar un territorio o un régimen de IVA no cubierto detiene el asistente con una explicación.
 - Con inicio de actividad en 2026, el 1-1-2029 (reloj simulado) la retención propuesta pasa del 7 % al 15 %, y se avisa.
+- Sin local abierto al público, el texto al pie incluye la información sobre hojas de quejas.
 - Cambiar «Mis datos» crea una versión nueva y conserva la anterior.
 - El 1 de enero (con el reloj simulado) aparecen las series del año sin intervención.
 - Todo se maneja con teclado y se ve bien al 100, 150 y 200 %.
@@ -142,18 +216,33 @@ año nuevo.
 
 **Objetivo.** Fichas que después ahorran trabajo al facturar.
 
-**Módulos.** `Aplicacion/Clientes`, `Aplicacion/Articulos`, sus repositorios y vistas.
+**Leer antes.** [UX_UI_PLAN.md](UX_UI_PLAN.md) §5.9 y §5.11. [DATABASE_DESIGN.md §4.2](DATABASE_DESIGN.md#42-fichas).
 
-**Funcionalidades.** Crear, editar, buscar, archivar y bloquear clientes. Validación del NIF al escribir y aviso de duplicados. Productos y servicios. Exportar los datos de un cliente. Importar clientes desde CSV o Excel (si D-09 lo requiere).
+**Requisitos legales.** L-27.
 
-**Dependencias.** Fase 2.
+**Archivos.**
+
+```text
+Dominio/Clientes/                      Cliente.cs, TipoCliente.cs
+Dominio/Texto/                         Normalizador.cs: minúsculas y sin tildes, para buscar
+Aplicacion/Clientes/                   GuardarCliente, BuscarClientes, ArchivarCliente, BloquearCliente, ExportarDatosDeCliente
+Aplicacion/Articulos/                  GuardarArticulo, BuscarArticulos
+Infraestructura/BaseDatos/             RepositorioClientes.cs, RepositorioArticulos.cs
+Escritorio/Clientes/                   ListaClientes, FichaCliente, FormularioCliente
+Escritorio/Articulos/                  ListaArticulos, FormularioArticulo
+```
+
+**Funcionalidades.** Crear, editar, buscar, archivar y bloquear clientes. Validación del NIF al escribir y aviso de duplicados. Fecha de aceptación del correo. Productos y servicios. Exportar los datos de un cliente. Importar clientes desde CSV o Excel (si D-09 lo requiere).
+
+**Dependencias.** Fase 2. Decisiones D-06 y D-09.
 
 **Aceptación.**
 
 - Busca «garcia» y encuentra «García»; busca por parte del NIF.
 - Con 5.000 clientes, los resultados salen en menos de 0,2 s.
-- Un particular se crea sin retención; una empresa, según la configuración fiscal.
+- Un particular se crea sin retención; una empresa y una comunidad de propietarios, según la configuración fiscal.
 - Cambiar un precio no altera documentos anteriores.
+- Un cliente con facturas no se puede eliminar, y se explica por qué.
 
 **Pruebas.** Unitarias de búsqueda y NIF, interfaz, rendimiento con datos generados.
 
@@ -161,20 +250,34 @@ año nuevo.
 
 ### Fase 4 · Borradores y vista previa — L
 
-**Objetivo.** La pantalla más importante: escribir una factura rápido y sin dudas.
+**Objetivo.** La pantalla más importante: elegir cliente y escribir una factura rápido y sin dudas.
 
-**Módulos.** `Aplicacion/Facturas/Borradores`, `Escritorio/Facturas/Editor`, `Infraestructura/Pdf`, `Escritorio/VistaPrevia`.
+**Leer antes.** [UX_UI_PLAN.md](UX_UI_PLAN.md) §5.4, §5.5, §6 y §10. [ARCHITECTURE.md §10](ARCHITECTURE.md#10-pdf-e-impresión).
 
-**Funcionalidades.** Editor completo, guardado automático, líneas desde el catálogo, precio con IVA incluido, descuentos, retención, casos especiales de IVA. Duplicar una factura anterior. Descartar y recuperar. PDF de borrador con marca de agua. Avisos de plazo de pago y de expedición.
+**Requisitos legales.** L-03, L-20, L-23.
+
+**Archivos.**
+
+```text
+Dominio/Facturas/                      Factura.cs, LineaFactura.cs, EstadoFactura.cs, ReglasEmision.cs
+Aplicacion/Facturas/                   GuardarBorrador, DescartarBorrador, DuplicarComoBorrador, VistaPrevia
+Infraestructura/BaseDatos/             RepositorioFacturas.cs
+Infraestructura/Pdf/                   PlantillaA41.cs, GeneradorPdf.cs, VisorPaginas.cs, Fuentes/
+Escritorio/Facturas/Editor/            ElegirCliente, EditorFactura, LineasFactura, Totales, MasOpciones
+Escritorio/Facturas/Previa/            VistaPrevia, ComprobacionesPrevias
+```
+
+**Funcionalidades.** Elegir cliente entre los últimos o crearlo. Editor completo, guardado automático y botón «Guardar borrador», líneas desde el catálogo, precio con IVA incluido, descuentos, retención, casos especiales de IVA. Duplicar una factura anterior. Descartar y recuperar. PDF de borrador con marca de agua. Avisos de plazo de pago y de expedición.
 
 **Dependencias.** Fase 3.
 
 **Aceptación.**
 
 - Cerrar el programa a mitad de una factura no pierde nada escrito hace más de dos segundos.
+- «Guardar borrador» y volver al día siguiente deja la factura igual.
 - Diez líneas con teclado, sin ratón.
-- Pantalla y PDF muestran siempre los mismos importes.
-- Un precio de 100,00 € con IVA incluido avisa de que el total será 99,99 €.
+- Pantalla y PDF muestran siempre los mismos importes, con los casos C-01 a C-16.
+- El caso C-05 avisa de que el total será 99,99 €.
 - El borrador no lleva número ni QR y dice «sin validez fiscal».
 - Duplicar copia el contenido, **no** el número, las fechas ni los cobros.
 - **Dos personas ajenas al proyecto** rellenan una factura sin ayuda. Se corrige lo que falle antes de seguir.
@@ -187,20 +290,38 @@ año nuevo.
 
 **Objetivo.** Convertir un borrador en una factura definitiva, inalterable y con su registro encadenado. Aún sin enviarlo.
 
-**Módulos.** `Aplicacion/Facturas/EmitirFactura`, `Fiscal.Verifactu/{Registros,Huella,Cadena,Qr,Esquemas}`, `Infraestructura/Impresion`, `Escritorio/Facturas/{Emision,Detalle,Lista}`.
+**Leer antes.** [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md) §6.1 a §6.4, §6.8 y §8. [ARCHITECTURE.md](ARCHITECTURE.md) §7 y §9. [DATABASE_DESIGN.md §8.1](DATABASE_DESIGN.md#81-emitir).
+
+**Requisitos legales.** L-01, L-03, L-04, L-05, L-06, L-09, L-13, L-14, L-17, L-28, L-29.
+
+**Archivos.**
+
+```text
+Fiscal.Verifactu/Entorno.cs            Direcciones y datos del productor, fijados al compilar
+Fiscal.Verifactu/Registros/            RegistroAlta.cs, GeneradorRegistros.cs, EscritorXml.cs
+Fiscal.Verifactu/Huella/               CalculadoraHuella.cs
+Fiscal.Verifactu/Cadena/               Cadena.cs, NumeroInstalacion.cs
+Fiscal.Verifactu/Qr/                   UrlQr.cs
+Fiscal.Verifactu/Esquemas/             ValidadorXsd.cs, con los XSD de recursos/aeat incrustados
+Aplicacion/Facturas/                   EmitirFactura.cs, GenerarDuplicado.cs, ListarFacturas.cs, DetalleFactura.cs
+Infraestructura/Pdf/                   CodigoQr.cs, MarcaDuplicado.cs
+Infraestructura/Impresion/             ImpresoraWindows.cs
+Infraestructura/Archivos/              CopiaEnDocumentos.cs
+Escritorio/Facturas/                   Emitida, ListaFacturas, DetalleFactura
+```
 
 **Funcionalidades.** Emisión en una transacción. Numeración. Registro de alta en XML, huella y encadenamiento. QR y leyenda. PDF definitivo guardado y copiado en Documentos. Impresión. Listado con búsqueda, filtros y orden. Detalle con historial. Duplicado.
 
-**Dependencias.** Fase 4.
+**Dependencias.** Fase 4. Decisión D-05 (tiques).
 
 **Aceptación.**
 
-- Los **tres vectores de huella de la AEAT** coinciden.
-- Todos los XML generados son válidos contra los XSD vigentes. Se prueban IVA único y múltiple, exención, inversión del sujeto pasivo, UE, exportación, recargo y retención.
+- Los **tres vectores de huella de la AEAT** coinciden, y el XML de C-02 es idéntico al de [ARCHITECTURE.md §9](ARCHITECTURE.md#registro-de-alta-de-ejemplo).
+- Todos los XML generados son válidos contra los XSD vigentes: los de C-01 a C-16, y un cliente con `&` y tildes en el nombre.
 - 1.000 emisiones seguidas: numeración sin huecos y cadena correcta.
 - **Matar el proceso en cualquier punto** deja todo como antes o la factura completa. Nunca a medias.
 - El QR del PDF se lee y contiene la URL correcta. Mide 35 mm ± 1 mm, arriba, con sus dos textos.
-- El PDF contiene todo lo de la [lista de control legal](LEGAL_REQUIREMENTS.md#8-contenido-obligatorio-de-la-factura).
+- El PDF contiene todo lo de la [lista de control legal](LEGAL_REQUIREMENTS.md#8-contenido-obligatorio-de-la-factura), incluido el texto al pie.
 - `v_incoherencia` está vacía.
 - La compilación de pruebas usa la URL de pruebas y muestra su banda.
 
@@ -212,15 +333,32 @@ año nuevo.
 
 **Objetivo.** Que el envío funcione solo y que los fallos se entiendan.
 
-**Módulos.** `Fiscal.Verifactu/{ClienteAeat,Remision,Respuestas,Certificados,Declaracion}`, `Escritorio/Hacienda`, paso de Hacienda del asistente.
+**Leer antes.** [LEGAL_REQUIREMENTS.md](LEGAL_REQUIREMENTS.md) §6.5 a §6.10 y §9. [UX_UI_PLAN.md §7](UX_UI_PLAN.md#7-mensajes-de-problemas).
+
+**Requisitos legales.** L-07, L-08, L-11, L-19.
+
+**Archivos.**
+
+```text
+Fiscal.Verifactu/Envio/                ClienteAeat.cs, SobreSoap.cs, RemisionPendiente.cs, ControlDeFlujo.cs
+Fiscal.Verifactu/Respuestas/           LectorRespuesta.cs, ErroresAeat.cs: cada código, con su texto comprensible
+Fiscal.Verifactu/Consulta/             ConsultaRegistros.cs
+Fiscal.Verifactu/Censo/                ComprobadorNif.cs
+Fiscal.Verifactu/Declaracion/          DeclaracionResponsable.cs
+Infraestructura/Certificados/          CertificadosWindows.cs
+Infraestructura/SegundoPlano/          ServicioEnvios.cs
+Escritorio/Hacienda/                   ElegirCertificado, EstadoEnvios, DetalleRechazo, Declaracion
+tests/…/ServidorAeatSimulado/          Todas las respuestas posibles, sin red
+docs/evidencias/                       Respuestas del entorno de pruebas, con NIF y nombres tapados
+```
 
 **Funcionalidades.** Elección y prueba del certificado, avisos de caducidad. Envío automático con control de flujo, cola, reintentos e incidencia. Interpretación de respuestas. Consulta. Comprobación del NIF contra el censo. Estado en la barra lateral. Pantalla de declaración responsable, vacía hasta la puerta de producción.
 
-**Dependencias.** Fase 5. Certificado real y acceso al entorno de pruebas.
+**Dependencias.** Fase 5. Certificado real (D-07) y datos del productor (D-14).
 
 **Aceptación.**
 
-- **Una factura real de prueba queda aceptada** en el entorno de pruebas y se localiza escaneando su QR. Se guarda la evidencia.
+- **Una factura de prueba queda aceptada** en el entorno de pruebas y se localiza escaneando su QR. Se guarda la evidencia.
 - También se prueban allí: con errores, rechazada, duplicada, anulación, subsanación y venta con recargo.
 - Sin red se emiten cinco facturas; al volver, se envían en orden y con `Incidencia = S`.
 - Se respeta el tiempo de espera que indica la AEAT.
@@ -237,7 +375,19 @@ año nuevo.
 
 **Objetivo.** Que romper el ordenador no sea una tragedia.
 
-**Módulos.** `Infraestructura/Copias`, `Aplicacion/Copias/{HacerCopia,Restaurar,Conciliar}`, `Escritorio/Copias`, paso de copias del asistente.
+**Leer antes.** [ARCHITECTURE.md §12](ARCHITECTURE.md#12-copias-de-seguridad) entero y [DATABASE_DESIGN.md §8.4](DATABASE_DESIGN.md#84-restaurar-una-copia). [UX_UI_PLAN.md §5.15](UX_UI_PLAN.md#515-copias-y-recuperación).
+
+**Requisitos legales.** L-12, L-15.
+
+**Archivos.**
+
+```text
+Aplicacion/Copias/                     HacerCopia.cs, VerificarCopia.cs, RestaurarCopia.cs, ConciliarConAeat.cs, ExportarTodo.cs, PoliticaConservacion.cs
+Infraestructura/Copias/                InstantaneaSqlite.cs, PaqueteCopia.cs, DestinoCarpeta.cs
+Infraestructura/Pdf/                   HojaRecuperacion.cs
+Infraestructura/SegundoPlano/          ServicioCopias.cs
+Escritorio/Copias/                     Copias, Restaurar, Conciliacion, PasoCopiasAsistente
+```
 
 **Funcionalidades.** Copia automática y manual, varios destinos, verificación, conservación escalonada, avisos. Hoja de recuperación. Restauración con conciliación y número de instalación nuevo. Exportación en formato abierto.
 
@@ -252,6 +402,7 @@ año nuevo.
 - Una copia alterada en un solo byte se rechaza.
 - USB retirado a mitad, disco lleno y carpeta de red caída: aviso claro y ninguna copia anterior dañada.
 - Las copias antiguas se borran según la norma, y nunca la última verificada ni archivos ajenos.
+- La exportación abierta se entiende sin el programa: PDF, Excel y XML.
 
 **Pruebas.** Automáticas de cada fallo y el simulacro, manual, en dos equipos.
 
@@ -261,18 +412,29 @@ año nuevo.
 
 **Objetivo.** Corregir bien sin saber de facturación.
 
-**Módulos.** `Aplicacion/Correcciones`, `Escritorio/Corregir`, ampliación del módulo fiscal.
+**Leer antes.** [LEGAL_REQUIREMENTS.md §7](LEGAL_REQUIREMENTS.md#7-cómo-corregir-una-factura-emitida) y §6.7. [DATABASE_DESIGN.md §8.2](DATABASE_DESIGN.md#82-cobros-cuando-hay-rectificativas). [UX_UI_PLAN.md §5.8](UX_UI_PLAN.md#58-corregir-una-factura).
+
+**Requisitos legales.** L-02, L-10.
+
+**Archivos.**
+
+```text
+Dominio/Correcciones/                  TipoCorreccion.cs, DecisorCorreccion.cs: de «¿qué ha pasado?» a la clave legal
+Aplicacion/Correcciones/               CorregirFactura.cs, AnularFactura.cs, Subsanar.cs, Compensar.cs
+Fiscal.Verifactu/Registros/            RegistroAnulacion.cs, RegistroSubsanacion.cs
+Escritorio/Corregir/                   QueHaPasado, RevisarCorreccion
+```
 
 **Funcionalidades.** Asistente «¿Qué ha pasado?». Rectificativas por diferencias y por sustitución. Anulación. Subsanación tras rechazo. Compensaciones automáticas. Rectificar facturas del programa anterior.
 
-**Dependencias.** Fase 6.
+**Dependencias.** Fase 6. Asesor (D-13) para el criterio `R1`/`R4`.
 
 **Aceptación.**
 
 - Cada fila de la [tabla de correcciones](LEGAL_REQUIREMENTS.md#7-cómo-corregir-una-factura-emitida) genera el documento y el registro previstos, aceptados por la AEAT de pruebas.
-- Se cumplen los importes de la [tabla de compensaciones](DATABASE_DESIGN.md#82-cobros-cuando-hay-rectificativas).
+- La R-2027-0001 y la R-2027-0002 de [TEST_CASES.md §2](TEST_CASES.md#2-un-juego-de-datos-completo) dan los importes y las compensaciones previstos.
 - No se puede anular una factura cobrada o enviada: se explica y se ofrece rectificar.
-- No se puede rectificar por más de lo facturado.
+- No se puede rectificar por más de lo facturado, ni subir el IVA después a un particular.
 - El asesor ha confirmado el criterio `R1`/`R4`.
 
 **Pruebas.** Fiscales con todos los casos, interfaz, entorno de la AEAT.
@@ -283,13 +445,28 @@ año nuevo.
 
 **Objetivo.** Saber quién debe dinero, de un vistazo.
 
-**Módulos.** `Aplicacion/Cobros`, `Escritorio/Cobros`, filtros de la lista y la ficha de cliente.
+**Leer antes.** [UX_UI_PLAN.md](UX_UI_PLAN.md) §5.7 y §5.9. [DATABASE_DESIGN.md §6](DATABASE_DESIGN.md#6-vistas).
 
-**Funcionalidades.** Registrar, anular y devolver. Cobros parciales. Vencidas. Pendiente por cliente. Aviso de efectivo.
+**Requisitos legales.** L-22.
+
+**Archivos.**
+
+```text
+Aplicacion/Cobros/                     RegistrarCobro.cs, AnularCobro.cs, RegistrarDevolucion.cs, SituacionCobros.cs
+Escritorio/Cobros/                     RegistrarCobro, y los filtros de facturas y clientes
+```
+
+**Funcionalidades.** Registrar, anular y devolver. Cobros parciales. Vencidas. «Me deben dinero», por cliente. Aviso de efectivo.
 
 **Dependencias.** Fases 5 y 8.
 
-**Aceptación.** Registrar un cobro completo cuesta dos clics desde la lista. «Vencida» cambia sola al pasar el día. La suma de pendientes por cliente coincide con el total general. No se cobra más de lo pendiente sin confirmarlo. Un cobro anulado deja rastro.
+**Aceptación.**
+
+- Registrar un cobro completo cuesta dos clics desde la lista.
+- «Vencida» cambia sola al pasar el día, con el reloj simulado.
+- Con el juego de datos de prueba, el 30/04/2027 hay 1.193,00 € pendientes, 663,00 € vencidos y 27,50 € a devolver.
+- La suma de pendientes por cliente coincide con el total general.
+- No se cobra más de lo pendiente sin confirmarlo. Un cobro anulado deja rastro.
 
 **Pruebas.** Unitarias con reloj simulado, interfaz.
 
@@ -299,9 +476,21 @@ año nuevo.
 
 **Objetivo.** Enviar la factura sin salir del programa, o con el correo de siempre.
 
-**Módulos.** `Infraestructura/Correo`, `Infraestructura/Secretos`, `Escritorio/Correo`.
+**Leer antes.** [ARCHITECTURE.md §11](ARCHITECTURE.md#11-correo-electrónico), [UX_UI_PLAN.md §5.14](UX_UI_PLAN.md#514-enviar-por-correo) y [LEGAL_REQUIREMENTS.md §4.15](LEGAL_REQUIREMENTS.md#415-clientes-particulares-y-normativa-andaluza).
 
-**Funcionalidades.** Configuración guiada por proveedor con prueba. Envío con PDF y plantilla. Historial. Vía alternativa con el programa de correo del usuario.
+**Requisitos legales.** L-27.
+
+**Archivos.**
+
+```text
+Infraestructura/Secretos/              SecretosWindows.cs: DPAPI, en un archivo fuera de la base de datos
+Infraestructura/Correo/                ClienteSmtp.cs, ProveedoresConocidos.cs, CorreoExterno.cs
+Infraestructura/SegundoPlano/          ServicioCorreo.cs
+Aplicacion/Correo/                     EnviarDocumento.cs, PlantillaMensaje.cs, AceptacionCorreo.cs
+Escritorio/Correo/                     EnviarCorreo, ConfigurarCorreo
+```
+
+**Funcionalidades.** Configuración guiada por proveedor con prueba. Envío con PDF y plantilla. Historial. Vía alternativa con el programa de correo del usuario. Aceptación del cliente.
 
 **Dependencias.** Fase 5. Decisión D-08.
 
@@ -311,6 +500,7 @@ año nuevo.
 - Se niega a enviar sin TLS o con un certificado no válido.
 - Un corte tras enviar el mensaje no provoca un segundo envío automático.
 - El adjunto es idéntico, byte a byte, al PDF original.
+- A un particular sin aceptación anotada se le pide antes de enviar.
 - Sin configurar nada en el programa, la vía alternativa abre el correo habitual del usuario con el mensaje preparado y enseña el PDF para adjuntarlo.
 
 **Pruebas.** Servidor SMTP local, y una cuenta real por cada proveedor que se anuncie como compatible.
@@ -321,13 +511,29 @@ año nuevo.
 
 **Objetivo.** Del presupuesto a la factura sin volver a escribir.
 
-**Módulos.** `Aplicacion/Presupuestos`, `Escritorio/Presupuestos`, plantilla PDF.
+**Leer antes.** [UX_UI_PLAN.md §5.10](UX_UI_PLAN.md#510-presupuestos) y [DATABASE_DESIGN.md §4.3](DATABASE_DESIGN.md#43-presupuestos).
+
+**Requisitos legales.** L-20, L-28, L-29.
+
+**Archivos.**
+
+```text
+Dominio/Presupuestos/                  Presupuesto.cs, EstadoPresupuesto.cs
+Aplicacion/Presupuestos/               GuardarPresupuesto, EntregarPresupuesto, MarcarDecision, ConvertirEnFactura
+Infraestructura/Pdf/                   PlantillaPresupuesto.cs
+Escritorio/Presupuestos/               ListaPresupuestos, EditorPresupuesto, DetallePresupuesto
+```
 
 **Funcionalidades.** Crear, entregar, revisar, aceptar, rechazar, caducar, convertir, enviar e imprimir.
 
 **Dependencias.** Fase 4. El envío por correo, de la 10.
 
-**Aceptación.** El PDF dice «Presupuesto», no lleva QR y no puede confundirse con una factura. Cada revisión entregada se conserva. Al convertir se aplica el IVA vigente ese día y se avisa si ha cambiado. No se factura dos veces. Los enlaces funcionan en ambos sentidos.
+**Aceptación.**
+
+- El PDF dice «Presupuesto», no lleva QR y no puede confundirse con una factura. Muestra el precio final con impuestos y el texto al pie.
+- Cada revisión entregada se conserva.
+- Al convertir se aplica el IVA vigente ese día y se avisa si ha cambiado. No se factura dos veces.
+- Los enlaces entre presupuesto y factura funcionan en ambos sentidos.
 
 **Pruebas.** Unitarias, interfaz, contenido del PDF.
 
@@ -337,7 +543,18 @@ año nuevo.
 
 **Objetivo.** Respuestas claras para el autónomo y datos útiles para su asesor.
 
-**Módulos.** `Aplicacion/Informes`, `Infraestructura/Excel`, `Escritorio/{Inicio,Informes}`.
+**Leer antes.** [UX_UI_PLAN.md](UX_UI_PLAN.md) §5.2 y §5.12. [LEGAL_REQUIREMENTS.md §4.9](LEGAL_REQUIREMENTS.md#49-libros-registro). [TEST_CASES.md §2](TEST_CASES.md#2-un-juego-de-datos-completo).
+
+**Requisitos legales.** L-18.
+
+**Archivos.**
+
+```text
+Aplicacion/Informes/                   ResumenInicio, InformeVentas, InformeIva, InformeRetenciones, InformeCobros, ExportarLibroAeat
+Infraestructura/Excel/                 ExportadorExcel.cs, ExportadorCsv.cs, LibroAeat.cs
+Escritorio/Inicio/                     Inicio, GraficoMeses
+Escritorio/Informes/                   Informes
+```
 
 **Funcionalidades.** Inicio completo. Informes de ventas, clientes, IVA, retenciones y cobros, por mes, trimestre y año. Excel y CSV. Libro de facturas expedidas en el formato de la AEAT.
 
@@ -345,8 +562,8 @@ año nuevo.
 
 **Aceptación.**
 
-- Con un juego de datos calculado a mano, cada cifra coincide al céntimo, incluidas rectificativas, anuladas y sustituidas.
-- El libro exportado **se importa sin errores** en el servicio de la AEAT (Pre303), comprobado con un caso real de prueba.
+- Con el [juego de datos completo](TEST_CASES.md#2-un-juego-de-datos-completo), **cada cifra coincide al céntimo**, incluidas rectificativas, anuladas y sustituidas.
+- El libro exportado **se importa sin errores** en el servicio de la AEAT (Pre303), comprobado con un caso de prueba.
 - El CSV se abre bien en Excel en español: separador, tildes y decimales.
 - Cada informe dice qué incluye y qué no.
 
@@ -356,20 +573,32 @@ año nuevo.
 
 ### Fase 13 · Seguridad, instalación y actualizaciones — L
 
-**Objetivo.** Un programa que se puede entregar.
+**Objetivo.** Un programa que se puede entregar al autónomo.
 
-**Módulos.** `Escritorio/Bloqueo`, `Infraestructura/Actualizaciones`, empaquetado, ayuda, `Fiscal.Verifactu/Declaracion`.
+**Leer antes.** [ARCHITECTURE.md](ARCHITECTURE.md) §13, §14 y §15.
 
-**Funcionalidades.** PIN o contraseña, bloqueo automático y recuperación. Instalador. Actualizaciones con copia previa. Firma, según D-11. Ayuda integrada. Informe para soporte. Plantilla del registro de tratamiento de datos.
+**Requisitos legales.** L-11, L-12, L-15.
+
+**Archivos.**
+
+```text
+Aplicacion/Seguridad/                  Bloqueo.cs, RestablecerPin.cs
+Infraestructura/Actualizaciones/       BuscadorActualizaciones.cs, VerificadorPaquete.cs, MarcaInstalacion.cs
+Escritorio/Bloqueo/                    Bloqueo
+Escritorio/Ayuda/                      Una página por pantalla, y modelos de textos legales
+herramientas/                          publicar.ps1: compila, firma el paquete y lo deja en una carpeta
+```
+
+**Funcionalidades.** PIN o contraseña, bloqueo automático y recuperación. Instalador. Actualización desde carpeta o archivo, con firma propia y copia previa. Ayuda integrada. Informe para soporte. Plantilla del registro de tratamiento de datos.
 
 **Dependencias.** Fases 7, 10, 11 y 12.
 
 **Aceptación.**
 
-- Instala en un Windows 11 limpio y sin permisos de administrador.
+- Instala en un Windows 11 limpio y sin permisos de administrador, y **arranca en el ordenador del autónomo**.
 - Desinstalar no borra datos, y reinstalar los encuentra, con un número de instalación nuevo. Actualizar conserva el número.
 - Actualizar desde la versión anterior conserva todo; si la migración falla, se vuelve a la copia.
-- Se rechaza una actualización manipulada o firmada por otro.
+- Se rechaza una actualización manipulada o firmada con otra clave.
 - Una compilación de publicación **falla** si faltan los datos del productor.
 - El informe para soporte no contiene datos personales.
 - Revisión de seguridad hecha, sin problemas graves abiertos.
@@ -382,12 +611,22 @@ año nuevo.
 
 **Objetivo.** Comprobar con la realidad.
 
+**Leer antes.** [UX_UI_PLAN.md §11](UX_UI_PLAN.md#11-cómo-se-comprueba).
+
+**Archivos.** Ninguno nuevo, salvo `Aplicacion/Importacion/` si D-09 pide traer el histórico.
+
 **Funcionalidades.** Ninguna nueva. Importación del histórico, si D-09 lo pide.
 
 **Dependencias.** Puerta de producción superada.
 
-**Aceptación.** Pruebas de [UX_UI_PLAN.md §11](UX_UI_PLAN.md#11-cómo-se-comprueba) con tres personas. Un trimestre de uso real, contrastado con el asesor al presentar los impuestos. Ningún fallo abierto que afecte a importes, numeración, registros o copias. Un simulacro de restauración hecho por el propio
-usuario.
+**Aceptación.**
+
+- Las pruebas de uso, con tres personas, dan el resultado previsto.
+- Un trimestre de uso real, contrastado con el asesor al presentar los impuestos.
+- Ningún fallo abierto que afecte a importes, numeración, registros o copias.
+- Un simulacro de restauración hecho por el propio autónomo.
+
+**Pruebas.** Uso real.
 
 ---
 
@@ -395,13 +634,19 @@ usuario.
 
 **Objetivo.** Cumplir la obligación que empieza el **6 de octubre de 2028**. Conviene **empezarla a principios de 2028**, y no antes de que la AEAT cierre las especificaciones.
 
-**Módulos.** `Fiscal.FacturaElectronica/{Ubl,Spfe}`, ampliación de la emisión y del detalle.
+**Leer antes.** [LEGAL_REQUIREMENTS.md §4.5](LEGAL_REQUIREMENTS.md#45-factura-electrónica-entre-empresas-ley-182022-rd-2382026-y-orden-hac10282026), y las especificaciones de la SPFE que existan entonces.
+
+**Requisitos legales.** L-24.
+
+**Archivos.** Biblioteca nueva, `Fiscal.FacturaElectronica/{Ubl,Spfe}`, y ampliación de la emisión y del detalle.
 
 **Funcionalidades.** Generar la factura en UBL según EN 16931, con los datos que falten (categorías de IVA y tipo de retención). Enviarla a la solución pública con el certificado. Consultar si el cliente la acepta y la paga. Distinguir a quién se le manda electrónica y a quién PDF.
 
 **Dependencias.** Fase 14. Especificaciones de la SPFE y confirmación de que un programa de escritorio puede conectarse directamente.
 
 **Aceptación.** Se definirá entonces. Como mínimo: aceptación en el entorno de pruebas de la SPFE, y que ninguna factura a una empresa española salga solo en PDF desde esa fecha.
+
+**Pruebas.** Se definirán entonces.
 
 **Plan B:** si la conexión directa no fuera posible, exportar la factura para subirla al formulario gratuito de la AEAT, o integrarse con una plataforma privada.
 
@@ -413,7 +658,7 @@ Antes de emitir **la primera factura real**, todas:
 - [ ] Plazos y especificaciones de la AEAT comprobados de nuevo ese mismo mes
 - [ ] Evidencias de la aceptación en el entorno de pruebas de la AEAT
 - [ ] Un asesor fiscal ha revisado `LEGAL_REQUIREMENTS.md`, el PDF de una factura y una rectificativa
-- [ ] Declaración responsable completa, con los datos reales del productor, **suscrita por esa persona**
+- [ ] Declaración responsable completa, con los datos reales del productor (D-14), **suscrita por esa persona**
 - [ ] Simulacro de restauración superado en otro equipo
 - [ ] Certificado del autónomo instalado y probado en producción
 - [ ] Copia automática funcionando en un disco distinto, y hoja de recuperación impresa y guardada

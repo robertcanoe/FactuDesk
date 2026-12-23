@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
+using FactuDesk.Dominio.Texto;
 
 namespace FactuDesk.Aplicacion.Documentos;
 
 /// <summary>Cómo se escriben importes, cantidades y fechas para una persona. Un solo sitio para la pantalla y el papel.</summary>
-public static class Formato
+public static partial class Formato
 {
     public const string EspacioDuro = "\u00A0";
     private static readonly CultureInfo Es = CrearCultura();
@@ -30,6 +32,53 @@ public static class Formato
 
     /// <summary>Entiende «1.234,56», «1234.56», «12,5 €» y operaciones sencillas como «3*14,95».</summary>
     public static bool TryImporte(string? texto, out decimal valor) => Calculadora.TryEvaluar(texto, out valor);
+
+    /// <summary>
+    /// Entiende una fecha como la escribe cada uno: «15/1/2027», «15-1-27», «15.01», «150127», «15 de enero» o «ayer». Sin año, es el que la deja más
+    /// cerca de <paramref name="cerca"/>.
+    /// </summary>
+    public static bool TryFecha(string? texto, DateOnly cerca, out DateOnly fecha)
+    {
+        fecha = default;
+        var t = Normalizador.ParaBuscar(texto ?? "").Trim().TrimEnd('.');
+        var relativa = t switch { "hoy" => 0, "ayer" => -1, "manana" => 1, _ => (int?)null };
+        if (relativa is { } dias)
+        {
+            fecha = cerca.AddDays(dias);
+            return true;
+        }
+
+        var m = FechaSeguida().Match(t) is { Success: true } seguida ? seguida : FechaSeparada().Match(t);
+        if (!m.Success) return false;
+        var dia = int.Parse(m.Groups["d"].Value, CultureInfo.InvariantCulture);
+        var mes = m.Groups["m"].Value is var escrito && char.IsAsciiDigit(escrito[0]) ? int.Parse(escrito, CultureInfo.InvariantCulture)
+            : Enumerable.Range(1, 12).FirstOrDefault(n => escrito.Length >= 3 && Normalizador.ParaBuscar(Mes(n)).StartsWith(escrito, StringComparison.Ordinal));
+        if (m.Groups["a"] is { Success: true, Value: var a })
+        {
+            var anio = int.Parse(a, CultureInfo.InvariantCulture);
+            return Existe(a.Length == 2 ? 2000 + anio : anio, mes, dia, out fecha);
+        }
+
+        var posibles = new List<DateOnly>();
+        for (var anio = cerca.Year - 1; anio <= cerca.Year + 1; anio++) if (Existe(anio, mes, dia, out var f)) posibles.Add(f);
+        if (posibles.Count == 0) return false;
+        fecha = posibles.MinBy(f => Math.Abs(f.DayNumber - cerca.DayNumber));
+        return true;
+
+        static bool Existe(int anio, int mes, int dia, out DateOnly f)
+        {
+            f = default;
+            if (anio is < 1900 or > 2200 || mes is < 1 or > 12 || dia < 1 || dia > DateTime.DaysInMonth(anio, mes)) return false;
+            f = new DateOnly(anio, mes, dia);
+            return true;
+        }
+    }
+
+    [GeneratedRegex(@"^(?<d>\d{2})(?<m>\d{2})(?<a>\d{4}|\d{2})?$")]
+    private static partial Regex FechaSeguida();
+
+    [GeneratedRegex(@"^(?<d>\d{1,2})(?:[/.\-]|\s)+(?:de\s+)?(?<m>\d{1,2}|[a-z]{3,10})\.?(?:(?:[/.\-]|\s)+(?:de\s+)?(?<a>\d{4}|\d{2}))?$")]
+    private static partial Regex FechaSeparada();
 
     private static CultureInfo CrearCultura()
     {

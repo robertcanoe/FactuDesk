@@ -25,16 +25,20 @@
       <x:Double x:Key="ControlContentThemeFontSize">14</x:Double>
       <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
       <SolidColorBrush x:Key="TextControlBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4B5563" />
       <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
       <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#66717F" />
       <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#66717F" />
       <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#66717F" />
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4B5563" />
       <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#7B8794" />
       <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#7B8794" />
       <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="#7B8794" />
+      <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="#4B5563" />
+      <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed" Color="#1F5FA6" />
       <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="#FFFFFF" />
     </ResourceDictionary>
   </Styles.Resources>
@@ -426,6 +430,9 @@
   </Style>
   <Style Selector="CalendarDatePicker /template/ Button#PART_Button">
     <Setter Property="AutomationProperties.Name" Value="Abrir el calendario" />
+  </Style>
+  <Style Selector="CalendarDatePicker.mal /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{StaticResource Mal}" />
   </Style>
   <Style Selector="CalendarDatePicker">
     <Setter Property="PlaceholderText" Value="día/mes/año" />

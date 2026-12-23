@@ -68,11 +68,11 @@
                 <StackPanel Orientation="Horizontal" Spacing="14">
                   <RadioButton GroupName="cuando" Content="Hoy" IsChecked="{Binding TrabajoHoy}" />
                   <RadioButton GroupName="cuando" Content="Otro día" IsChecked="{Binding TrabajoOtroDia}" />
-                  <CalendarDatePicker Width="150" IsVisible="{Binding TrabajoOtroDia}" SelectedDate="{Binding FechaTrabajo, Converter={x:Static c:ConversorFecha.Unico}}" AutomationProperties.Name="Día en que se hizo el trabajo" />
+                  <c:CampoFecha Width="150" IsVisible="{Binding TrabajoOtroDia}" SelectedDate="{Binding FechaTrabajo, Converter={x:Static c:ConversorFecha.Unico}}" AutomationProperties.Name="Día en que se hizo el trabajo" />
                 </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" IsVisible="{Binding EsEnPapel}">
-                <c:Campo Titulo="Fecha que pone en la factura"><CalendarDatePicker Width="170" SelectedDate="{Binding FechaPapel, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+                <c:Campo Titulo="Fecha que pone en la factura"><c:CampoFecha Width="170" SelectedDate="{Binding FechaPapel, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
                 <c:Campo Titulo="PDF del cliente" Ayuda="{Binding NombrePdf}"><Button Content="Elegir…" Command="{Binding ElegirPdfCommand}" /></c:Campo>
               </StackPanel>
             </Grid>
@@ -130,7 +130,7 @@
             <StackPanel Spacing="14">
               <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                 <c:Campo Titulo="Forma de pago" IsVisible="{Binding !EsPresupuesto}"><ComboBox ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}"><ComboBox.ItemTemplate><DataTemplate x:DataType="ds:FormaPago"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox></c:Campo>
-                <c:Campo Grid.Column="1" Titulo="{Binding RotuloVence}" Ayuda="{Binding TextoVence}"><CalendarDatePicker SelectedDate="{Binding Vence, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+                <c:Campo Grid.Column="1" Titulo="{Binding RotuloVence}" Ayuda="{Binding TextoVence}"><c:CampoFecha SelectedDate="{Binding Vence, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
               </Grid>
               <c:Campo Titulo="Observaciones" Ayuda="Sale en el documento."><TextBox Classes="parrafo" MinHeight="60" Text="{Binding Observaciones}" /></c:Campo>
               <Expander Header="Más opciones" IsExpanded="{Binding MasOpciones}" HorizontalAlignment="Stretch">

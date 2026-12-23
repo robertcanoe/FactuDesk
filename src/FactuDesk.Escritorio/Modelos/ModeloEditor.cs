@@ -197,7 +197,7 @@ public sealed partial class ModeloEditor : Pagina
     public bool HayVariasSeries => Series.Count > 1;
     public string Rotulo => EsPresupuesto ? "Vista previa y entregar" : "Vista previa y emitir";
     public string RotuloVence => EsPresupuesto ? "Válido hasta" : "Vence";
-    public string TextoVence => Vence is { } v ? v == Hoy ? "Hoy" : v > Hoy ? $"En {Formato.Plural(v.DayNumber - Hoy.DayNumber, "día", "días")}" : "Ya ha pasado" : "";
+    public string TextoVence => Vence is { } v ? v == Hoy ? "Hoy" : v > Hoy ? $"En {Formato.Plural(v.DayNumber - Hoy.DayNumber, "día", "días")}" : "Ya ha pasado" : "Escribe una fecha: 31/1/2027";
     public string? Rectifica => _factura is { EsRectificativa: true } f ? $"{(f.Rectificacion == ModoRectificacion.Sustitucion ? "Sustituye" : "Descuenta de")} {string.Join(", ", f.Relaciones.Select(r => $"la {r.NumSerie}"))}. {(f.Rectificacion == ModoRectificacion.Diferencias ? "Deja solo lo que se devuelve o se descuenta, en negativo." : "Corrige lo que esté mal; el resto ya está puesto.")}" : null;
     public bool SePuedeDescartar => _factura is { Id: > 0 } || _presupuesto is { Id: > 0, Estado: EstadoPresupuesto.Borrador };
 
@@ -543,9 +543,15 @@ public sealed partial class ModeloEditor : Pagina
     private async Task VistaPrevia()
     {
         foreach (var vacia in Lineas.Where(l => l.EstaVacia).ToList()) if (Lineas.Count > 1) Lineas.Remove(vacia);
-        if (!await GuardarAsync()) return;
+        if (!await IntentarAsync(ComprobarFechas) || !await GuardarAsync()) return;
         await Ventana.IrAsync(EsPresupuesto ? new ModeloVistaPrevia(P, Ventana, _presupuesto!) : new ModeloVistaPrevia(P, Ventana, _factura!));
     }
+
+    /// <summary>Una fecha en blanco se tomaría por la de hoy, y puede que solo esté mal escrita.</summary>
+    private Task ComprobarFechas() =>
+        TrabajoOtroDia && FechaTrabajo is null && !EsPresupuesto && !EsRectificativa ? throw new Dominio.ReglaNegocioException("Escribe qué día se hizo el trabajo, o marca «Hoy».")
+        : Vence is null ? throw new Dominio.ReglaNegocioException(EsPresupuesto ? "Escribe hasta cuándo vale el presupuesto." : "Escribe cuándo vence la factura.")
+        : Task.CompletedTask;
 
     [RelayCommand]
     private async Task Descartar()

@@ -257,4 +257,34 @@ public class AjustesPruebas
         Assert.Equal("Portugal", Paises.Nombre("PT"));
         Assert.Contains(Paises.Todos, p => p is ("DE", "Alemania"));
     }
+
+    [Theory]
+    [InlineData("15/01/2027", "2027-01-15")]
+    [InlineData("15-1-27", "2027-01-15")]
+    [InlineData(" 15.01.2027 ", "2027-01-15")]
+    [InlineData("15 1 27", "2027-01-15")]
+    [InlineData("150127", "2027-01-15")]
+    [InlineData("15012027", "2027-01-15")]
+    [InlineData("15 de enero de 2027", "2027-01-15")]
+    [InlineData("15 ENE. 27", "2027-01-15")]
+    [InlineData("3 de sept", "2026-09-03")] // Sin año, el que queda más cerca
+    [InlineData("28/12", "2026-12-28")]
+    [InlineData("2802", "2027-02-28")]
+    [InlineData("29/2/2028", "2028-02-29")]
+    [InlineData("hoy", "2027-01-15")]
+    [InlineData("Ayer", "2027-01-14")]
+    [InlineData("mañana", "2027-01-16")]
+    [InlineData("31/02/2027", null)]
+    [InlineData("29/2/2027", null)]
+    [InlineData("15/13/2027", null)]
+    [InlineData("15 de brumario", null)]
+    [InlineData("15/1/202", null)]
+    [InlineData("0/1/2027", null)]
+    [InlineData("quince", null)]
+    [InlineData("", null)]
+    public void Las_fechas_se_entienden_como_las_escribe_cada_uno(string escrita, string? leida)
+    {
+        Assert.Equal(leida is not null, Formato.TryFecha(escrita, new DateOnly(2027, 1, 15), out var fecha));
+        if (leida is not null) Assert.Equal(DateOnly.Parse(leida, System.Globalization.CultureInfo.InvariantCulture), fecha);
+    }
 }

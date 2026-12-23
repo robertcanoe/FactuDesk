@@ -27,8 +27,8 @@
       </Grid>
       <Border DockPanel.Dock="Top" Classes="tarjeta" Padding="16,12" Margin="0,0,0,12" IsVisible="{Binding MasFiltros}">
         <WrapPanel ItemSpacing="16" LineSpacing="10">
-          <c:Campo Titulo="Desde"><CalendarDatePicker Width="140" SelectedDate="{Binding Desde, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
-          <c:Campo Titulo="Hasta"><CalendarDatePicker Width="140" SelectedDate="{Binding Hasta, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+          <c:Campo Titulo="Desde"><c:CampoFecha Width="140" SelectedDate="{Binding Desde, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
+          <c:Campo Titulo="Hasta"><c:CampoFecha Width="140" SelectedDate="{Binding Hasta, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo>
           <c:Campo Titulo="Importe desde"><c:CampoImporte Width="120" Valor="{Binding Minimo}" /></c:Campo>
           <c:Campo Titulo="Importe hasta"><c:CampoImporte Width="120" Valor="{Binding Maximo}" /></c:Campo>
           <Button Classes="enlace" VerticalAlignment="Bottom" Margin="0,0,0,4" Content="Quitar los filtros" Command="{Binding QuitarFiltrosCommand}" />

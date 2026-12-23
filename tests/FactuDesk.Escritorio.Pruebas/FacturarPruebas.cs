@@ -187,6 +187,7 @@ public class FacturarPruebas
         await e.EscribirAsync("Cantidad", "dos", cual: 1);
         Assert.Contains("mal", e.Campo<CampoImporte>("Cantidad", 1).Classes);
         e.Captura("27-cantidad-mal-escrita");
+        Assert.Null(editor.Lineas[1].Cantidad); // No vale la de antes: sin corregirlo no se emite
         await e.EscribirAsync("Cantidad", "2", cual: 1);
         Assert.DoesNotContain("mal", e.Campo<CampoImporte>("Cantidad", 1).Classes);
         Assert.True(e.SeLee("64,85 €"), e.Texto);

@@ -459,4 +459,91 @@ public class AccionesPruebas
         Assert.Equal(100m, e.P.Facturas.Listar(new FiltroFacturas()).Single().TotalFactura);
         Assert.Contains("Inversióndelsujetopasivo", TextoPdf(e, e.P.Facturas.Listar(new FiltroFacturas()).Single().Id), StringComparison.Ordinal);
     }
+
+    /// <summary>Cada uno escribe las fechas a su manera.</summary>
+    [AvaloniaFact]
+    public async Task Las_fechas_se_escriben_como_cada_uno_quiera()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente();
+        await e.AbrirAsync();
+        var editor = await NuevaFacturaAsync(e);
+        await e.EscribirAsync("Concepto", "Trabajo");
+        await e.EscribirAsync("Precio sin IVA", "100");
+        await e.PulsarAsync("Otro día");
+        foreach (var (escrita, leida) in new[] { ("10/01/2027", new DateOnly(2027, 1, 10)), ("9-1-27", new(2027, 1, 9)), ("08.01.2027", new(2027, 1, 8)), ("7/1", new(2027, 1, 7)), ("060127", new(2027, 1, 6)), ("5 enero", new(2027, 1, 5)) })
+        {
+            await e.EscribirAsync("Día en que se hizo el trabajo", escrita);
+            await e.TeclaAsync(Key.Tab);
+            Assert.Equal((escrita, leida), (escrita, editor.FechaTrabajo));
+        }
+
+        // Una que no existe no se cambia por otra sin decirlo: se señala, y no deja seguir
+        await e.EscribirAsync("Día en que se hizo el trabajo", "31/02/2027");
+        await e.TeclaAsync(Key.Tab);
+        Assert.Null(editor.FechaTrabajo);
+        Assert.Contains("mal", e.Campo<FactuDesk.Escritorio.Controles.CampoFecha>("Día en que se hizo el trabajo").Classes);
+        await Task.Delay(250, TestContext.Current.CancellationToken);
+        e.Captura("B3-fecha-mal");
+        await e.PulsarAsync("Vista previa y emitir");
+        Assert.True(e.SeLee("Escribe qué día se hizo el trabajo"), e.Texto);
+        await e.EscribirAsync("Día en que se hizo el trabajo", "5/1");
+        await e.TeclaAsync(Key.Enter);
+        Assert.Equal(new DateOnly(2027, 1, 5), editor.FechaTrabajo);
+        await e.EscribirAsync("Vence", "31/1/2027");
+        await e.TeclaAsync(Key.Tab);
+        Assert.True(e.SeLee("En 16 días"), e.Texto);
+        e.Captura("A9-fechas");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada"));
+        var f = e.Ver(e.P.Facturas.Listar(new FiltroFacturas()).Single().Id);
+        Assert.Equal((new DateOnly(2027, 1, 5), new DateOnly(2027, 1, 31)), (f.FechaOperacion, f.FechaVencimiento));
+
+        await e.PulsarAsync("Cerrar");
+        await e.IrAAsync("Facturas");
+        await Escenario.HastaAsync(() => e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura).Any());
+        await EnLaFilaAsync<FilaFactura>(e, _ => true, "Registrar cobro…");
+        await e.EscribirAsync("Fecha", "14/1");
+        await e.PulsarAsync("Efectivo");
+        await e.PulsarAsync("Registrar");
+        await Escenario.HastaAsync(() => e.P.Cobros.De(f.Id).Count == 1);
+        var cobro = e.P.Cobros.De(f.Id).Single();
+        Assert.Equal((new DateOnly(2027, 1, 14), 2L), (cobro.Fecha, cobro.FormaPagoId));
+    }
+
+    [AvaloniaFact]
+    public async Task Los_filtros_y_los_periodos_se_eligen_de_sus_listas()
+    {
+        await using var e = await Muestrario.ConMedioAnoAsync();
+        await e.AbrirAsync();
+        await e.IrAAsync("Facturas");
+        var m = (ModeloFacturas)e.Pagina;
+        await e.DesplegarYElegirAsync("Año", "Todos");
+        await Escenario.HastaAsync(() => m.Anio == AnioFiltro.Todos);
+        await e.DesplegarYElegirAsync("Año", "2027");
+        await Escenario.HastaAsync(() => m.Anio?.Anio == 2027 && m.Filas.Count == 12);
+        await e.PulsarAsync("Más filtros");
+        await e.EscribirAsync("Desde", "1/5/2027");
+        await e.EscribirAsync("Hasta", "31/5/2027");
+        await e.TeclaAsync(Key.Tab);
+        await Escenario.HastaAsync(() => m.Filas.Count is > 0 and < 12 && m.Filas.All(f => f.F.Fecha is { Month: 5 }));
+
+        await e.IrAAsync("Informes");
+        foreach (var periodo in (string[])["1.er trimestre de 2027", "Año 2027", "mayo de 2027", "2.º trimestre de 2027"])
+        {
+            await e.DesplegarYElegirAsync("Periodo", periodo);
+            await Escenario.HastaAsync(() => ((ModeloInformes)e.Pagina).Periodo.Nombre.Equals(periodo, StringComparison.OrdinalIgnoreCase) && e.SeLee(periodo), periodo);
+        }
+
+        await e.IrAAsync("Facturas");
+        await e.PulsarAsync(e.Visibles<ListBoxItem>(i => i.DataContext is FilaFactura { EsEmitida: true }).First());
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
+        await e.PulsarAsync("Imprimir");
+        await e.DesplegarYElegirAsync("Impresora", "PDF");
+        await e.EscribirAsync("Copias", "2");
+        await e.PulsarAsync("Imprimir");
+        await Escenario.HastaAsync(() => e.Impresora.Impresos.Count == 1);
+        Assert.Equal(("PDF", 2), (e.Impresora.Impresos[0].Impresora, e.Impresora.Impresos[0].Copias));
+    }
 }

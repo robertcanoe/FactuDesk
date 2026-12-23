@@ -2,7 +2,7 @@
              x:Class="FactuDesk.Escritorio.Vistas.VistaCobro" x:DataType="m:DialogoCobro">
   <StackPanel Spacing="16">
     <TextBlock Classes="apartado" Text="{Binding TextoPendiente}" />
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="14"><c:Campo Titulo="Importe" Error="{Binding Errores[Importe]}"><c:CampoImporte Valor="{Binding Importe}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Fecha" Error="{Binding Errores[Fecha]}"><CalendarDatePicker SelectedDate="{Binding Fecha, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo></Grid>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="14"><c:Campo Titulo="Importe" Error="{Binding Errores[Importe]}"><c:CampoImporte Valor="{Binding Importe}" /></c:Campo><c:Campo Grid.Column="1" Titulo="Fecha" Error="{Binding Errores[Fecha]}"><c:CampoFecha SelectedDate="{Binding Fecha, Converter={x:Static c:ConversorFecha.Unico}}" /></c:Campo></Grid>
     <StackPanel>
       <TextBlock Classes="campo" Text="Cómo" />
       <ListBox Classes="opciones" ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}" SelectionMode="AlwaysSelected" AutomationProperties.Name="Cómo se ha pagado">

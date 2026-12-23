@@ -107,7 +107,8 @@
                         <c:CampoImporte Width="100" Valor="{Binding Precio}" Decimales="4" AutomationProperties.Name="Precio sin IVA" ToolTip.Tip="Sin IVA" KeyDown="AlPulsarIntro" />
                         <c:CampoImporte Width="64" Valor="{Binding Descuento}" EsDinero="False" AutomationProperties.Name="Descuento en tanto por ciento" KeyDown="AlPulsarIntro" IsVisible="{Binding $parent[UserControl].((m:ModeloEditor)DataContext).VerDescuento}" />
                         <ComboBox Width="116" ItemsSource="{Binding Tratamientos}" SelectedItem="{Binding Tratamiento}" AutomationProperties.Name="IVA">
-                          <ComboBox.ItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Etiqueta}" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                          <ComboBox.SelectionBoxItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Etiqueta}" ToolTip.Tip="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.SelectionBoxItemTemplate>
+                          <ComboBox.ItemTemplate><DataTemplate x:DataType="di:TratamientoFiscal"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
                         <TextBlock Width="104" Classes="importe" Text="{Binding Importe}" />
                       </StackPanel>

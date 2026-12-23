@@ -386,7 +386,7 @@ public class AccionesPruebas
         var editor = await NuevaFacturaAsync(e);
         await e.EscribirAsync("Concepto", "Trabajo");
         await e.EscribirAsync("Precio sin IVA", "100");
-        foreach (var (opcion, total) in new[] { ("10 %", "95,00"), ("4 %", "89,00"), ("Exento", "85,00"), ("21 %", "106,00"), ("10 %", "95,00") })
+        foreach (var (opcion, total) in new[] { ("IVA 10 %", "95,00"), ("IVA 4 %", "89,00"), ("Exento de IVA (formación, sanidad…)", "85,00"), ("IVA 21 %", "106,00"), ("IVA 10 %", "95,00") })
         {
             await e.DesplegarYElegirAsync("IVA", opcion);
             await Escenario.HastaAsync(() => e.SeLee(total), $"{opcion}: {editor.Lineas[0].Tratamiento?.Codigo}");
@@ -477,7 +477,7 @@ public class AccionesPruebas
         await e.PulsarAsync("Ver todos los casos de IVA");
         await Escenario.HastaAsync(() => editor.Lineas[0].Tratamientos.Any(t => t.Codigo == "ISP"));
         Assert.Equal("IVA_21", editor.Lineas[0].Tratamiento?.Codigo); // Cambiar la lista no cambia lo elegido
-        await e.ElegirAsync("IVA", "Inversión del sujeto pasivo");
+        await e.DesplegarYElegirAsync("IVA", "El IVA lo declara el cliente (inversión del sujeto pasivo)");
         await EnLaLineaAsync(e, 1, "Borrar la línea");
         e.Captura("A6-inversion");
         await Escenario.HastaAsync(() => e.Visibles<TextBlock>(x => x.Text?.Replace('\u00A0', ' ') == "100,00 €").Count() >= 3, e.Texto);

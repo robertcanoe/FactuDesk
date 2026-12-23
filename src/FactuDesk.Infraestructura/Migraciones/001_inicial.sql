@@ -766,7 +766,7 @@ INSERT INTO tratamiento_fiscal
  ('IVA_4','IVA 4 %','01','S1',NULL,400,NULL,NULL,'S','1995-01-01',1,3),
  ('EXENTO','Exento de IVA (formación, sanidad…)','01',NULL,'E1',NULL,NULL,
     'Operación exenta de IVA según el artículo 20 de la Ley 37/1992','E','1993-01-01',1,4),
- ('ISP','Inversión del sujeto pasivo','01','S2',NULL,0,NULL,'Inversión del sujeto pasivo','AE','1993-01-01',0,5),
+ ('ISP','El IVA lo declara el cliente (inversión del sujeto pasivo)','01','S2',NULL,0,NULL,'Inversión del sujeto pasivo','AE','1993-01-01',0,5),
  ('IVA_21_RE','IVA 21 % + recargo 5,2 %','01','S1',NULL,2100,520,NULL,'N','2012-09-01',0,6),
  ('IVA_10_RE','IVA 10 % + recargo 1,4 %','01','S1',NULL,1000,140,NULL,'N','2012-09-01',0,7),
  ('IVA_4_RE','IVA 4 % + recargo 0,5 %','01','S1',NULL,400,50,NULL,'N','1997-01-01',0,8),

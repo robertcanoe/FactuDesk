@@ -12,7 +12,7 @@ Una prueba personal de la **edición de pruebas**, con datos inventados y **sin 
 
 En tu Windows de siempre, **sin abrirlo todavía**:
 
-1. Crea la carpeta `C:\FactuDeskPrueba` y pon en ella los tres archivos de la entrega: `FactuDeskPruebas-win-Setup.exe`, `LEEME.txt` y [`prueba-aislada.wsb`](../herramientas/prueba-aislada.wsb).
+1. Crea la carpeta `C:\FactuDeskPrueba` y pon en ella los archivos de la entrega: `FactuDeskPruebas-win-Setup.exe`, `LEEME.txt`, [`prueba-aislada.wsb`](../herramientas/prueba-aislada.wsb) y esta guía en PDF, para tenerla a mano sin internet.
 2. En el menú Inicio abre **Terminal** (o PowerShell) y escribe:
 
 <!-- suma -->
@@ -106,7 +106,10 @@ Después de recuperar, el programa **no deja emitir** hasta preguntar a Hacienda
 
 <!-- borrar -->
 ```powershell
-foreach ($carpeta in "$env:LOCALAPPDATA\FactuDeskPruebasDatos", "$env:USERPROFILE\Facturas de prueba", "$env:LOCALAPPDATA\FactuDeskPruebas") {
+foreach ($carpeta in "$env:LOCALAPPDATA\FactuDeskPruebasDatos",
+                     "$env:LOCALAPPDATA\FactuDeskPruebas",
+                     "$env:LOCALAPPDATA\velopack",
+                     "$env:USERPROFILE\Facturas de prueba") {
     if (Test-Path $carpeta) { Remove-Item -Recurse -Force $carpeta }
 }
 ```
@@ -117,7 +120,8 @@ Para comprobarlo, esto no tiene que devolver nada. Si sale algo de la carpeta `R
 
 <!-- comprobar -->
 ```powershell
-Get-ChildItem $env:USERPROFILE -Recurse -Force -ErrorAction SilentlyContinue | Where-Object FullName -match 'FactuDesk|Facturas de prueba'
+Get-ChildItem $env:USERPROFILE -Recurse -Force -ErrorAction SilentlyContinue |
+    Where-Object FullName -match 'FactuDesk|Facturas de prueba'
 ```
 
 Por último, sal de la cuenta y quítala desde la tuya: *Configuración → Cuentas → Otros usuarios → prueba → Quitar → Eliminar cuenta y datos.* Borra también `C:\FactuDeskPrueba`.
@@ -128,6 +132,7 @@ Por último, sal de la cuenta y quítala desde la tuya: *Configuración → Cuen
 | Accesos directos, y su entrada en Aplicaciones instaladas | Escritorio, menú Inicio y tu parte del registro de Windows | El desinstalador |
 | Base de datos cifrada, su clave, copias locales y registro de errores | `%LOCALAPPDATA%\FactuDeskPruebasDatos` | Tú, en el paso 2 |
 | Los PDF | `%USERPROFILE%\Facturas de prueba` | Tú, en el paso 2 |
+| El registro técnico del instalador, sin datos de facturación | `%LOCALAPPDATA%\velopack` | Tú, en el paso 2 |
 | Copias, hojas y archivos exportados | Donde los guardaras. En un USB, los `.copia` y `factudesk-destino.txt` | Tú, en el paso 3 |
 
 ## 8. Apunta el resultado

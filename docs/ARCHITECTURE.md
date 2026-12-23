@@ -146,6 +146,7 @@ Todo lo que cruza la frontera del ordenador es **prescindible en el momento**: s
 | Qué | Dónde |
 |---|---|
 | Programa | `%LOCALAPPDATA%\FactuDesk\` (lo gestiona Velopack; se borra al desinstalar) |
+| Registro del instalador | `%LOCALAPPDATA%\velopack\` (lo escribe Velopack; no lleva datos de facturación, y **no** se borra al desinstalar) |
 | Datos | `%LOCALAPPDATA%\FactuDeskDatos\` — **fuera** de la carpeta anterior, para que desinstalar nunca borre la facturación |
 | PDF para el usuario | `%USERPROFILE%\Facturas\AAAA\F-2027-0001 Cliente.pdf`. **No en «Documentos»**, por lo que sigue |
 | Errores | `FactuDeskDatos\registros\`, 30 días |

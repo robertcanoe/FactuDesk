@@ -262,6 +262,10 @@ Start-Sleep -Seconds 5
 $quedan = @(Nuevos | Where-Object { $_ -match $delPrograma })
 Ensenar 'Al desinstalar quedan' $quedan
 $quedan | ForEach-Object { Write-Host "      $_" }
+$registros = @($quedan | Where-Object { $_ -match '\\velopack\\.+\.log$' } | ForEach-Object { Get-Content (Join-Path $perfil $_) })
+Write-Host "Registro del instalador: $($registros.Count) líneas. Las últimas:"
+$registros | Select-Object -Last 6 | ForEach-Object { Write-Host "      $_" }
+Comprobar 'el registro del instalador no lleva datos de facturación' ($registros.Count -gt 0 -and -not ($registros -match 'Ficticio|89890001K|\b[FRP]-\d{4}-\d{4}\b'))
 Comprobar 'los datos de prueba siguen ahí, sin tocar' (@($quedan | Where-Object { $_ -match 'FactuDeskPruebasDatos\\facturacion\.db$' }).Count -eq 1)
 
 Comprobar 'las órdenes de la guía para borrarlo todo terminan bien' ((GuionComoOtro ("`$ErrorActionPreference = 'Stop'`n" + (Orden 'borrar'))) -eq 0)

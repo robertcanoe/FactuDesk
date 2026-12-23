@@ -42,7 +42,7 @@
       </Grid>
 
       <!-- 2. El trabajo -->
-      <ScrollViewer IsVisible="{Binding !EligiendoCliente}">
+      <ScrollViewer Classes="pagina" IsVisible="{Binding !EligiendoCliente}">
         <StackPanel Spacing="16" Margin="0,0,0,24">
           <Border Classes="aviso dato" IsVisible="{Binding !!Rectifica}"><TextBlock Text="{Binding Rectifica}" TextWrapping="Wrap" /></Border>
           <ItemsControl ItemsSource="{Binding Avisos}" IsVisible="{Binding !!Avisos.Count}">

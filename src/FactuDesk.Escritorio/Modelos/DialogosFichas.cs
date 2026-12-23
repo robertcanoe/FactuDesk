@@ -324,7 +324,7 @@ public sealed partial class DialogoArticulo : Dialogo<Articulo>
     [ObservableProperty]
     public partial bool LlevaRetencion { get; set; }
 
-    public string ConImpuestos => Precio is { } p && Tratamiento?.Tipo is { } tipo && tipo > 0 ? $"{Formato.Euros(decimal.Round(p * (1 + ((tipo + (Tratamiento.Recargo ?? 0)) / 100)), 2, MidpointRounding.AwayFromZero))} con IVA" : "";
+    public string ConImpuestos => Precio is { } p && Tratamiento is { Tipo: > 0 } t ? $"{Formato.Euros(CalculadoraDocumento.PrecioConImpuestos(p, t))} con IVA" : "";
 
     [RelayCommand]
     private async Task ConIva()

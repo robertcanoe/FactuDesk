@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -129,6 +130,41 @@ public class FacturarPruebas
         e.Ventana.KeyTextInput("150");
         var linea = ((ModeloEditor)e.Pagina).Lineas[0];
         Assert.Equal(("Trabajo desde el teclado", 2m, 150m), (linea.Descripcion, linea.Cantidad, linea.Precio));
+    }
+
+    /// <summary>Escribir rápido es lo que más se nota cada día. La casilla en la que se escribe siempre está a la vista.</summary>
+    [AvaloniaFact]
+    public async Task Diez_lineas_seguidas_sin_tocar_el_raton()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Cliente(retiene: false);
+        await e.AbrirAsync();
+        await e.TeclaAsync(Key.N, RawInputModifiers.Control);
+        e.Ventana.KeyTextInput("est");
+        await Escenario.HastaAsync(() => ((ModeloEditor)e.Pagina).RecienteElegido is not null);
+        await e.TeclaAsync(Key.Enter);
+        for (var i = 1; i <= 10; i++)
+        {
+            await Escenario.HastaAsync(() => ((ModeloEditor)e.Pagina).Lineas.Count == i && e.Visibles<AutoCompleteBox>().LastOrDefault()?.IsKeyboardFocusWithin == true);
+            e.Ventana.KeyTextInput($"Trabajo {i}");
+            await e.TeclaAsync(Key.Tab);
+            e.Ventana.KeyTextInput($"{i}");
+            await e.TeclaAsync(Key.Tab);
+            await e.TeclaAsync(Key.Tab);
+            e.Ventana.KeyTextInput("10,5");
+            await e.CalmaAsync();
+            var casilla = (Control)e.Ventana.FocusManager!.GetFocusedElement()!;
+            var sitio = casilla.TranslatePoint(default, e.Ventana)!.Value;
+            Assert.InRange(sitio.Y, 0, e.Ventana.Height - casilla.Bounds.Height);
+            if (i < 10) await e.TeclaAsync(Key.Enter);
+        }
+
+        e.Captura("27-diez-lineas");
+        await e.TeclaAsync(Key.Enter, RawInputModifiers.Control);
+        await Escenario.HastaAsync(() => e.Pagina is ModeloVistaPrevia { SePuede: true });
+        await e.TeclaAsync(Key.Enter, RawInputModifiers.Control);
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: F-2027-0001"));
+        Assert.Equal(698.78m, e.P.Facturas.Listar(new FiltroFacturas())[0].TotalPagar); // 55 × 10,50 más el 21 %
     }
 
     [AvaloniaFact]

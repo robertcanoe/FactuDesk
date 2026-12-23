@@ -88,6 +88,13 @@ public static class CalculadoraDocumento
         return Redondeo.CuatroDecimales(precioConImpuestos / (1 + ((tratamiento.Tipo ?? 0) + (tratamiento.Recargo ?? 0)) / 100m));
     }
 
+    /// <summary>Lo que pagará el cliente por una unidad. Solo para enseñarlo: en la factura el IVA se calcula sobre la suma, no línea a línea.</summary>
+    public static decimal PrecioConImpuestos(decimal precio, TratamientoFiscal tratamiento)
+    {
+        ArgumentNullException.ThrowIfNull(tratamiento);
+        return Redondeo.DosDecimales(precio * (1 + ((tratamiento.Tipo ?? 0) + (tratamiento.Recargo ?? 0)) / 100m));
+    }
+
     private static decimal Cuota(decimal importeBase, decimal? porcentaje) =>
         Redondeo.DosDecimales(importeBase * (porcentaje ?? 0) / 100m);
 

@@ -24,7 +24,7 @@
             </ItemsControl>
           </ScrollViewer>
         </Border>
-        <ScrollViewer Grid.Column="1">
+        <ScrollViewer Classes="pagina" Grid.Column="1">
           <StackPanel Spacing="18" Margin="0,0,2,20">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

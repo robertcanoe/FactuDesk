@@ -47,7 +47,7 @@
             <StackPanel MaxWidth="420" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SinPdf}"><TextBlock Classes="suave parrafo" TextAlignment="Center" Text="El PDF de esta factura no está en el programa: se recuperó de Hacienda después de restaurar una copia, y Hacienda no lo tiene. Pídeselo a tu cliente." /><Button HorizontalAlignment="Center" Content="Adjuntar el PDF…" Command="{Binding AdjuntarCommand}" /></StackPanel>
           </Panel>
         </Border>
-        <ScrollViewer Grid.Column="1">
+        <ScrollViewer Classes="pagina" Grid.Column="1">
           <StackPanel Spacing="18" Margin="0,0,2,20">
             <Border Classes="tarjeta">
               <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">

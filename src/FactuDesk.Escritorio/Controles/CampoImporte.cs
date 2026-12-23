@@ -6,6 +6,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using FactuDesk.Aplicacion.Documentos;
+using FactuDesk.Dominio.Dinero;
 
 namespace FactuDesk.Escritorio.Controles;
 
@@ -69,7 +70,7 @@ public sealed class CampoImporte : TextBox
         ToolTip.SetTip(this, bien ? null : "No se entiende este número");
         if (!bien) return;
         _escribiendo = true;
-        SetCurrentValue(ValorProperty, vacio ? null : decimal.Round(valor, Decimales, MidpointRounding.AwayFromZero));
+        SetCurrentValue(ValorProperty, vacio ? null : Redondeo.A(valor, Decimales));
         _escribiendo = false;
     }
 

@@ -16,7 +16,10 @@ public sealed record FilaAviso(AvisoEmision A)
     /// <summary>Lo que impide emitir, o merece atención, lleva al sitio donde se arregla.</summary>
     public string? Arreglo => A.Nivel == NivelAviso.Correcto ? null : A.Campo switch
     {
-        "Cliente" or "ClienteNif" or "ClienteDireccion" or "ClienteNombre" => "Abrir su ficha", "Programa" or "Certificado" => "Ir a solucionarlo", "Reloj" => null, _ => A.Nivel == NivelAviso.Impide ? "Volver y corregirlo" : null,
+        "Cliente" or "ClienteNif" or "ClienteDireccion" or "ClienteNombre" => "Abrir su ficha",
+        "Programa" or "Certificado" => "Ir a solucionarlo",
+        "Reloj" => null,
+        _ => A.Nivel == NivelAviso.Impide ? "Volver y corregirlo" : null,
     };
     public Etiqueta Marca => A.Nivel switch { NivelAviso.Correcto => new("", "Hecho", Tono.Bien), NivelAviso.Atencion => new("", "Aviso", Tono.Ojo), _ => new("", "Error", Tono.Mal) };
 }

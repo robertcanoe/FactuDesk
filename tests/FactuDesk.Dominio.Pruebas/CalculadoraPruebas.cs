@@ -61,6 +61,12 @@ public class CalculadoraPruebas
     public void Del_precio_con_IVA_se_obtiene_el_precio_sin_IVA_con_cuatro_decimales(string conIva, string sinIva) =>
         Assert.Equal(D(sinIva), CalculadoraDocumento.PrecioSinImpuestos(D(conIva), Iva21));
 
+    [Theory]
+    [InlineData("82.6446", "100")]
+    [InlineData("10.50", "12.71")] // 12,705: medio céntimo hacia arriba
+    public void Se_ensena_lo_que_cuesta_con_IVA(string sinIva, string conIva) =>
+        Assert.Equal(D(conIva), CalculadoraDocumento.PrecioConImpuestos(D(sinIva), Iva21));
+
     [Fact]
     public void Con_importes_al_azar_los_totales_siempre_cuadran()
     {

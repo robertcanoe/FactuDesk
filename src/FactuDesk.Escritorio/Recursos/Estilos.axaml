@@ -460,6 +460,12 @@
     </Setter>
   </Style>
 
+  <!-- La barra va en el margen de la página, no encima de las tarjetas -->
+  <Style Selector="ScrollViewer.pagina">
+    <Setter Property="Margin" Value="0,0,-18,0" />
+    <Setter Property="Padding" Value="0,0,18,0" />
+  </Style>
+
   <!-- Lo común a todas las pantallas: título, botones, el problema que haya y el contenido -->
   <Style Selector="c|Marco">
     <Setter Property="Focusable" Value="False" />

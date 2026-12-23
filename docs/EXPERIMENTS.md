@@ -61,11 +61,14 @@ En Windows de verdad, la protección de la clave con DPAPI funciona, y sin esa c
 | Actualizar desde el programa, con el paquete firmado | Instala la versión nueva, vuelve a abrirse y **conserva la marca de instalación** |
 | Un paquete cambiado, sin firma o firmado por otro | No se instala |
 | Ejecutar otra vez el instalador encima | Funciona, pero **pierde la marca**: el programa lo trata como una reinstalación, que es lo que pide la AEAT |
-| Desinstalar | Desaparecen el programa, su marca y los accesos directos. **Los datos siguen** |
+| Desinstalar | Desaparecen el programa, su marca, los accesos directos y su entrada en Aplicaciones instaladas. **Los datos siguen** |
+| Borrar los datos de prueba | En una cuenta de Windows recién creada se anota cada archivo que aparece. Tras desinstalar y ejecutar las mismas órdenes que da [la guía](PRUEBA_AISLADA.md#7-quítalo-y-bórralo-todo), **no queda ninguno** del programa ni nada con su nombre en el registro de Windows de esa cuenta. En las carpetas comunes del ordenador solo están las marcas vacías con las que .NET apunta qué bibliotecas se usan |
+| Con quién habla | Con el registro de conexiones de Windows encendido de principio a fin, y sin certificado ni correo: **con nadie**, ni el programa ni su instalador |
+| Qué lleva dentro | 190 archivos de Microsoft y de otros fabricantes, con su firma intacta. Lo propio va sin firmar y no lleva carpetas ni cuentas de quien lo compila. Windows Defender no encuentra nada |
 
 El instalador ocupa unos 90 MB, porque lleva .NET dentro.
 
-**Falta** instalarlo en tu ordenador y mirar si Windows lo deja abrir: ni SmartScreen ni el control inteligente de aplicaciones se pueden comprobar en la integración continua.
+**Falta** instalarlo en tu ordenador y mirar si Windows lo deja abrir: ni SmartScreen ni el control inteligente de aplicaciones se pueden comprobar en la integración continua. Tampoco el Espacio aislado de Windows: `herramientas/prueba-aislada.wsb` sigue la documentación de Microsoft, pero no se ha podido abrir.
 
 ## E6 · Arranque, memoria y velocidad
 

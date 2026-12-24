@@ -1,0 +1,389 @@
+openapi: 3.1.0
+info:
+  title: Buzón de FactuDesk Mobile
+  version: 1.0.0
+  description: |
+    Buzón cifrado entre el ordenador con FactuDesk y su app de Android. El servidor no puede leer lo que guarda y no sabe qué es una factura.
+    No hay ninguna operación que emita, numere, corrija o anule facturas. Explicado en movil/docs/API.md.
+servers:
+  - url: https://{servidor}
+    variables: { servidor: { default: buzon.example, description: Por decidir. No hay ninguno contratado } }
+security: [{ credencial: [] }]
+
+paths:
+  /v1/estado:
+    get:
+      operationId: estado
+      summary: Si el servidor está en marcha y qué versión del contrato habla
+      security: []
+      responses:
+        '200': { description: En marcha, content: { application/json: { schema: { $ref: '#/components/schemas/Estado' }, example: { servicio: factudesk-movil, api: 1, version: 0.1.0 } } } }
+
+  /v1/alta:
+    post:
+      operationId: alta
+      summary: Da de alta el ordenador
+      description: Solo puede haber uno. Con «sustituir» se borra todo lo publicado, se desconectan los móviles y entra el nuevo.
+      security: [{ claveInstalacion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, huella]
+              properties:
+                id: { $ref: '#/components/schemas/Id' }
+                huella: { $ref: '#/components/schemas/Huella' }
+                sustituir: { type: boolean, default: false }
+            example: { id: AAAAAAAAAAAAAAAAAAAAAA, huella: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB }
+      responses:
+        '200': { $ref: '#/components/responses/Aparato' }
+        '201': { $ref: '#/components/responses/Aparato' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+        '503': { $ref: '#/components/responses/SinPreparar' }
+
+  /v1/emparejamientos:
+    post:
+      operationId: crearEmparejamiento
+      summary: Deja la huella de un código de un solo uso, válido 10 minutos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [huella], properties: { huella: { $ref: '#/components/schemas/Huella' } } }
+            example: { huella: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB }
+      responses:
+        '201': { description: Creado, content: { application/json: { schema: { type: object, required: [caducaEn], properties: { caducaEn: { type: string, format: date-time } } }, example: { caducaEn: '2027-06-15T18:50:00.000Z' } } } }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/dispositivos:
+    post:
+      operationId: registrarMovil
+      summary: Registra el móvil con el código del QR
+      description: Repetirlo con la misma credencial vale, por si se cortó la conexión. Con otra, el código ya está usado.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [codigo, id, huella, nombre]
+              properties:
+                codigo: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: 128 bits al azar }
+                id: { $ref: '#/components/schemas/Id' }
+                huella: { $ref: '#/components/schemas/Huella' }
+                nombre: { type: string, contentEncoding: base64, maxLength: 684, description: 'Nombre del móvil, en un sobre cifrado' }
+            example: { codigo: CCCCCCCCCCCCCCCCCCCCCC, id: AAAAAAAAAAAAAAAAAAAAAA, huella: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB, nombre: RkRNMQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA }
+      responses:
+        '200': { $ref: '#/components/responses/Aparato' }
+        '201': { $ref: '#/components/responses/Aparato' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '410': { $ref: '#/components/responses/CodigoNoValido' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    get:
+      operationId: listarDispositivos
+      summary: Los aparatos que hay o ha habido
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dispositivos]
+                properties:
+                  dispositivos:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, papel, nombre, creadoEn, ultimoAcceso, revocadoEn]
+                      properties:
+                        id: { $ref: '#/components/schemas/Id' }
+                        papel: { $ref: '#/components/schemas/Papel' }
+                        nombre: { type: [string, 'null'], contentEncoding: base64 }
+                        creadoEn: { type: string, format: date-time }
+                        ultimoAcceso: { type: [string, 'null'], format: date-time, description: Se anota una vez por hora como mucho }
+                        revocadoEn: { type: [string, 'null'], format: date-time }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/dispositivos/yo:
+    get:
+      operationId: quienSoy
+      summary: Si la credencial sigue valiendo
+      responses:
+        '200': { $ref: '#/components/responses/Aparato' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/dispositivos/{id}:
+    parameters: [{ name: id, in: path, required: true, description: 'El identificador, o «yo»', schema: { type: string, pattern: '^(yo|[A-Za-z0-9_-]{22})$' } }]
+    delete:
+      operationId: revocar
+      summary: Desconecta un aparato. Un móvil, solo a sí mismo
+      responses:
+        '204': { description: Desconectado }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/paquetes:
+    get:
+      operationId: listarPaquetes
+      summary: Qué paquetes hay, con su versión y su suma
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paquetes]
+                properties:
+                  paquetes:
+                    type: array
+                    items:
+                      type: object
+                      required: [nombre, version, suma, tamano, publicadoEn]
+                      properties:
+                        nombre: { $ref: '#/components/schemas/NombrePaquete' }
+                        version: { type: integer, minimum: 1 }
+                        suma: { $ref: '#/components/schemas/Suma' }
+                        tamano: { type: integer }
+                        publicadoEn: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/paquetes/{nombre}:
+    parameters: [{ name: nombre, in: path, required: true, schema: { $ref: '#/components/schemas/NombrePaquete' } }]
+    get:
+      operationId: leerPaquete
+      summary: El sobre cifrado de un paquete
+      responses:
+        '200': { $ref: '#/components/responses/Sobre' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    put:
+      operationId: publicarPaquete
+      summary: Publica una versión mayor que la que hay
+      parameters:
+        - { name: X-Version, in: header, required: true, schema: { type: integer, minimum: 1 } }
+        - { $ref: '#/components/parameters/Suma' }
+      requestBody: { $ref: '#/components/requestBodies/Sobre' }
+      responses:
+        '200': { $ref: '#/components/responses/Publicado' }
+        '201': { $ref: '#/components/responses/Publicado' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    delete:
+      operationId: borrarPaquete
+      summary: Retira un paquete
+      responses:
+        '204': { description: Retirado }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/documentos:
+    get:
+      operationId: listarDocumentos
+      summary: Qué PDF hay subidos
+      parameters:
+        - { name: despues, in: query, schema: { type: string, pattern: '^[A-Za-z0-9-]{0,60}$' } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 500 } }
+      responses:
+        '200':
+          description: Lista, por orden de identificador
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [documentos, hayMas]
+                properties:
+                  documentos: { type: array, items: { type: object, required: [id, suma, tamano], properties: { id: { type: string }, suma: { $ref: '#/components/schemas/Suma' }, tamano: { type: integer } } } }
+                  hayMas: { type: boolean }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/documentos/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9-]{1,60}$' } }]
+    get:
+      operationId: leerDocumento
+      summary: Un PDF, en su sobre cifrado
+      responses:
+        '200': { $ref: '#/components/responses/Sobre' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    put:
+      operationId: subirDocumento
+      summary: Sube un PDF. Después no se puede cambiar
+      parameters: [{ $ref: '#/components/parameters/Suma' }]
+      requestBody: { $ref: '#/components/requestBodies/Sobre' }
+      responses:
+        '200': { $ref: '#/components/responses/Subido' }
+        '201': { $ref: '#/components/responses/Subido' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    delete:
+      operationId: borrarDocumento
+      summary: Retira un PDF
+      responses:
+        '204': { description: Retirado }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/operaciones/{uid}:
+    parameters: [{ name: uid, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      operationId: dejarOperacion
+      summary: El móvil deja un cobro. Repetirlo no crea otro
+      parameters: [{ $ref: '#/components/parameters/Suma' }]
+      requestBody: { $ref: '#/components/requestBodies/Sobre' }
+      responses:
+        '200': { $ref: '#/components/responses/Dejada' }
+        '201': { $ref: '#/components/responses/Dejada' }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/DemasiadoGrande' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/operaciones:
+    get:
+      operationId: recogerOperaciones
+      summary: Las que han llegado después de una
+      parameters:
+        - { name: desde, in: query, description: El número de la última que se tiene, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        '200':
+          description: Por orden de llegada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operaciones, hayMas]
+                properties:
+                  operaciones:
+                    type: array
+                    items:
+                      type: object
+                      required: [numero, uid, dispositivo, recibidaEn, contenido]
+                      properties:
+                        numero: { type: integer }
+                        uid: { type: string, format: uuid }
+                        dispositivo: { $ref: '#/components/schemas/Id' }
+                        recibidaEn: { type: string, format: date-time }
+                        contenido: { type: string, contentEncoding: base64 }
+                  hayMas: { type: boolean }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    delete:
+      operationId: limpiarOperaciones
+      summary: Borra las antiguas
+      parameters: [{ name: hasta, in: query, required: true, description: 'El número de la última que se borra', schema: { type: integer, minimum: 0 } }]
+      responses:
+        '200': { description: Borradas, content: { application/json: { schema: { type: object, required: [borradas], properties: { borradas: { type: integer } } } } } }
+        '400': { $ref: '#/components/responses/PeticionNoValida' }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /v1/datos:
+    delete:
+      operationId: borrarTodo
+      summary: Vacía el servidor y desconecta los móviles
+      responses:
+        '204': { description: Vacío }
+        '401': { $ref: '#/components/responses/SinAcceso' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+components:
+  securitySchemes:
+    credencial: { type: http, scheme: bearer, description: '«<id>.<secreto>», de 22 y 43 caracteres. El servidor solo guarda la huella del secreto' }
+    claveInstalacion: { type: http, scheme: bearer, description: La que se escribe al montar el servidor. Al menos 32 caracteres }
+
+  parameters:
+    Suma: { name: X-Suma, in: header, description: SHA-256 del sobre. Si se manda y no coincide se rechaza, schema: { $ref: '#/components/schemas/Suma' } }
+
+  requestBodies:
+    Sobre: { required: true, description: Un sobre cifrado (SEGURIDAD.md §3), content: { application/octet-stream: { schema: { type: string, format: binary, maxLength: 1400000 } } } }
+
+  schemas:
+    Id: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: 128 bits al azar en base 64 para URL }
+    Huella: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 'SHA-256 del texto del secreto, en base 64 para URL y sin relleno' }
+    Suma: { type: string, pattern: '^[0-9a-f]{64}$', description: SHA-256 en hexadecimal }
+    NombrePaquete: { type: string, pattern: '^[a-z][a-z0-9-]{0,39}$' }
+    Papel: { type: string, enum: [ORDENADOR, MOVIL] }
+    Estado: { type: object, required: [servicio, api, version], properties: { servicio: { const: factudesk-movil }, api: { type: integer }, version: { type: string } } }
+    Error:
+      type: object
+      required: [status, codigo, title]
+      properties:
+        status: { type: integer }
+        codigo:
+          type: string
+          enum: [PETICION_NO_VALIDA, SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA, DISPOSITIVO_REVOCADO, SIN_PERMISO, NO_EXISTE, METODO_NO_ADMITIDO, VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR, DEMASIADOS_MOVILES, CODIGO_NO_VALIDO, DEMASIADO_GRANDE, DEMASIADAS_PETICIONES, ERROR_INTERNO, SIN_PREPARAR]
+        title: { type: string }
+        motivo: { type: string }
+        campo: { type: string }
+        version: { type: integer, description: 'En VERSION_ANTIGUA: la que hay' }
+        espera: { type: integer, description: 'En DEMASIADAS_PETICIONES: segundos' }
+        maximo: { type: integer }
+
+  responses:
+    Aparato: { description: Quién es, content: { application/json: { schema: { type: object, required: [id, papel], properties: { id: { $ref: '#/components/schemas/Id' }, papel: { $ref: '#/components/schemas/Papel' } } }, example: { id: AAAAAAAAAAAAAAAAAAAAAA, papel: MOVIL } } } }
+    Sobre:
+      description: Un sobre cifrado
+      headers: { X-Version: { description: Solo en los paquetes, schema: { type: integer } }, X-Suma: { schema: { $ref: '#/components/schemas/Suma' } } }
+      content: { application/octet-stream: { schema: { type: string, format: binary } } }
+    Publicado: { description: Publicado, content: { application/json: { schema: { type: object, required: [nombre, version], properties: { nombre: { $ref: '#/components/schemas/NombrePaquete' }, version: { type: integer } } } } } }
+    Subido: { description: Subido, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
+    Dejada: { description: Guardada. 200 si ya estaba, content: { application/json: { schema: { type: object, required: [uid, numero], properties: { uid: { type: string, format: uuid }, numero: { type: integer } } } } } }
+    PeticionNoValida: { description: Mal formada, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 400, codigo: PETICION_NO_VALIDA, title: La petición no está bien formada. } } } }
+    SinAcceso: { description: 'SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA o DISPOSITIVO_REVOCADO', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 401, codigo: DISPOSITIVO_REVOCADO, title: Este aparato se ha desconectado. } } } }
+    SinPermiso: { description: SIN_PERMISO, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 403, codigo: SIN_PERMISO, title: Este aparato no puede hacer eso. } } } }
+    NoExiste: { description: NO_EXISTE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 404, codigo: NO_EXISTE, title: No existe. } } } }
+    Conflicto: { description: 'VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR o DEMASIADOS_MOVILES', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 409, codigo: VERSION_ANTIGUA, title: Ya hay una versión igual o más nueva., version: 17 } } } }
+    CodigoNoValido: { description: CODIGO_NO_VALIDO, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 410, codigo: CODIGO_NO_VALIDO, title: 'El código no vale, ha caducado o ya se ha usado.' } } } }
+    DemasiadoGrande: { description: DEMASIADO_GRANDE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 413, codigo: DEMASIADO_GRANDE, title: Ocupa demasiado., maximo: 1400000 } } } }
+    DemasiadasPeticiones: { description: DEMASIADAS_PETICIONES. La cabecera Retry-After dice cuánto esperar, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 429, codigo: DEMASIADAS_PETICIONES, title: Demasiados intentos. Espera un poco., espera: 600 } } } }
+    SinPreparar: { description: SIN_PREPARAR. Falta la clave de instalación, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 503, codigo: SIN_PREPARAR, title: El servidor está a medio montar. } } } }

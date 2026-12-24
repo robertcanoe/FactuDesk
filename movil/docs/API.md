@@ -53,6 +53,8 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 | `CODIGO_NO_VALIDO` | 410 | «Este código ya no vale. Pide otro en el ordenador» |
 | `VERSION_ANTIGUA`, `CONTENIDO_DISTINTO`, `YA_HAY_ORDENADOR` | 409 | Sigue desde la que hay, o lo dice |
 | `DEMASIADO_GRANDE` | 413 | No se publica ese PDF |
+| `DEMASIADOS_MOVILES` | 409 | «Ya hay cinco móviles conectados» |
+| `METODO_NO_ADMITIDO` | 405 | Es un error de programación. Se anota |
 | `PETICION_NO_VALIDA` | 400 | Es un error de programación. Se anota |
 | `DEMASIADAS_PETICIONES` | 429 | Espera lo que diga `Retry-After` |
 | `SIN_PREPARAR`, `ERROR_INTERNO` | 503, 500 | Lo intenta más tarde |
@@ -61,7 +63,7 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 
 | Qué | Máximo |
 |---|---|
-| Un paquete o un PDF | 1,9 MB |
+| Un paquete o un PDF | 1,4 MB |
 | Una operación | 8 KB |
 | Móviles conectados a la vez | 5 |
 | Códigos de emparejamiento vivos | 5 |

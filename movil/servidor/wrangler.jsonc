@@ -1,0 +1,12 @@
+// Para Cloudflare Workers. No se ha desplegado: el alojamiento está por decidir (../docs/ALOJAMIENTO.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "factudesk-movil",
+  "main": "src/cloudflare.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // La base de datos se crea antes, con jurisdicción de la UE, y aquí se escribe su identificador. No es un secreto.
+  "d1_databases": [{ "binding": "BD", "database_name": "factudesk-movil", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "observability": { "enabled": false }
+  // Falta un secreto, que no va en ningún archivo: CLAVE_INSTALACION
+}

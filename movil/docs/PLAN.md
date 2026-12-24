@@ -32,12 +32,12 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 **Se acepta si**
 
-- [ ] cada operación contesta solo a quien debe, con todas las combinaciones probadas
-- [ ] una credencial revocada deja de valer en la petición siguiente, y un código usado o caducado no sirve
-- [ ] cien envíos a la vez del mismo cobro guardan uno
-- [ ] no acepta una versión más antigua que la que tiene
-- [ ] buscando en su base de datos un nombre, un NIF o un importe conocidos no aparece nada
-- [ ] pasa las mismas pruebas en Node y en el motor de Cloudflare
+- [x] cada operación contesta solo a quien debe, con todas las combinaciones probadas
+- [x] una credencial revocada deja de valer en la petición siguiente, y un código usado o caducado no sirve
+- [x] cien envíos a la vez del mismo cobro guardan uno
+- [x] no acepta una versión más antigua que la que tiene
+- [x] buscando en su base de datos un nombre, un NIF o un importe conocidos no aparece nada
+- [x] pasa las mismas pruebas en Node y en el motor de Cloudflare
 
 ### M5 · Enlace
 

@@ -23,7 +23,7 @@ El diseño anterior recomendaba Azure por poder escribir la API en C#. Con lo qu
 | Peticiones al día | 100.000 | Menos de 200 |
 | Tiempo de cálculo por petición | 10 ms | El servidor no cifra ni descifra: solo compara huellas |
 | Tamaño de la base de datos | 500 MB | Unos 50 MB al año; se publican los PDF de los dos últimos años |
-| Tamaño de cada fila | 2 MB | Un PDF ocupa unos 60 KB; una lista anual, unos 100 KB |
+| Tamaño de cada fila | 2 MB | Un PDF ocupa unos 60 KB; una lista anual, unos 100 KB. El servidor no admite más de 1,4 MB |
 | Escrituras al día | 100.000 filas | Unas pocas; la primera publicación, unas mil |
 
 Fuentes: [límites](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/workers/platform/limits.mdx) y [precios](https://developers.cloudflare.com/workers/about/pricing) de Workers, y [datos en la UE con D1](https://developers.cloudflare.com/changelog/post/2025-11-05-d1-jurisdiction/). ⚠ Los límites de D1 están tomados de fuentes que citan su documentación, porque la página oficial no se ha podido leer desde el entorno de desarrollo. **Se
@@ -53,8 +53,7 @@ Cuando esté decidido. Ninguno de estos pasos se ha hecho.
 
 ```text
 cd movil/servidor
-npm ci && npm run compilar
-CLAVE_INSTALACION=… DATOS=/ruta/privada/buzon.db PUERTO=8080 npm start
+CLAVE_INSTALACION=… DATOS=/ruta/privada/buzon.db PUERTO=8080 TRAS_PROXY=si npm start
 ```
 
-Delante hace falta algo que ponga el HTTPS, como Caddy.
+Necesita Node 24 o posterior, y nada más: el servidor no usa ninguna biblioteca. Delante hace falta algo que ponga el HTTPS, como Caddy.

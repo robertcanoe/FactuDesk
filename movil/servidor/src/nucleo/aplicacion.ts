@@ -1,0 +1,101 @@
+import { migrar } from './basedatos.ts';
+import { type CodigoError, ErrorApi, ERRORES } from './errores.ts';
+import { RUTAS } from './rutas.ts';
+import type { Contexto, Entorno, Identidad, Papel } from './tipos.ts';
+import { huella, iguales } from './utiles.ts';
+
+const CABECERAS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'",
+};
+
+const CREDENCIAL = /^Bearer ([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+const MINIMO_CLAVE = 32;
+const ANOTAR_ACCESO_CADA = 60 * 60_000;
+
+const patrones = RUTAS.map((r) => ({ r, patron: new URLPattern({ pathname: r.ruta }) }));
+
+/** Recibe una petición y contesta. No sabe si corre en Cloudflare o en Node. */
+export async function atender(entorno: Entorno, peticion: Request, origen: string): Promise<Response> {
+  try {
+    return conCabeceras(await encaminar(entorno, peticion, origen));
+  } catch (e) {
+    if (e instanceof ErrorApi) return conCabeceras(respuestaError(e.codigo, e.datos));
+    // Sin la dirección ni el contenido: solo qué ha fallado
+    console.error('Error interno:', e instanceof Error ? e.message : 'desconocido');
+    return conCabeceras(respuestaError(/no such table/i.test(String(e)) ? 'SIN_PREPARAR' : 'ERROR_INTERNO'));
+  }
+}
+
+async function encaminar(entorno: Entorno, peticion: Request, origen: string): Promise<Response> {
+  const url = new URL(peticion.url);
+  const queEncajan = patrones.flatMap(({ r, patron }) => {
+    const m = patron.exec({ pathname: url.pathname });
+    return m ? [{ r, parametros: m.pathname.groups as Record<string, string> }] : [];
+  });
+  if (queEncajan.length === 0) throw new ErrorApi('NO_EXISTE');
+  const elegida = queEncajan.find(({ r }) => r.metodo === peticion.method);
+  if (!elegida) throw new ErrorApi('METODO_NO_ADMITIDO', { admitidos: queEncajan.map(({ r }) => r.metodo) });
+
+  const ahora = entorno.ahora().getTime();
+  const espera = entorno.limitador.espera(origen, ahora);
+  if (espera > 0) throw new ErrorApi('DEMASIADAS_PETICIONES', { espera });
+
+  const { r, parametros } = elegida;
+  const contexto: Contexto = { ...entorno, peticion, url, parametros, origen, quien: { id: '', papel: 'MOVIL' } };
+  try {
+    if (r.permiso === 'CUALQUIERA' || r.permiso === 'CODIGO') return await r.hacer(contexto);
+    if (r.permiso === 'INSTALACION') {
+      await exigirClaveInstalacion(entorno, peticion);
+      return await r.hacer(contexto);
+    }
+
+    const quien = await identificar(entorno, peticion);
+    if (!r.permiso.includes(quien.papel)) throw new ErrorApi('SIN_PERMISO');
+    return await r.hacer({ ...contexto, quien });
+  } catch (e) {
+    if (e instanceof ErrorApi && (e.codigo === 'CREDENCIAL_NO_VALIDA' || e.codigo === 'CODIGO_NO_VALIDO')) entorno.limitador.anotarFallo(origen, ahora);
+    throw e;
+  }
+}
+
+async function identificar({ bd, ahora }: Entorno, peticion: Request): Promise<Identidad> {
+  const cabecera = peticion.headers.get('Authorization');
+  if (!cabecera) throw new ErrorApi('SIN_CREDENCIAL');
+  const [, id, secreto] = CREDENCIAL.exec(cabecera) ?? [];
+  if (!id || !secreto) throw new ErrorApi('CREDENCIAL_NO_VALIDA');
+  const [fila] = await bd.filas('SELECT papel, huella, ultimo_acceso, revocado_en FROM dispositivo WHERE id = ?', id);
+  // Se calcula la huella también si el aparato no existe, para no tardar menos en ese caso
+  if (!iguales(await huella(secreto), String(fila?.['huella'] ?? '')) || !fila) throw new ErrorApi('CREDENCIAL_NO_VALIDA');
+  if (fila['revocado_en']) throw new ErrorApi('DISPOSITIVO_REVOCADO');
+
+  const momento = ahora();
+  if (momento.getTime() - Date.parse(String(fila['ultimo_acceso'] ?? 0)) > ANOTAR_ACCESO_CADA || !fila['ultimo_acceso'])
+    await bd.escribir(['UPDATE dispositivo SET ultimo_acceso = ? WHERE id = ?', momento.toISOString(), id]);
+  return { id, papel: fila['papel'] as Papel };
+}
+
+async function exigirClaveInstalacion({ claveInstalacion, bd }: Entorno, peticion: Request): Promise<void> {
+  if (!claveInstalacion || claveInstalacion.length < MINIMO_CLAVE) throw new ErrorApi('SIN_PREPARAR');
+  const cabecera = peticion.headers.get('Authorization');
+  if (!cabecera) throw new ErrorApi('SIN_CREDENCIAL');
+  if (!iguales(await huella(cabecera), await huella(`Bearer ${claveInstalacion}`))) throw new ErrorApi('CREDENCIAL_NO_VALIDA');
+  await migrar(bd);
+}
+
+function respuestaError(codigo: CodigoError, datos: Record<string, unknown> = {}): Response {
+  const [estado, titulo] = ERRORES[codigo];
+  const r = new Response(JSON.stringify({ status: estado, codigo, title: titulo, ...datos }), { status: estado, headers: { 'Content-Type': 'application/problem+json; charset=utf-8' } });
+  if (codigo === 'DEMASIADAS_PETICIONES') r.headers.set('Retry-After', String(datos['espera'] ?? 60));
+  if (codigo === 'METODO_NO_ADMITIDO') r.headers.set('Allow', (datos['admitidos'] as string[]).join(', '));
+  if (estado === 401) r.headers.set('WWW-Authenticate', 'Bearer');
+  return r;
+}
+
+function conCabeceras(r: Response): Response {
+  for (const [k, v] of Object.entries(CABECERAS)) r.headers.set(k, v);
+  return r;
+}

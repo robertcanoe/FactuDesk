@@ -1,0 +1,22 @@
+{
+  "name": "factudesk-movil-servidor",
+  "version": "0.1.0",
+  "description": "Buzón cifrado entre FactuDesk y su app de Android",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/node.ts",
+    "comprobar": "tsc --noEmit",
+    "probar": "node --test 'pruebas/**/*.prueba.ts'",
+    "local": "wrangler dev"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0",
+    "yaml": "2.9.1"
+  }
+}

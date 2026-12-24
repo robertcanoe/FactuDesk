@@ -12,7 +12,7 @@ Para resolver de pie, delante de un cliente, lo que hoy obliga a volver a casa: 
 2. **Siempre dice de cuándo son los datos:** «Datos del ordenador: hoy, 18:40».
 3. **Funciona sin conexión** con lo último que descargó.
 4. Se abre con la huella, la cara o el PIN del móvil.
-5. Respeta el tamaño de letra, el tema oscuro y TalkBack. Nada que pulsar mide menos de 48 dp. Ninguna situación se distingue solo por el color.
+5. Respeta el tamaño de letra, el tema oscuro y TalkBack. Nada que pulsar mide menos de 48 dp ni queda debajo de los botones del teléfono. Ninguna situación se distingue solo por el color.
 
 ## 2. Recorrido
 

@@ -21,6 +21,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.drawToBitmap
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
@@ -191,6 +194,16 @@ fun Regla.abrirEjemplo(piezas: Piezas = Piezas()): Piezas {
     return piezas
 }
 
+/** Imita las barras del teléfono: la hora arriba y los tres botones abajo. En las pruebas no hay, y tapan de verdad. */
+fun Regla.conBarrasDelTelefono(arriba: Int = 24, abajo: Int = 48) {
+    val densidad = activity.resources.displayMetrics.density
+    val barras = WindowInsetsCompat.Builder()
+        .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (arriba * densidad).toInt(), 0, 0))
+        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (abajo * densidad).toInt())).build()
+    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, barras) }
+    waitForIdle()
+}
+
 fun Regla.esperar(texto: String, parte: Boolean = false) = hasta { onAllNodesWithText(texto, parte).fetchSemanticsNodes().isNotEmpty() }
 
 /** Espera a que ocurra algo, dejando que pase el tiempo en el teléfono imitado. */
@@ -252,7 +265,7 @@ fun Regla.tocarIcono(descripcion: String) {
     waitForIdle()
 }
 
-private fun SemanticsNode.ancestros(): Sequence<SemanticsNode> = generateSequence(parent) { it.parent }
+fun SemanticsNode.ancestros(): Sequence<SemanticsNode> = generateSequence(parent) { it.parent }
 
 /** Guarda lo que se ve en build/capturas. */
 fun Regla.capturar(nombre: String, conTexto: String? = null) {

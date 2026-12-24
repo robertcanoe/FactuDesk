@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -100,7 +101,7 @@ private fun Hojas(paginas: Paginas, nombre: String) = BoxWithConstraints(Modifie
     val zoom = rememberTransformableState { _, cambio, _, _ -> escala = (escala * cambio).coerceIn(1f, 4f) }
     val ancho = maxWidth
     Box(
-        Modifier.fillMaxSize().transformable(zoom, canPan = { false }).pointerInput(Unit) { detectTapGestures(onDoubleTap = { escala = if (escala > 1.1f) 1f else AMPLIADO }) }
+        Modifier.fillMaxSize().navigationBarsPadding().transformable(zoom, canPan = { false }).pointerInput(Unit) { detectTapGestures(onDoubleTap = { escala = if (escala > 1.1f) 1f else AMPLIADO }) }
             .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
     ) {
         Column(Modifier.width(ancho * escala).padding(8.dp), Arrangement.spacedBy(8.dp)) {

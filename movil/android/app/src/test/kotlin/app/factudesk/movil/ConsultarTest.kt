@@ -9,8 +9,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
@@ -196,5 +201,45 @@ class ConsultarTest {
 
     private companion object {
         val FACTURAR = listOf("Nueva factura", "Emitir", "Anular", "Corregir", "Rectificar", "Editar", "Nuevo cliente", "Nuevo presupuesto", "Convertir en factura")
+    }
+
+    @Test
+    fun `Los botones del telefono no tapan el final de ninguna pantalla`() {
+        app.abrirEjemplo()
+        app.conBarrasDelTelefono()
+        val limite = with(app.density) { app.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().size.height - 48.dp.roundToPx() }
+        fun seVe(texto: String) {
+            val n = app.onAllNodesWithText(texto, substring = true).onLast()
+            if (n.fetchSemanticsNode().ancestros().any { SemanticsActions.ScrollBy in it.config }) n.performScrollTo()
+            app.waitForIdle()
+            val abajo = n.fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue("«$texto» acaba en $abajo, y los botones empiezan en $limite", abajo <= limite)
+        }
+        app.tocar("Facturas")
+        app.tocar("Academia Punto y Coma SL")
+        app.tocar("Cobro parcial")
+        app.onNodeWithText("¿Cuánto te han pagado?").performTextInput("10")
+        seVe("Apuntar cobro")
+        app.tocar("Apuntar cobro")
+        seVe("Apuntado. ") // El aviso, que tiene su «Deshacer»
+        app.capturar("barras/factura")
+        app.sinAviso()
+        seVe("Deshacer")
+        app.tocarIcono("Volver")
+        app.tocar("Presupuestos")
+        seVe("Inicio") // La barra de secciones
+        app.tocar("Folletos de otoño", parte = true)
+        seVe("Total")
+        app.tocarIcono("Volver")
+        app.tocar("Inicio")
+        app.tocarIcono("Ajustes")
+        seVe("Licencias")
+        app.capturar("barras/ajustes")
+        app.tocar("Cobros del móvil")
+        seVe("Academia Punto y Coma SL")
+        app.tocarIcono("Volver")
+        app.tocarIcono("Volver")
+        app.tocar("Estadísticas")
+        seVe("faltan tus gastos")
     }
 }

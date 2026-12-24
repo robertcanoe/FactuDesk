@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -243,10 +244,10 @@ private fun Interior(texto: String, icono: ImageVector?) {
     Text(texto, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
 }
 
-/** El cuerpo de una pantalla que no es una lista: se desplaza y no se estira en pantallas anchas. */
+/** El cuerpo de una pantalla que no es una lista: se desplaza, no se estira en pantallas anchas y acaba por encima de los botones del teléfono. */
 @Composable
 fun Cuerpo(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.navigationBarsPadding().then(modifier).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = ANCHO_MAXIMO).fillMaxWidth().padding(horizontal = MARGEN), Arrangement.spacedBy(12.dp)) {
             contenido()
             Spacer(Modifier.height(12.dp))

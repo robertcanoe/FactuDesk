@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -190,7 +191,7 @@ private fun Abierta(piezas: Contenedor, e: EstadoSesion.Abierta, navegador: NavH
             modifier = if (e.esEjemplo) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
             containerColor = Tema.colores.fondo,
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-            snackbarHost = { SnackbarHost(avisos) },
+            snackbarHost = { SnackbarHost(avisos, if (enSeccion == null) Modifier.navigationBarsPadding() else Modifier) }, // Encima de los botones del teléfono, o de la barra de secciones
             bottomBar = {
                 if (enSeccion != null) NavigationBar(containerColor = Tema.colores.papel) {
                     // Los cuatro nombres tienen que caber: aquí la letra crece menos. TalkBack los lee igual

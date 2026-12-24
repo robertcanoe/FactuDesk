@@ -123,6 +123,8 @@ class RecuperacionTest {
                 if (!cerrada) assertEquals("Faltan $menos", antes + 3 - maxOf(menos, 0), t.libro.abrir()!!.cuantas())
             }
             assertEquals(antes + 3, t.reiniciar().libro.abrir()!!.cuantas())
+            val quedan = File(t.raiz, "paquetes").list()!!.size
+            assertTrue("Los de antes se borran: quedan $quedan", quedan <= pc.paquetes.size + 2)
         }
     }
 
@@ -142,7 +144,7 @@ class RecuperacionTest {
             val resumen = pc.paquetes.remove("resumen")!!
             t.cartero.viajar(pc) // Y se corta antes de bajar el resumen
             pc.paquetes["resumen"] = resumen
-            assertEquals("Las facturas nuevas no se enseñan con el resumen de antes", if (it == 0) antes else null, t.reiniciar().libro.abrir()?.cuantas())
+            assertNull("Mezclar lo nuevo con el resumen de antes, nunca", t.reiniciar().libro.abrir())
         }
         repeat(3) {
             t.cartero.viajar(pc)

@@ -305,6 +305,7 @@ class ConexionTest {
         servidor.desconectar(id(p))
         var hecha: Conexion? = null
         MainScope().lanzar { hecha = p.sesion.conectar(servidor.codigo(CLAVE_EJEMPLO)) }
+        MainScope().lanzar { p.sesion.sincronizar() } // Este se pide con la conexión de antes, y le toca cuando ya está la nueva
         ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
         espera.complete(Unit) // Y ahora le contestan que lo han echado
         app.hasta { hecha != null }

@@ -1,5 +1,6 @@
 package app.factudesk.movil.ui.tema
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -9,13 +10,16 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import app.factudesk.movil.sesion.Aspecto
 
 @Immutable
@@ -85,6 +89,15 @@ fun TemaFactuDesk(aspecto: Aspecto = Aspecto.TELEFONO, contenido: @Composable ()
         Aspecto.OSCURO -> true
     }
     val p = if (oscuro) OSCURA else CLARA
+    val ventana = LocalActivity.current?.window
+    val vista = LocalView.current
+    // La hora y la batería tienen que leerse también si aquí se ha elegido otro aspecto que en el teléfono
+    if (ventana != null) SideEffect {
+        WindowCompat.getInsetsController(ventana, vista).run {
+            isAppearanceLightStatusBars = !oscuro
+            isAppearanceLightNavigationBars = !oscuro
+        }
+    }
     val base = if (oscuro) darkColorScheme() else lightColorScheme()
     val esquema = base.copy(
         primary = p.acento, onPrimary = p.sobreAcento, primaryContainer = p.dato.fondo, onPrimaryContainer = p.dato.texto, secondary = p.acento, onSecondary = p.sobreAcento, secondaryContainer = p.dato.fondo,

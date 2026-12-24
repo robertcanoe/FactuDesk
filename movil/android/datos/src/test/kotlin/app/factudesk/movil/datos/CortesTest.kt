@@ -182,11 +182,13 @@ class CortesTest {
     @Test
     fun `Si lo desconectan borra todo, y si cambia el ordenador conserva los cobros`() = runTest {
         fun rechaza(codigo: String) = { b: Buzon ->
-            object : Buzon by b {
+            object : Buzon by b { // Como el de verdad: la credencial se mira antes que nada
                 override suspend fun paquetes() = throw FalloBuzon.Rechazo(codigo, "")
+
+                override suspend fun dejarOrden(uid: String, sobre: ByteArray) = throw FalloBuzon.Rechazo(codigo, "")
             }
         }
-        for ((codigo, viaje) in listOf(Codigos.DISPOSITIVO_REVOCADO to Viaje.Desconectado, Codigos.ORDENADOR_SUSTITUIDO to Viaje.OtroOrdenador, Codigos.CREDENCIAL_NO_VALIDA to Viaje.NoMeConoce)) {
+        for ((codigo, viaje) in listOf(Codigos.DISPOSITIVO_REVOCADO to Viaje.Desconectado(sinEnviar = 1), Codigos.ORDENADOR_SUSTITUIDO to Viaje.OtroOrdenador, Codigos.CREDENCIAL_NO_VALIDA to Viaje.NoMeConoce)) {
             val t = Telefono()
             val ordenador = OrdenadorDeEjemplo(Almacen(carpeta()), t.dispositivo, t.reloj)
             t.cartero.viajar(ordenador)
@@ -195,11 +197,22 @@ class CortesTest {
             assertEquals(viaje, t.cartero.viajar(rechaza(codigo)(ordenador)))
             val c = t.reiniciar().libro
             when (viaje) {
-                Viaje.Desconectado -> assertFalse(t.raiz.exists())
+                is Viaje.Desconectado -> assertFalse(t.raiz.exists())
                 Viaje.OtroOrdenador -> assertEquals(listOf(null, 1, true), listOf(c.abrir(), c.ordenes().size, t.almacen.leer("clave") != null))
                 else -> assertNotNull(c.abrir())
             }
         }
+    }
+
+    @Test
+    fun `Con el telefono lleno no se rompe lo que habia`() = runTest {
+        val t = Telefono()
+        val ordenador = OrdenadorDeEjemplo(Almacen(carpeta()), t.dispositivo, t.reloj)
+        File(t.raiz, "paquetes").writeText("ocupado")
+        assertEquals(Viaje.SinEspacio, t.cartero.viajar(ordenador))
+        File(t.raiz, "paquetes").delete()
+        assertEquals(Viaje.Hecho(0, true), t.cartero.viajar(ordenador))
+        assertNotNull(t.libro.abrir())
     }
 
     @Test

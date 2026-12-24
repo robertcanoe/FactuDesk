@@ -7,6 +7,7 @@ import app.factudesk.movil.datos.red.Buzon
 import app.factudesk.movil.datos.red.Codigos
 import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.Reloj
+import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -20,11 +21,17 @@ sealed interface Viaje {
     /** El servidor falla: hay que probar más tarde. */
     data class MasTarde(val motivo: String) : Viaje
 
+    /** No se ha podido guardar en el teléfono. */
+    data object SinEspacio : Viaje
+
     /** El servidor no reconoce a este móvil, sin decir que lo hayan echado. No se borra nada: puede ser un fallo suyo. */
     data object NoMeConoce : Viaje
 
-    /** Lo han desconectado desde el ordenador. Ya se ha borrado todo. */
-    data object Desconectado : Viaje
+    /**
+     * Lo han desconectado desde el ordenador. Ya se ha borrado todo.
+     * @property sinEnviar Lo apuntado aquí que no había llegado a salir, y se ha perdido.
+     */
+    data class Desconectado(val sinEnviar: Int) : Viaje
 
     /** Hay otro ordenador. Se ha borrado lo descargado; los cobros apuntados se conservan para enviárselos al nuevo. */
     data object OtroOrdenador : Viaje
@@ -49,6 +56,8 @@ class Cartero(private val almacen: Almacen, private val reloj: Reloj) {
             Viaje.MasTarde(e.message.orEmpty())
         } catch (e: FalloBuzon.Rechazo) {
             alRechazo(e)
+        } catch (_: IOException) { // El teléfono no tiene sitio. Lo que hubiera guardado sigue entero
+            Viaje.SinEspacio
         }
     }
 
@@ -84,8 +93,9 @@ class Cartero(private val almacen: Almacen, private val reloj: Reloj) {
 
     private fun alRechazo(e: FalloBuzon.Rechazo): Viaje = when (e.codigo) {
         Codigos.DISPOSITIVO_REVOCADO -> {
+            val sinEnviar = almacen.sinEnviar()
             almacen.borrarTodo()
-            Viaje.Desconectado
+            Viaje.Desconectado(sinEnviar)
         }
         Codigos.ORDENADOR_SUSTITUIDO -> {
             almacen.borrarDescargado()

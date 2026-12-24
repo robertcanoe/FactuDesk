@@ -53,7 +53,6 @@ import app.factudesk.movil.ui.comunes.Vacio
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
 import java.time.LocalDate
-import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaFactura(cartera: Cartera, uid: String, hoy: LocalDate, esEjemplo: Boolean, mando: Mando) {
@@ -166,7 +165,7 @@ private fun Cobros(f: Factura, cartera: Cartera, mando: Mando) {
 @Composable
 private fun FilaApunte(a: Apunte, f: Factura, cartera: Cartera, mando: Mando) = Movimiento(
     a.orden.importe.texto, listOfNotNull(Formato.fecha(a.orden.fecha), cartera.foto.formasPago.firstOrNull { it.id == a.orden.formaPago }?.nombre, a.orden.nota).joinToString(" · "), "Por llegar al ordenador", anulado = false,
-) { mando.ambito.launch { mando.sesion.deshacer(a.uid, f.citada()) } }
+) { mando.hacer { mando.sesion.deshacer(a.uid, f.citada()) } }
 
 @Composable
 private fun FilaCobro(c: Cobro, f: Factura, deshaciendo: Boolean, mando: Mando) {
@@ -181,7 +180,7 @@ private fun FilaCobro(c: Cobro, f: Factura, deshaciendo: Boolean, mando: Mando) 
         c.delMovil -> "Apuntado desde el móvil"
         else -> null
     }
-    Movimiento(c.importe.texto, listOfNotNull(Formato.fecha(c.fecha), clase ?: c.forma, c.nota).joinToString(" · "), estado, c.anulado || deshaciendo, if (c.delMovil && !c.anulado && !deshaciendo) ({ mando.ambito.launch { mando.sesion.deshacer(c.uid, f.citada()) } }) else null)
+    Movimiento(c.importe.texto, listOfNotNull(Formato.fecha(c.fecha), clase ?: c.forma, c.nota).joinToString(" · "), estado, c.anulado || deshaciendo, if (c.delMovil && !c.anulado && !deshaciendo) ({ mando.hacer { mando.sesion.deshacer(c.uid, f.citada()) } }) else null)
 }
 
 @Composable

@@ -3,7 +3,6 @@ package app.factudesk.movil.ui.pantallas
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -23,7 +22,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,14 +40,15 @@ import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.Cliente
 import app.factudesk.movil.dominio.Documento
+import app.factudesk.movil.pdf.Paginas
 import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.ui.Mando
 import app.factudesk.movil.ui.comunes.Barra
 import app.factudesk.movil.ui.comunes.BotonIcono
+import app.factudesk.movil.ui.comunes.MARGEN
 import app.factudesk.movil.ui.comunes.Vacio
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
-import java.io.IOException
 import kotlinx.coroutines.launch
 
 /** Por qué no se puede ver un PDF, dicho para una persona. */
@@ -64,7 +63,7 @@ private sealed interface EstadoPdf {
 
     data class Fallo(val motivo: String) : EstadoPdf
 
-    data class Listo(val paginas: List<Bitmap>) : EstadoPdf
+    data class Listo(val paginas: Paginas) : EstadoPdf
 }
 
 @Composable
@@ -85,7 +84,7 @@ fun PantallaPdf(cartera: Cartera, uid: String, mando: Mando) {
             when (val e = estado) {
                 EstadoPdf.Cargando -> CircularProgressIndicator()
                 is EstadoPdf.Fallo -> Vacio(Iconos.SinConexion, e.motivo)
-                is EstadoPdf.Listo -> Paginas(e.paginas, documento.nombre)
+                is EstadoPdf.Listo -> Hojas(e.paginas, documento.nombre)
             }
         }
     }
@@ -96,7 +95,7 @@ private const val AMPLIADO = 2.2f
 
 /** Se amplía con dos dedos o tocando dos veces, y se arrastra con uno. */
 @Composable
-private fun Paginas(paginas: List<Bitmap>, nombre: String) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Hojas(paginas: Paginas, nombre: String) = BoxWithConstraints(Modifier.fillMaxSize()) {
     var escala by remember { mutableFloatStateOf(1f) }
     val zoom = rememberTransformableState { _, cambio, _, _ -> escala = (escala * cambio).coerceIn(1f, 4f) }
     val ancho = maxWidth
@@ -105,9 +104,11 @@ private fun Paginas(paginas: List<Bitmap>, nombre: String) = BoxWithConstraints(
             .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
     ) {
         Column(Modifier.width(ancho * escala).padding(8.dp), Arrangement.spacedBy(8.dp)) {
-            paginas.forEachIndexed { i, p ->
-                Image(remember(p) { p.asImageBitmap() }, if (paginas.size == 1) nombre else "$nombre, página ${i + 1} de ${paginas.size}", Modifier.width(ancho * escala), contentScale = ContentScale.FillWidth)
+            paginas.dibujadas.forEachIndexed { i, p ->
+                Image(remember(p) { p.asImageBitmap() }, if (paginas.total == 1) nombre else "$nombre, página ${i + 1} de ${paginas.total}", Modifier.width(ancho * escala), contentScale = ContentScale.FillWidth)
             }
+            val faltan = paginas.total - paginas.dibujadas.size
+            if (faltan > 0) Text("Faltan $faltan páginas. Para verlo entero, compártelo con una app de documentos.", Modifier.width(ancho).padding(MARGEN))
         }
     }
 }

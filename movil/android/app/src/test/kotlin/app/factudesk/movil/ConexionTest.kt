@@ -15,6 +15,10 @@ import app.factudesk.movil.datos.almacen.Almacen
 import app.factudesk.movil.datos.cifrado.Claves
 import app.factudesk.movil.datos.cifrado.CodigoConexion
 import app.factudesk.movil.datos.ejemplo.OrdenadorDeEjemplo
+import app.factudesk.movil.datos.red.Buzon
+import app.factudesk.movil.datos.red.BuzonHttp
+import app.factudesk.movil.datos.red.Codigos
+import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
@@ -24,6 +28,7 @@ import app.factudesk.movil.sesion.Aviso
 import app.factudesk.movil.sesion.Bloqueo
 import app.factudesk.movil.sesion.EstadoSesion
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.Base64
 import kotlinx.coroutines.MainScope
@@ -167,6 +172,28 @@ class ConexionTest {
     }
 
     @Test
+    fun `Si al desconectarlo quedaba algo sin salir, se dice`() {
+        var hayRed = true
+        val p = Piezas(nuevoBuzon = { s, c ->
+            val deVerdad = BuzonHttp(s, c)
+            object : Buzon by deVerdad {
+                override suspend fun paquetes() = if (hayRed) deVerdad.paquetes() else throw FalloBuzon.SinConexion(IOException())
+
+                override suspend fun dejarOrden(uid: String, sobre: ByteArray) = if (hayRed) deVerdad.dejarOrden(uid, sobre) else throw FalloBuzon.SinConexion(IOException())
+            }
+        })
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        val c = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!
+        for (f in c.pendientes().take(2)) runEnPrincipal { p.sesion.cobrar(f, Importe(100), p.sesion.reloj.hoy(), 1, null) }
+        servidor.desconectar(id(p))
+        hayRed = true
+        app.tocarIcono("Poner al día")
+        app.esperar("Este móvil ya no está conectado y se han borrado sus datos. Lo último que apuntaste (2 cambios) no había llegado al ordenador", parte = true)
+    }
+
+    @Test
     fun `Con un ordenador nuevo se conserva lo apuntado y se le envia`() {
         conectar()
         app.esperar("Pendiente de cobro")
@@ -176,11 +203,37 @@ class ConexionTest {
         // El anterior se rompió: otro toma su sitio, con otra clave y sin nada publicado todavía
         servidor.activar()
         app.tocarIcono("Poner al día")
-        app.esperar(Aviso.OTRO_ORDENADOR.texto)
+        app.esperar(Aviso.Motivo.OTRO_ORDENADOR.texto)
         escribirCodigo(texto(servidor.codigo(clave)))
         app.esperar("Aún no hay datos. Se publican al sincronizar en el ordenador.")
         val llegadas = servidor.ordenes(Claves(clave))
         assertEquals(Importe(1_234), (llegadas.single() as Orden.Cobrar).importe)
+    }
+
+    @Test
+    fun `Si el servidor no lo reconoce no se borra nada, y se puede volver a conectar`() {
+        var loReconoce = false
+        val p = Piezas(nuevoBuzon = { s, c ->
+            val deVerdad = BuzonHttp(s, c)
+            object : Buzon by deVerdad {
+                override suspend fun paquetes() = if (loReconoce) deVerdad.paquetes() else throw FalloBuzon.Rechazo(Codigos.CREDENCIAL_NO_VALIDA, "")
+            }
+        })
+        app.abrir(p)
+        loReconoce = true
+        escribirCodigo(texto(servidor.codigo(CLAVE_EJEMPLO)))
+        app.esperar("Pendiente de cobro")
+        loReconoce = false
+        app.tocarIcono("Poner al día")
+        app.tocar("El servidor no reconoce este móvil", parte = true)
+        app.esperar("No reconoce este móvil")
+        loReconoce = true
+        app.tocar("Volver a conectar")
+        if (app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()) app.tocar("Pegar el código")
+        app.onNode(hasSetTextAction()).performTextInput(texto(servidor.codigo(CLAVE_EJEMPLO)))
+        app.tocar("Conectar")
+        app.esperar("Pendiente de cobro") // Y empieza por Inicio, no por Ajustes
+        app.noEsta("El servidor no reconoce este móvil", parte = true)
     }
 
     @Test
@@ -190,6 +243,7 @@ class ConexionTest {
         app.esperar("Ese código no es el de FactuDesk", parte = true)
         app.tocarIcono("Volver")
         piezas.identificador.respuesta = Identificacion.Cancelada
+        piezas.identificador.tarda = 1_500 // Lo pegado sigue ahí después de la pregunta
         escribirCodigo(texto(codigo))
         app.esperar("Para conectar hace falta que confirmes que eres tú", parte = true)
         piezas.identificador.respuesta = Identificacion.Correcta
@@ -221,7 +275,51 @@ class ConexionTest {
         piezas.datos.perdida = true
         piezas.identificador.respuesta = Identificacion.Correcta
         app.tocar("Desbloquear")
-        app.esperar(Aviso.CLAVE_PERDIDA.texto)
+        app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto)
+    }
+
+    @Test
+    fun `Aunque se pierda la clave, lo apuntado sin conexion se entrega`() {
+        var hayRed = true
+        val p = Piezas(nuevoBuzon = { s, c ->
+            val deVerdad = BuzonHttp(s, c)
+            object : Buzon by deVerdad {
+                override suspend fun dejarOrden(uid: String, sobre: ByteArray) = if (hayRed) deVerdad.dejarOrden(uid, sobre) else throw FalloBuzon.SinConexion(IOException())
+            }
+        })
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        val f = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!.pendientes().first()
+        runEnPrincipal { p.sesion.cobrar(f, Importe(777), p.sesion.reloj.hoy(), 1, null) }
+        p.identificador.respuesta = Identificacion.Cancelada
+        app.runOnUiThread { p.sesion.bloquear() }
+        app.esperar("FactuDesk está bloqueado")
+        hayRed = true
+        p.datos.perdida = true
+        p.identificador.respuesta = Identificacion.Correcta
+        app.tocar("Desbloquear")
+        app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto) // Sin «se ha perdido»: no se ha perdido nada
+        assertEquals(Importe(777), (servidor.ordenes(OrdenadorDeEjemplo.claves()).single() as Orden.Cobrar).importe)
+    }
+
+    @Test
+    fun `Si falla el almacen de claves del telefono no se borra nada`() {
+        conectar()
+        app.esperar("Pendiente de cobro")
+        piezas.identificador.respuesta = Identificacion.Cancelada
+        app.runOnUiThread { piezas.sesion.bloquear() }
+        app.esperar("FactuDesk está bloqueado")
+        piezas.identificador.respuesta = Identificacion.Correcta
+        piezas.datos.averiado = true
+        app.tocar("Desbloquear")
+        app.esperar("El almacén de claves del teléfono no responde.", parte = true)
+        piezas.conexion.averiado = true
+        assertTrue("Se vuelve a intentar más tarde", runEnPrincipal { piezas.sesion.enviarEnSegundoPlano() })
+        piezas.datos.averiado = false
+        piezas.conexion.averiado = false
+        app.tocar("Desbloquear")
+        app.esperar("Pendiente de cobro")
     }
 
     @Test
@@ -254,7 +352,7 @@ class ConexionTest {
         assertTrue(f.pendiente.esPositivo)
     }
 
-    private fun id(): String = String(piezas.conexion.abrir(File(piezas.carpeta, "datos/conexion").readBytes())).substringAfter("\"id\":\"").substringBefore('"')
+    private fun id(p: Piezas = piezas): String = String(p.conexion.abrir(File(p.carpeta, "datos/conexion").readBytes())).substringAfter("\"id\":\"").substringBefore('"')
 
     private fun <T> runEnPrincipal(que: suspend () -> T): T {
         var hecho: Result<T>? = null

@@ -30,6 +30,7 @@ android {
             storePassword = firma.getProperty("clave")
             keyAlias = firma.getProperty("alias")
             keyPassword = firma.getProperty("clave")
+            enableV3Signing = true // Permite cambiar de clave más adelante sin tener que desinstalar la app
         }
     }
 
@@ -42,6 +43,9 @@ android {
             signingConfig = signingConfigs.findByName("propia")
         }
     }
+
+    // La versión final solo habla con HTTPS. «-Pensayo» le presta el permiso de la de desarrollo, para probarla con un servidor en el mismo ordenador
+    if (providers.gradleProperty("ensayo").isPresent) sourceSets.getByName("release").res.directories += "src/debug/res"
 
     bundle { language { enableSplit = false } }
 
@@ -79,7 +83,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.compose)
-    implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.process)
     implementation(libs.work)
     implementation(libs.biometric)
@@ -102,13 +105,8 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(libs.espresso.core)
 
-    androidTestImplementation(platform(libs.compose.bom))
-    androidTestImplementation(libs.compose.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)
-    androidTestImplementation(libs.espresso.core)
-    androidTestImplementation(libs.espresso.intents)
-    androidTestImplementation(libs.uiautomator)
 
     debugImplementation(libs.compose.test.manifest)
 }

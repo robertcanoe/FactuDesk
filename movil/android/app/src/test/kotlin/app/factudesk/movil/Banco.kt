@@ -26,9 +26,14 @@ import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import app.factudesk.movil.datos.cifrado.Credencial
+import app.factudesk.movil.datos.red.Buzon
+import app.factudesk.movil.datos.red.BuzonHttp
 import app.factudesk.movil.pdf.DibujantePdf
+import app.factudesk.movil.pdf.Paginas
 import app.factudesk.movil.seguridad.ClavePerdidaException
 import app.factudesk.movil.seguridad.Cofre
+import app.factudesk.movil.seguridad.CofreAveriadoException
 import app.factudesk.movil.seguridad.HayQueIdentificarseException
 import app.factudesk.movil.seguridad.Identificacion
 import app.factudesk.movil.seguridad.Identificador
@@ -40,12 +45,13 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.security.ProviderException
 import java.time.Duration
 import java.util.concurrent.TimeUnit
-import javax.crypto.AEADBadTagException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
@@ -58,6 +64,7 @@ import org.robolectric.shadows.ShadowLooper
 /** Imita el almacén de claves del teléfono: lo que cierra uno no lo abre otro, y puede pedir que se identifiquen antes. */
 class CofreDePrueba(private val nombre: String, var identificado: Boolean = true) : Cofre {
     var perdida = false
+    var averiado = false
     private var sal = 0
 
     override fun cerrar(contenido: ByteArray): ByteArray {
@@ -67,10 +74,11 @@ class CofreDePrueba(private val nombre: String, var identificado: Boolean = true
     }
 
     override fun abrir(cerrado: ByteArray): ByteArray {
+        if (averiado) throw CofreAveriadoException(ProviderException("Keystore operation failed"))
         if (perdida) throw ClavePerdidaException()
         if (!identificado) throw HayQueIdentificarseException()
         val texto = cerrado.toString(Charsets.ISO_8859_1)
-        if (!texto.startsWith("$nombre|")) throw AEADBadTagException()
+        if (!texto.startsWith("$nombre|")) throw ClavePerdidaException()
         val desde = texto.indexOf('|', nombre.length + 1) + 1
         return cerrado.copyOfRange(desde, cerrado.size).map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
     }
@@ -83,10 +91,14 @@ class CofreDePrueba(private val nombre: String, var identificado: Boolean = true
 class IdentificadorDePrueba(var respuesta: Identificacion = Identificacion.Correcta, var bloqueo: Boolean = true) : Identificador {
     var preguntas = 0
 
+    /** Lo que se tarda en poner el dedo. */
+    var tarda = 0L
+
     override fun hayBloqueoDePantalla() = bloqueo
 
     override suspend fun identificar(actividad: FragmentActivity, titulo: String): Identificacion {
         preguntas++
+        delay(tarda)
         return respuesta
     }
 }
@@ -111,14 +123,18 @@ class SegundoPlanoDePrueba : SegundoPlano {
 class DibujanteDePrueba : DibujantePdf {
     var recibido: ByteArray? = null
 
-    override suspend fun paginas(pdf: ByteArray, ancho: Int): List<Bitmap> {
+    override suspend fun paginas(pdf: ByteArray, ancho: Int): Paginas {
         recibido = pdf
-        return listOf(Bitmap.createBitmap(ancho, ancho * 297 / 210, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) })
+        return Paginas(listOf(Bitmap.createBitmap(ancho, ancho * 297 / 210, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }), total = 1)
     }
 }
 
 /** La app entera con el teléfono imitado. */
-class Piezas(val carpeta: File = Files.createTempDirectory("app").toFile(), contexto: Context = ApplicationProvider.getApplicationContext()) : Contenedor {
+class Piezas(
+    val carpeta: File = Files.createTempDirectory("app").toFile(),
+    contexto: Context = ApplicationProvider.getApplicationContext(),
+    nuevoBuzon: (String, Credencial) -> Buzon = ::BuzonHttp,
+) : Contenedor {
     override val ajustes = Ajustes(contexto)
     override val identificador = IdentificadorDePrueba()
     override val dibujante = DibujanteDePrueba()
@@ -127,7 +143,7 @@ class Piezas(val carpeta: File = Files.createTempDirectory("app").toFile(), cont
     val segundoPlano = SegundoPlanoDePrueba()
     var transcurrido: Duration = Duration.ZERO
     override val sesion = Sesion(
-        carpeta, ajustes, datos, conexion, CoroutineScope(SupervisorJob() + Dispatchers.Main), Dispatchers.Main, nombreDelMovil = "Samsung de prueba", esperaEjemplo = Duration.ofMillis(1),
+        carpeta, ajustes, datos, conexion, CoroutineScope(SupervisorJob() + Dispatchers.Main), Dispatchers.Main, nombreDelMovil = "Samsung de prueba", nuevoBuzon = nuevoBuzon, esperaEjemplo = Duration.ofMillis(1),
         transcurrido = {
             transcurrido += Duration.ofSeconds(1)
             transcurrido

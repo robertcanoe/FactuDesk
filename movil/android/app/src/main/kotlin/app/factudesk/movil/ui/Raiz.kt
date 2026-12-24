@@ -34,6 +34,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,6 +67,7 @@ import app.factudesk.movil.sesion.EstadoSesion
 import app.factudesk.movil.ui.comunes.BotonSecundario
 import app.factudesk.movil.ui.comunes.Cifra
 import app.factudesk.movil.ui.pantallas.Bienvenida
+import app.factudesk.movil.ui.pantallas.BorrarDatos
 import app.factudesk.movil.ui.pantallas.PantallaAjustes
 import app.factudesk.movil.ui.pantallas.PantallaBloqueo
 import app.factudesk.movil.ui.pantallas.PantallaCliente
@@ -83,6 +85,7 @@ import app.factudesk.movil.ui.pantallas.PantallaPresupuestos
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
 import app.factudesk.movil.ui.tema.TemaFactuDesk
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -114,11 +117,22 @@ class Mando(val piezas: Contenedor, val ambito: CoroutineScope, private val nave
         }
     }
 
+    /** Hace algo que se guarda en el teléfono. Si no cabe, se dice: dar por apuntado un cobro que no lo está sería lo peor. */
+    fun hacer(que: suspend () -> Unit) {
+        ambito.launch {
+            try {
+                que()
+            } catch (_: IOException) {
+                avisar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+            }
+        }
+    }
+
     /** Un mensaje que se va solo, con algo que hacer si hace falta. */
     fun avisar(mensaje: String, accion: String? = null, alTocar: suspend () -> Unit = {}) {
         ambito.launch {
             avisos.currentSnackbarData?.dismiss()
-            if (avisos.showSnackbar(mensaje, accion, duration = if (accion != null) SnackbarDuration.Long else SnackbarDuration.Short) == SnackbarResult.ActionPerformed) alTocar()
+            if (avisos.showSnackbar(mensaje, accion, duration = if (accion != null) SnackbarDuration.Long else SnackbarDuration.Short) == SnackbarResult.ActionPerformed) hacer(alTocar)
         }
     }
 
@@ -139,9 +153,10 @@ private val SECCIONES = listOf(
 fun Raiz(piezas: Contenedor) {
     val preferencias by piezas.ajustes.preferencias.collectAsStateWithLifecycle()
     val estado by piezas.sesion.estado.collectAsStateWithLifecycle()
+    val estreno by piezas.sesion.estreno.collectAsStateWithLifecycle()
     TemaFactuDesk(preferencias.aspecto) {
-        // Arriba del todo, para que al desbloquear se vuelva a donde se estaba
-        val navegador = rememberNavController()
+        // Arriba del todo, para que al desbloquear se vuelva a donde se estaba. Con otros datos se empieza por Inicio
+        val navegador = key(estreno) { rememberNavController() }
         Surface(Modifier.fillMaxSize(), color = Tema.colores.fondo) {
             when (val e = estado) {
                 is EstadoSesion.SinConectar -> SinDatos(piezas, e)
@@ -170,7 +185,7 @@ private fun Abierta(piezas: Contenedor, e: EstadoSesion.Abierta, navegador: NavH
     val entrada by navegador.currentBackStackEntryAsState()
     val enSeccion = entrada?.destination?.let { d -> SECCIONES.firstOrNull { s -> d.hierarchy.any { it.hasRoute(s.destino::class) } } }
     Column {
-        if (e.esEjemplo) BandaEjemplo { mando.ir(Destino.Conectar) }
+        if (e.esEjemplo) BandaEjemplo { if (e.cartera != null) mando.ir(Destino.Conectar) }
         Scaffold(
             modifier = if (e.esEjemplo) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
             containerColor = Tema.colores.fondo,
@@ -188,7 +203,7 @@ private fun Abierta(piezas: Contenedor, e: EstadoSesion.Abierta, navegador: NavH
         ) { margenes ->
             Box(Modifier.padding(margenes).consumeWindowInsets(margenes)) {
                 when {
-                    e.hayQueActualizar -> Esperando("El programa del ordenador es más nuevo que esta app. Actualízala para ver los datos.", girando = false)
+                    e.hayQueActualizar -> Esperando("El programa del ordenador es más nuevo que esta app. Actualízala para ver los datos.", girando = false, mando = mando)
                     e.cartera == null -> Esperando(if (e.red.enCurso) "Descargando tus datos…" else "Aún no hay datos. Se publican al sincronizar en el ordenador.", girando = e.red.enCurso, mando = mando)
                     else -> Pantallas(navegador, mando, e, e.cartera)
                 }
@@ -234,7 +249,7 @@ private fun Esperando(texto: String?, girando: Boolean = true, mando: Mando? = n
         if (texto != null) Text(texto, textAlign = TextAlign.Center, color = Tema.colores.suave)
         if (!girando && mando != null) {
             BotonSecundario("Volver a mirar", { mando.ambito.launch { mando.sesion.sincronizar() } }, icono = Iconos.Actualizar)
-            BotonSecundario("Ajustes", { mando.ir(Destino.Ajustes) }, icono = Iconos.Ajustes)
+            BorrarDatos(esEjemplo = false, porLlegar = 0, mando)
         }
     }
 }

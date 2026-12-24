@@ -18,7 +18,7 @@ class PuntaAPuntaTest {
     private val reloj = RelojDePrueba(LocalDate.of(2027, 4, 30).atTime(LocalTime.of(12, 0)).atZone(ZoneId.of("Europe/Madrid")).toInstant())
 
     @Test
-    fun `El movil lee lo que publico FactuDesk y apunta un cobro`() = runBlocking {
+    fun `El movil lee lo que publico FactuDesk y apunta dos cobros, uno sin conexion`() = runBlocking {
         assumeNotNull("Solo dentro de punta-a-punta.sh", carpeta)
         val codigo = CodigoConexion.leer(File(carpeta, "codigo.txt").readText())!!
         val (t, buzon) = ServidorDePrueba.conectar(codigo, reloj)
@@ -33,6 +33,10 @@ class PuntaAPuntaTest {
         assertEquals("%PDF-", t.libro.pdf(f.pdf!!, buzon).decodeToString(0, 5))
         t.libro.apuntar(cobrar(f, Importe(10_000), LocalDate.of(2027, 4, 30), reloj))
         assertEquals(Viaje.Hecho(1, false), t.cartero.viajar(buzon))
-        assertEquals(EstadoApunte.POR_LLEGAR, t.libro.abrir()!!.apuntes.single().estado)
+        t.libro.apuntar(cobrar(c.facturas.single { it.numero == "F-2027-0003" }, fecha = LocalDate.of(2027, 4, 30), reloj = reloj))
+        assertEquals(Viaje.SinConexion, t.cartero.viajar(BuzonConCortes(buzon, corte = 1)))
+        assertEquals(Viaje.Hecho(1, false), t.cartero.viajar(buzon))
+        assertEquals(listOf(EstadoApunte.POR_LLEGAR, EstadoApunte.POR_LLEGAR), t.libro.abrir()!!.apuntes.map { it.estado })
+        assertEquals(Importe(83_700), t.libro.abrir()!!.pendiente)
     }
 }

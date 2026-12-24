@@ -86,12 +86,12 @@ class ServidorTest {
         t.cartero.viajar(buzon)
         assertNotNull(t.libro.abrir())
         servidor.desconectar(t.dispositivo)
-        assertEquals(Viaje.Desconectado, t.cartero.viajar(buzon))
+        assertEquals(Viaje.Desconectado(sinEnviar = 0), t.cartero.viajar(buzon))
         assertTrue(!t.raiz.exists())
         val (otro, suBuzon) = ServidorDePrueba.conectar(servidor.codigo(clave))
         assertEquals(Viaje.NoMeConoce, otro.cartero.viajar(BuzonHttp(servidor.direccion, Credencial(otro.dispositivo, Credencial.nueva().secreto))))
         suBuzon.despedirse()
-        assertEquals(Viaje.Desconectado, otro.cartero.viajar(suBuzon))
+        assertEquals(Viaje.Desconectado(sinEnviar = 0), otro.cartero.viajar(suBuzon))
     }
 
     @Test

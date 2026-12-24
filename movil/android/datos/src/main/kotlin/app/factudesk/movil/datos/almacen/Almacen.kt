@@ -82,6 +82,9 @@ class Almacen(private val raiz: File) {
         OrdenGuardada(uid, numero.toLong(), OrdenGuardada.Estado.valueOf(estado), archivo.leer() ?: return@mapNotNull null, Instant.ofEpochMilli(archivo.lastModified()))
     }.sortedBy { it.numero }
 
+    /** Cuántas no han llegado a salir. Se sabe sin poder leerlas. */
+    fun sinEnviar(): Int = ordenes().count { it.estado == OrdenGuardada.Estado.PENDIENTE }
+
     @Synchronized
     fun cambiarOrden(o: OrdenGuardada, estado: OrdenGuardada.Estado, ahora: Instant) {
         val archivo = File(ordenes, "${o.numero}-${o.uid}.${o.estado}")

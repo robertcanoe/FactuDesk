@@ -68,7 +68,6 @@ private const val PRIVACIDAD = "Tus datos van cifrados del ordenador a este móv
 fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
     val ajustes = mando.piezas.ajustes
     val p by ajustes.preferencias.collectAsStateWithLifecycle()
-    var borrando by rememberSaveable { mutableStateOf(false) }
     var licencias by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Barra("Ajustes", mando::volver)
@@ -80,11 +79,13 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                     is Viaje.Hecho -> "Conectado"
                     Viaje.SinConexion -> "Sin conexión"
                     Viaje.NoMeConoce -> "No reconoce este móvil"
+                    Viaje.SinEspacio -> "El teléfono no tiene espacio"
                     null -> "Conectando…"
                     else -> "No contesta bien"
                 })
                 BotonSecundario("Cobros del móvil", { mando.ir(Destino.CobrosDelMovil) }, Modifier.padding(top = 8.dp), Iconos.Cobro)
-                if (e.esEjemplo) BotonGrande("Conectar con tu ordenador", { mando.ir(Destino.Conectar) }, Modifier.padding(top = 10.dp), Iconos.Qr)
+                if (e.esEjemplo || e.red.ultimo == Viaje.NoMeConoce)
+                    BotonGrande(if (e.esEjemplo) "Conectar con tu ordenador" else "Volver a conectar", { mando.ir(Destino.Conectar) }, Modifier.padding(top = 10.dp), Iconos.Qr)
             }
             Tarjeta {
                 Titulo("Aspecto")
@@ -99,28 +100,34 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                 for ((pregunta, respuesta) in PREGUNTAS) Pregunta(pregunta, respuesta)
                 Pregunta("Privacidad", PRIVACIDAD)
             }
-            BotonSecundario(if (e.esEjemplo) "Salir de los datos de ejemplo" else "Borrar los datos de este móvil", { borrando = true }, icono = Iconos.Borrar)
+            BorrarDatos(e.esEjemplo, e.cartera?.porLlegar ?: 0, mando)
             TextButton({ licencias = true }, Modifier.fillMaxWidth()) { Text("FactuDesk Mobile ${BuildConfig.VERSION_NAME} · Licencias") }
         }
     }
-    if (borrando) AlertDialog(
-        { borrando = false },
+    if (licencias) Licencias { licencias = false }
+}
+
+/** El botón para dejarlo todo como antes de conectar, con su pregunta. */
+@Composable
+fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, mando: Mando) {
+    var preguntando by rememberSaveable { mutableStateOf(false) }
+    BotonSecundario(if (esEjemplo) "Salir de los datos de ejemplo" else "Borrar los datos de este móvil", { preguntando = true }, icono = Iconos.Borrar)
+    if (preguntando) AlertDialog(
+        { preguntando = false },
         {
             TextButton({
-                borrando = false
+                preguntando = false
                 mando.ambito.launch { mando.sesion.borrarEsteMovil() }
-            }) { Text(if (e.esEjemplo) "Salir" else "Borrar") }
+            }) { Text(if (esEjemplo) "Salir" else "Borrar") }
         },
-        dismissButton = { TextButton({ borrando = false }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,
+        dismissButton = { TextButton({ preguntando = false }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,
         text = {
-            val porLlegar = e.cartera?.porLlegar ?: 0
             Text(
-                if (e.esEjemplo) "Se borrará lo que hayas apuntado en los datos de ejemplo."
+                if (esEjemplo) "Se borrará lo que hayas apuntado en los datos de ejemplo."
                 else "Este móvil se desconectará y se borrarán sus datos. En el ordenador no cambia nada." + if (porLlegar > 0) " Ojo: ${Formato.plural(porLlegar, "cobro que apuntaste aún no ha llegado al ordenador y se perderá", "cobros que apuntaste aún no han llegado al ordenador y se perderán")}." else "",
             )
         },
     )
-    if (licencias) Licencias { licencias = false }
 }
 
 @Composable

@@ -12,6 +12,8 @@ import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.EstadoApunte
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.sesion.EstadoSesion
+import java.io.File
+import kotlinx.coroutines.MainScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -148,6 +150,28 @@ class CobrarTest {
     }
 
     @Test
+    fun `Si no cabe en el telefono se dice, y no se da por apuntado`() {
+        irA("Hotel Mar SA")
+        // Donde iría la carpeta de los cobros hay otra cosa: guardar falla, como con el teléfono lleno
+        File(piezas.carpeta, "ejemplo/movil/ordenes").writeText("ocupado")
+        app.tocar("Cobrada: ", parte = true)
+        app.tocar("Apuntar cobro")
+        app.esperar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+        app.noEsta("Apuntado. ", parte = true)
+        assertTrue(cartera.apuntes.isEmpty())
+        app.sinAviso()
+        app.tocar("Cobro parcial")
+        app.onNodeWithText("¿Cuánto te han pagado?").performTextInput("10")
+        app.tocar("Apuntar cobro")
+        app.esperar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+        // Lo escrito sigue ahí, y al hacer sitio se puede repetir
+        File(piezas.carpeta, "ejemplo/movil/ordenes").delete()
+        app.sinAviso()
+        app.tocar("Apuntar cobro")
+        app.hasta { cartera.apuntes.size == 1 }
+    }
+
+    @Test
     fun `Una duda del ordenador se contesta en dos toques`() {
         irA("Marta Gil Pérez")
         app.tocar("Cobrada: ", parte = true)
@@ -194,7 +218,7 @@ class CobrarTest {
         irA("Estudio Norte SL")
         app.tocar("Cobrada: ", parte = true)
         val f = factura("F-2027-0011")
-        app.runOnUiThread { kotlinx.coroutines.MainScope().let { s -> s.lanzar { piezas.sesion.cobrar(f, Importe(100), piezas.sesion.reloj.hoy(), 1, null) } } }
+        app.runOnUiThread { MainScope().lanzar { piezas.sesion.cobrar(f, Importe(100), piezas.sesion.reloj.hoy(), 1, null) } }
         app.hasta { cartera.apuntes.size == 1 }
         app.onAllNodesPorTexto("Apuntar cobro").onFirst().assertIsNotEnabled()
     }

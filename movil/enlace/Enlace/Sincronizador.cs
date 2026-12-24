@@ -174,7 +174,7 @@ internal sealed class Publicador(Estado estado, ClienteServidor servidor, Claves
     {
         var comprimido = Serializacion.Comprimir(Serializacion.AJson(contenido));
         var version = Math.Max(estado.Paquetes.GetValueOrDefault(nombre)?.Version ?? 0, _enServidor.GetValueOrDefault(nombre)?.Version ?? 0) + 1;
-        for (var intento = 1;; intento++)
+        for (var intento = 1; ; intento++)
         {
             var sobre = claves.Cerrar(Uso.Paquetes, ClavesMovil.DePaquete(nombre, version), comprimido);
             try

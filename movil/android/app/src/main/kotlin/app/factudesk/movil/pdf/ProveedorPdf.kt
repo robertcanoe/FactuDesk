@@ -26,7 +26,8 @@ internal object PdfEnMemoria {
             override fun onGetSize() = contenido.size.toLong()
 
             override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
-                val n = minOf(size.toLong(), contenido.size - offset).coerceAtLeast(0).toInt()
+                val n = minOf(size.toLong(), contenido.size - offset).toInt()
+                if (n <= 0) return 0
                 contenido.copyInto(data, 0, offset.toInt(), offset.toInt() + n)
                 return n
             }

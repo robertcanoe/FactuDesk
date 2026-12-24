@@ -60,16 +60,20 @@ public class PuntaAPunta
     }
 
     [Fact(Explicit = true)]
-    public async Task Dos_FactuDesk_tiene_el_cobro_que_se_apunto_en_el_movil()
+    public async Task Dos_FactuDesk_tiene_los_cobros_que_se_apuntaron_en_el_movil()
     {
-        Assert.Contains("orden", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
+        Assert.Contains("2 órdenes nuevas del móvil", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
         Assert.Contains("Móviles conectados", await OrdenAsync("estado"), StringComparison.Ordinal);
         using var bd = new BaseDatosSqlite(Path.Combine(Datos, "facturacion.db"), Ordenador.Protector.Desproteger(File.ReadAllBytes(Path.Combine(Datos, "clave.dat"))), _reloj);
         using var e = new Entorno(conDatos: false, bd: bd, reloj: _reloj);
-        var f = e.Factura("F-2027-0008");
-        var cobro = e.Cobros.De(f.Id).Single();
-        Assert.Equal((100m, ClaseCobro.Cobro, "Apuntado en el móvil"), (cobro.Importe, cobro.Clase, cobro.Referencia));
-        Assert.Equal((430m, 1093m), (f.Pendiente, e.Pendiente()));
+        foreach (var (numero, importe, queda) in new[] { ("F-2027-0008", 100m, 430m), ("F-2027-0003", 256m, 0m) })
+        {
+            var f = e.Factura(numero);
+            var cobro = Assert.Single(e.Cobros.De(f.Id), c => c.Referencia == "Apuntado en el móvil");
+            Assert.Equal((importe, ClaseCobro.Cobro, queda), (cobro.Importe, cobro.Clase, f.Pendiente));
+        }
+
+        Assert.Equal(837m, e.Pendiente()); // Los 1.193,00 de antes, menos los dos cobros
         Assert.True(e.Integridad.Comprobar().Correcto);
     }
 }

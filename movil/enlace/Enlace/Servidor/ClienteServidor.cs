@@ -99,7 +99,7 @@ public sealed class ClienteServidor : IDisposable
     public async Task<IReadOnlySet<string>> DocumentosAsync(CancellationToken ct)
     {
         var todos = new HashSet<string>(StringComparer.Ordinal);
-        for (var despues = "";;)
+        for (var despues = ""; ;)
         {
             var pagina = await LeerAsync<ListaDocumentos>($"v1/documentos?limite=1000&despues={despues}", ct).ConfigureAwait(false);
             todos.UnionWith(pagina.Documentos.Select(d => d.Id));
@@ -153,7 +153,7 @@ public sealed class ClienteServidor : IDisposable
 
     private async Task<HttpResponseMessage> PedirAsync(HttpMethod metodo, string ruta, Func<HttpContent>? cuerpo, CancellationToken ct, string? claveInstalacion = null)
     {
-        for (var intento = 1;; intento++)
+        for (var intento = 1; ; intento++)
         {
             Exception fallo;
             var espera = _espera * Math.Pow(2, intento - 1);

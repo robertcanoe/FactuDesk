@@ -33,6 +33,8 @@ jobs:
         run: |
           git diff --exit-code --stat 7c36bab HEAD -- src tests herramientas recursos Directory.Build.props Directory.Packages.props FactuDesk.slnx global.json \
             productor.ejemplo.props LICENCIAS.txt .editorconfig .github/workflows/ci.yml .github/scripts
+      - name: Ni secretos ni datos personales, tampoco en la historia
+        run: python3 movil/comprobar_secretos.py --todo
 
   servidor:
     name: Servidor
@@ -75,7 +77,7 @@ jobs:
         run: dotnet build movil/enlace/Enlace.slnx -c Release --no-restore
       - name: Formato
         if: runner.os == 'Linux'
-        run: dotnet format movil/enlace/Enlace.slnx --verify-no-changes --no-restore --include movil/enlace
+        run: dotnet format movil/enlace/Enlace.slnx --verify-no-changes --no-restore --include movil/enlace/ # Sin la barra final no miraría nada
       - name: Probar contra el servidor de verdad, con datos hechos por FactuDesk 1.0
         run: dotnet test --solution movil/enlace/Enlace.slnx -c Release --no-build
         env:
@@ -127,7 +129,7 @@ jobs:
       - name: La versión final, reducida y sin firmar
         run: |
           ./gradlew --console=plain :app:assembleRelease
-          ls -l app/build/outputs/apk/release
+          ./comprobar_apk.py app/build/outputs/apk/release/app-release-unsigned.apk
       # Solo imágenes, con datos inventados
       - uses: actions/upload-artifact@v5
         if: always()
@@ -167,21 +169,31 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Preparar la app y FactuDesk mientras arranca el teléfono
+        # La versión final, reducida, con una firma de usar y tirar y permiso para hablar con el servidor de este mismo ordenador
         run: |
           movil/android/emulador.sh ${{ matrix.api }} ${{ matrix.imagen }} &
           dotnet build movil/enlace/Enlace.slnx -c Release
-          (cd movil/android && ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ensayo.jks" -storepass ensayo-ensayo -alias ensayo -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ensayo
+          printf 'almacen=%s\nclave=ensayo-ensayo\nalias=ensayo\n' "$RUNNER_TEMP/ensayo.jks" > "$RUNNER_TEMP/firma.properties"
+          (cd movil/android && FACTUDESK_FIRMA="$RUNNER_TEMP/firma.properties" ./gradlew --console=plain -Pensayo :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest)
+          mv movil/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/final.apk"
+          movil/android/comprobar_apk.py "$RUNNER_TEMP/final.apk" --ensayo
           wait %1
-      - name: Instalarla y usarla
+      - name: Claves, PDF y archivos en un Android de verdad
         run: cd movil/android && ./gradlew --console=plain :app:connectedDebugAndroidTest
+      - name: Instalar la versión final y usarla con los datos de ejemplo
+        if: success() || failure()
+        run: movil/android/probar_instalada.py "$RUNNER_TEMP/final.apk" --fotos "$RUNNER_TEMP/fotos"
       - name: 'La cadena entera: FactuDesk 1.0, el Enlace, el servidor y la app instalada'
-        run: movil/punta-a-punta.sh emulador
+        if: success() || failure()
+        run: movil/punta-a-punta.sh "$RUNNER_TEMP/final.apk" "$RUNNER_TEMP/fotos/cadena"
       - name: Guardar las fotos
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/fotos"
-          adb pull /sdcard/Android/data/app.factudesk.movil.pruebas/cache/fotos "$RUNNER_TEMP/fotos" || true
-          adb logcat -d -t 3000 "*:W" > "$RUNNER_TEMP/fotos/logcat.txt" || true
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 3000 "*:W" > "$RUNNER_TEMP/fotos/logcat.txt" || true
+          cp "$RUNNER_TEMP/emulador.log" "$RUNNER_TEMP/fotos" || true
+          cp -r movil/android/app/build/reports/androidTests "$RUNNER_TEMP/fotos" || true
       - uses: actions/upload-artifact@v5
         if: always()
         with:

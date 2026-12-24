@@ -1,6 +1,7 @@
 package app.factudesk.movil.seguridad
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -9,6 +10,9 @@ import android.security.keystore.StrongBoxUnavailableException
 import android.security.keystore.UserNotAuthenticatedException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.KeyStoreException
+import java.security.ProviderException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -19,6 +23,9 @@ class HayQueIdentificarseException : Exception()
 
 /** Android ha destruido la clave, porque se quitó el bloqueo de pantalla. Lo que protegía ya no se puede leer. */
 class ClavePerdidaException : Exception()
+
+/** El almacén de claves del teléfono ha fallado. Suele arreglarse solo o al reiniciar: no hay que borrar nada. */
+class CofreAveriadoException(causa: Exception) : Exception(causa)
 
 /** Protege unos pocos bytes con una clave que no sale del teléfono. */
 interface Cofre {
@@ -48,7 +55,11 @@ class CofreDelTelefono(private val contexto: Context, private val alias: String,
         cifrador.doFinal(cerrado, NONCE, cerrado.size - NONCE)
     }
 
-    override fun destruir() = almacen.deleteEntry(alias)
+    override fun destruir() = try {
+        almacen.deleteEntry(alias)
+    } catch (_: KeyStoreException) {
+        // Lo que protegía ya se ha borrado: sola no sirve para nada
+    }
 
     private inline fun <T> traducir(hacer: () -> T): T = try {
         hacer()
@@ -57,19 +68,27 @@ class CofreDelTelefono(private val contexto: Context, private val alias: String,
     } catch (_: KeyPermanentlyInvalidatedException) {
         destruir()
         throw ClavePerdidaException()
+    } catch (_: AEADBadTagException) { // Lo cerró otra clave, o el archivo está estropeado: tampoco se podrá abrir nunca
+        throw ClavePerdidaException()
+    } catch (e: GeneralSecurityException) {
+        throw CofreAveriadoException(e)
+    } catch (e: ProviderException) {
+        throw CofreAveriadoException(e)
     }
 
     private fun clave() = almacen.getKey(alias, null) as SecretKey?
 
     private fun crear(): SecretKey {
         // Un chip aparte, si lo hay. Si no, el almacén seguro del procesador, que tienen todos
-        if (contexto.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
+        if (contexto.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
             try {
                 return generar(chipAparte = true)
             } catch (_: StrongBoxUnavailableException) {
                 // Lo anuncia, pero no puede con este tipo de clave
             } catch (_: GeneralSecurityException) {
                 // Algunos fabricantes fallan de otra manera
+            } catch (_: ProviderException) {
+                // O de otra
             }
         }
         return generar(chipAparte = false)
@@ -79,7 +98,9 @@ class CofreDelTelefono(private val contexto: Context, private val alias: String,
         val forma = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).setIsStrongBoxBacked(chipAparte)
         if (pideIdentificarse) {
-            forma.setUserAuthenticationRequired(true).setUnlockedDeviceRequired(true)
+            forma.setUserAuthenticationRequired(true)
+            // De Android 12 a 14 falla si el teléfono se ha desbloqueado con la cara (lo avisa su documentación). Identificarse se exige siempre
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) forma.setUnlockedDeviceRequired(true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 forma.setUserAuthenticationParameters(SEGUNDOS, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
             } else {

@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import app.factudesk.movil.dominio.Cartera
-import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.sesion.EstadoSesion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

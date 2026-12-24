@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.factudesk.movil.Contenedor
 import app.factudesk.movil.R
+import app.factudesk.movil.seguridad.CofreAveriadoException
 import app.factudesk.movil.seguridad.HayQueIdentificarseException
 import app.factudesk.movil.seguridad.Identificacion
 import app.factudesk.movil.sesion.Aviso
@@ -72,6 +73,8 @@ private fun Ventaja(icono: ImageVector, texto: String) {
     }
 }
 
+internal const val COFRE_AVERIADO = "El almacén de claves del teléfono no responde. Tus datos siguen ahí: inténtalo otra vez y, si sigue igual, reinicia el teléfono."
+
 /** Hay datos, pero están cerrados. Pregunta nada más aparecer; si se cancela, espera a que se toque el botón. */
 @Composable
 fun PantallaBloqueo(piezas: Contenedor) {
@@ -88,6 +91,8 @@ fun PantallaBloqueo(piezas: Contenedor) {
                 null
             } catch (_: HayQueIdentificarseException) {
                 "Con eso no basta para abrir tus datos. Usa la huella, o el PIN, el patrón o la contraseña del teléfono."
+            } catch (_: CofreAveriadoException) {
+                COFRE_AVERIADO
             }
             Identificacion.Cancelada -> null
             is Identificacion.Imposible -> r.motivo

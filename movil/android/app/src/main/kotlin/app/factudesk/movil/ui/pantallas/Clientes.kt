@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.ClienteEnLista
-import app.factudesk.movil.dominio.Formato
+import app.factudesk.movil.dominio.Factura
 import app.factudesk.movil.dominio.VistaClientes
 import app.factudesk.movil.dominio.clientes
 import app.factudesk.movil.dominio.sumar
@@ -109,7 +109,7 @@ fun PantallaCliente(cartera: Cartera, uid: String, hoy: LocalDate, mando: Mando)
     Column(Modifier.fillMaxSize()) {
         Barra(c?.nombre ?: "Cliente", mando::volver, c?.let { it.nif ?: it.tipo.nombre })
         if (c == null) return Vacio(Iconos.Clientes, "Este cliente ya no está", "Puede que lo hayas borrado en el ordenador.")
-        val facturas = remember(cartera, uid) { cartera.deCliente(uid).sortedWith(compareByDescending<app.factudesk.movil.dominio.Factura> { it.fecha }.thenByDescending { it.numero }) }
+        val facturas = remember(cartera, uid) { cartera.deCliente(uid).sortedWith(compareByDescending<Factura> { it.fecha }.thenByDescending { it.numero }) }
         val presupuestos = remember(cartera, uid) { cartera.foto.presupuestos.filter { it.cliente == uid }.sortedByDescending { it.fecha } }
         Cuerpo(Modifier.verticalScroll(rememberScrollState())) {
             if (c.archivado) Etiqueta("Archivado", Iconos.Info, Tema.colores.neutro)

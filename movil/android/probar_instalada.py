@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Usa la app instalada desde fuera, como una persona: lee lo que hay en la pantalla y lo toca. Así se prueba la versión final, que no se deja mirar por dentro.
+
+Uso, con un emulador o un móvil de pruebas conectado (borra los datos de la app):
+    probar_instalada.py app.apk --fotos carpeta                     con los datos de ejemplo
+    probar_instalada.py app.apk --fotos carpeta --codigo archivo    conectada de verdad, con el código que escribe punta-a-punta.sh
+"""
+import argparse
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+APP = "app.factudesk.movil"
+PIN = "1357"
+ADB = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
+
+
+def adb(*orden: str, entrada: bytes | None = None, vale_fallar: bool = False) -> str:
+    r = subprocess.run([ADB, *orden], input=entrada, capture_output=True, timeout=120)
+    if r.returncode and not vale_fallar:
+        raise SystemExit(f"adb {' '.join(orden)[:80]}: {r.stdout.decode()[-300:]} {r.stderr.decode()[-300:]}")
+    return r.stdout.decode("utf8", "replace")
+
+
+def shell(orden: str, vale_fallar: bool = False) -> str:
+    return adb("shell", orden, vale_fallar=vale_fallar)
+
+
+class Pantalla:
+    def __init__(self, fotos: pathlib.Path):
+        self.fotos, self.n = fotos, 0
+        fotos.mkdir(parents=True, exist_ok=True)
+
+    def leer(self) -> list[tuple[str, str, tuple[int, int, int, int]]]:
+        """Lo que se ve: clase, texto y dónde está."""
+        for _ in range(8):  # Si algo se está moviendo, Android contesta que ahora no
+            shell("uiautomator dump /sdcard/pantalla.xml", vale_fallar=True)
+            xml = shell("cat /sdcard/pantalla.xml", vale_fallar=True)
+            shell("rm -f /sdcard/pantalla.xml", vale_fallar=True)
+            if "</hierarchy>" in xml:
+                break
+            time.sleep(1)
+        else:
+            raise SystemExit("No se puede leer la pantalla")
+        nodos = []
+        for n in ET.fromstring(xml[xml.index("<hierarchy"):]).iter("node"):
+            izquierda, arriba, derecha, abajo = map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]")))
+            for texto in {n.get("text", ""), n.get("content-desc", "")}:
+                if texto or n.get("class", "").endswith("EditText"):
+                    nodos.append((n.get("class", ""), texto.replace("\u00a0", " "), (izquierda, arriba, derecha, abajo)))
+        return nodos
+
+    def foto(self, nombre: str):
+        self.n += 1
+        imagen = subprocess.run([ADB, "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        (self.fotos / f"{self.n:02}-{nombre}.png").write_bytes(imagen)
+
+    def esperar(self, texto: str, segundos: int = 40, nodo: str = ""):
+        limite = time.monotonic() + segundos
+        while True:
+            vistos = self.leer()
+            for clase, t, donde in vistos:
+                if t.startswith(texto) and clase.endswith(nodo) and donde[2] > donde[0] and donde[3] > donde[1]:
+                    return donde
+            if time.monotonic() > limite:
+                self.foto("fallo")
+                raise SystemExit(f"No aparece «{texto}». Se ve:\n" + "\n".join(t for _, t, _ in vistos if t))
+
+    def hay(self, texto: str) -> bool:
+        return any(texto in t for _, t, _ in self.leer())
+
+    def tocar(self, texto: str, bajar: int = 5):
+        for i in range(bajar):
+            if any(t.startswith(texto) for _, t, _ in self.leer()):
+                break
+            if i:
+                self.deslizar()
+            time.sleep(1)
+        x1, y1, x2, y2 = self.esperar(texto, 10)
+        shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+        time.sleep(0.5)
+
+    def deslizar(self):
+        ancho, alto = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
+        shell(f"input swipe {ancho // 2} {alto * 6 // 10} {ancho // 2} {alto * 3 // 10} 400")
+
+    def escribir(self, texto: str):
+        x1, y1, x2, y2 = self.esperar("", nodo="EditText")
+        shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+        time.sleep(1)
+        shell(f"input text '{texto}'")
+
+    def quitar_teclado(self):
+        if "mInputShown=true" in shell("dumpsys input_method"):
+            shell("input keyevent 4")
+            time.sleep(1)
+
+    def poner_pin(self):
+        """A la pregunta de Android, que es suya y no de la app."""
+        esperar_ventana("BiometricPrompt|ConfirmLock|ConfirmDeviceCredential|CredentialActivity")
+        time.sleep(1.5)
+        shell(f"input text {PIN}")
+        shell("input keyevent 66")
+
+
+def esperar_ventana(cual: str, segundos: int = 40):
+    """Espera a que esté delante una ventana que no es de la app."""
+    limite = time.monotonic() + segundos
+    while not re.search(cual, delante := " ".join(re.findall(r"mCurrentFocus=.*", shell("dumpsys window")))):
+        if time.monotonic() > limite:
+            raise SystemExit(f"No se abre «{cual}». Delante está: {delante}")
+        time.sleep(0.5)
+
+
+def paso(que: str):
+    print(f"  · {que}", flush=True)
+
+
+def con_ejemplo(p: Pantalla):
+    p.esperar("FactuDesk en tu móvil")
+    p.foto("bienvenida")
+    p.tocar("Probar con datos de ejemplo")
+    p.esperar("Pendiente de cobro")
+    p.esperar("Datos de ejemplo: nada de esto es real")
+    p.foto("inicio")
+    paso("abre los datos de ejemplo, que están cifrados")
+    p.tocar("Facturas")
+    p.tocar("Estudio Norte SL")
+    p.tocar("Ver PDF")
+    p.esperar("F-2027-0011")
+    p.foto("pdf")
+    p.tocar("Volver")
+    paso("dibuja el PDF de una factura")
+    p.tocar("Compartir")
+    esperar_ventana("intentresolver|ChooserActivity|ResolverActivity")
+    p.foto("compartir")
+    shell("input keyevent 4")
+    p.esperar("Cobrada: ")
+    paso("abre el menú de compartir de Android")
+    p.tocar("Cobrada: ")
+    p.tocar("Apuntar cobro")
+    p.esperar("Apuntado")
+    p.esperar("Apuntado desde el móvil")
+    p.foto("cobrada")
+    paso("cobra una factura, y el ordenador de ejemplo lo recoge")
+    shell(f"am force-stop {APP}")
+    abrir()
+    p.esperar("Pendiente de cobro")
+    p.tocar("Facturas")
+    p.tocar("Cobradas")
+    p.esperar("Estudio Norte SL")
+    paso("sigue ahí después de cerrarla y volver a abrirla")
+    try:
+        shell("settings put system font_scale 1.6")
+        shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
+        p.esperar("Estudio Norte SL")
+        p.foto("tumbada")
+        p.tocar("Inicio")
+        p.esperar("Pendiente de cobro")
+        paso("con la letra grande y el teléfono tumbado se sigue usando, sin perder dónde estaba")
+    finally:
+        shell("settings put system user_rotation 0; settings put system font_scale 1.0")
+
+
+def conectada(p: Pantalla, codigo: str):
+    shell(f"locksettings set-pin {PIN}")
+    p.tocar("Conectar con el ordenador")
+    p.tocar("Pegar el código")
+    p.escribir(codigo)
+    p.quitar_teclado()
+    p.tocar("Conectar")
+    p.poner_pin()
+    p.esperar("Pendiente de cobro")
+    p.esperar("1.193,00 €")  # Calculado a mano en docs/TEST_CASES.md §2
+    p.foto("conectada")
+    paso("se conecta con el código, pide el PIN y enseña las cifras de FactuDesk")
+    p.tocar("Facturas")
+    p.tocar("Hotel Mar SA")
+    p.tocar("Cobro parcial")
+    p.escribir("100")
+    p.quitar_teclado()
+    p.tocar("Apuntar cobro")
+    p.esperar("Apuntado. Llegará al ordenador cuando se encienda")
+    paso("apunta un cobro parcial")
+
+    cerrar_del_todo()
+    shell("svc wifi disable; svc data disable")
+    abrir()
+    p.poner_pin()
+    p.esperar("Pendiente de cobro")
+    p.esperar("Sin conexión")
+    p.foto("sin-conexion")
+    p.tocar("Facturas")
+    p.tocar("Comunidad Sol 5")
+    p.tocar("Cobrada: ")
+    p.tocar("Apuntar cobro")
+    p.esperar("Apuntado. ")
+    paso("sin conexión enseña los datos y deja apuntar otro cobro")
+    cerrar_del_todo()
+    sin_nada_legible()
+    if not pendientes_de_enviar():
+        raise SystemExit("Tendría que haber un cobro esperando a que vuelva la conexión")
+    shell("svc wifi enable; svc data enable")
+    limite = time.monotonic() + 240
+    while pendientes_de_enviar():
+        if time.monotonic() > limite:
+            raise SystemExit("El cobro no ha salido solo al volver la conexión:\n" + shell(f"dumpsys jobscheduler {APP}")[:3000])
+        time.sleep(3)
+    paso("al volver la conexión lo envía sola, cerrada y bloqueada")
+
+
+def cerrar_del_todo():
+    """Como hace Android cuando necesita memoria: el programa deja de existir, pero lo que tenía encargado para después sigue en pie."""
+    shell("input keyevent 3")
+    time.sleep(2)
+    shell(f"kill -9 $(pidof {APP})", vale_fallar=True)
+    time.sleep(1)
+
+
+def pendientes_de_enviar() -> int:
+    return shell(f"ls /data/data/{APP}/no_backup/datos/ordenes", vale_fallar=True).count(".PENDIENTE")
+
+
+def sin_nada_legible():
+    """Como quien copia el almacenamiento del teléfono: en ningún archivo de la app hay nada que se pueda leer."""
+    copia = subprocess.run([ADB, "exec-out", f"tar -c -C /data/data/{APP} . 2>/dev/null"], capture_output=True, timeout=120).stdout
+    if len(copia) < 50_000:
+        raise SystemExit(f"La copia de la app tendría que traer los paquetes y los PDF: {len(copia)} bytes")
+    for no in ("Hotel Mar", "Comunidad Sol", "H12345674", "F-2027-0008", "%PDF-", "Ana Ejemplo", "10.0.2.2"):
+        if no.encode() in copia or no.encode("utf-16-le") in copia:
+            raise SystemExit(f"«{no}» se puede leer en los archivos de la app")
+    paso(f"en {len(copia) // 1024} KB de archivos no hay nada que se pueda leer")
+
+
+def abrir():
+    r = shell(f"am start -W -n {APP}/{APP}.MainActivity")
+    if "Status: ok" not in r:
+        raise SystemExit(f"No se abre: {r}")
+    return r
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("apk")
+    a.add_argument("--fotos", type=pathlib.Path, required=True)
+    a.add_argument("--codigo", type=pathlib.Path)
+    o = a.parse_args()
+    p = Pantalla(o.fotos)
+    adb("uninstall", APP, vale_fallar=True)
+    adb("logcat", "-b", "crash", "-c", vale_fallar=True)
+    if o.codigo:  # Para cerrarla y mirar sus archivos hay que mandar en el teléfono: solo en un emulador
+        adb("root")
+        adb("wait-for-device")
+    adb("install", o.apk)
+    ficha = shell(f"dumpsys package {APP}")
+    if "DEBUGGABLE" in ficha:
+        raise SystemExit("Esta no es la versión final")
+    version = re.search(r"versionName=(\S+)", ficha).group(1)
+    tarda = re.search(r"TotalTime: (\d+)", abrir())
+    paso(f"instalada la {version}; se abre en {tarda.group(1) if tarda else '?'} ms")
+    try:
+        if o.codigo:
+            conectada(p, o.codigo.read_text().strip())
+        else:
+            con_ejemplo(p)
+    finally:
+        fallos = adb("logcat", "-b", "crash", "-d", vale_fallar=True)
+        shell(f"locksettings clear --old {PIN}", vale_fallar=True)
+        if APP in fallos:
+            print(fallos[-4000:], file=sys.stderr)
+    if APP in fallos:
+        raise SystemExit("La app se ha cerrado sola")
+    print("CORRECTO: la versión final funciona instalada")
+
+
+if __name__ == "__main__":
+    main()

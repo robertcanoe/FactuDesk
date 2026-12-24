@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +52,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.factudesk.movil.Contenedor
 import app.factudesk.movil.datos.cifrado.CodigoConexion
+import app.factudesk.movil.seguridad.CofreAveriadoException
 import app.factudesk.movil.seguridad.HayQueIdentificarseException
 import app.factudesk.movil.seguridad.Identificacion
 import app.factudesk.movil.sesion.Conexion
@@ -64,13 +66,12 @@ import app.factudesk.movil.ui.comunes.Recuadro
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
 import java.util.concurrent.Executors
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaConectar(piezas: Contenedor, volver: () -> Unit) {
+fun PantallaConectar(piezas: Contenedor, volver: () -> Unit, camara: @Composable (alLeer: (String) -> Unit) -> Unit = { Camara(it) }) {
     val contexto = LocalContext.current
     val ventana = actividad()
     val ambito = rememberCoroutineScope()
@@ -78,6 +79,8 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit) {
     var problema by rememberSaveable { mutableStateOf<String?>(null) }
     var escribiendo by rememberSaveable { mutableStateOf(false) }
     var faltaBloqueo by remember { mutableStateOf(false) }
+    var escrito by remember { mutableStateOf("") } // No se guarda: lleva la clave
+    var parada by remember { mutableStateOf(false) } // Apuntando aún al mismo código, el fallo se repetiría sin parar
     var permiso by remember { mutableStateOf(ContextCompat.checkSelfPermission(contexto, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { dado ->
         permiso = dado
@@ -102,11 +105,14 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit) {
                     piezas.sesion.conectar(codigo).takeIf { it != Conexion.HECHA }?.mensaje
                 } catch (_: HayQueIdentificarseException) {
                     "Con eso no basta para proteger tus datos. Usa la huella, o el PIN, el patrón o la contraseña del teléfono."
+                } catch (_: CofreAveriadoException) {
+                    COFRE_AVERIADO
                 }
                 Identificacion.Cancelada -> "Para conectar hace falta que confirmes que eres tú: con eso se protege la clave de tus datos."
                 is Identificacion.Imposible -> r.motivo
             }
             conectando = false
+            parada = problema != null
         }
     }
 
@@ -131,10 +137,14 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit) {
                         }
                     })
                 }
-                escribiendo -> EscribirCodigo(::usar)
+                escribiendo -> EscribirCodigo(escrito, { escrito = it }, ::usar)
+                parada && permiso -> BotonGrande("Volver a leer el código", {
+                    parada = false
+                    problema = null
+                }, icono = Iconos.Qr)
                 permiso -> {
                     Text("En el ordenador, abre el Enlace y usa «emparejar». Después apunta aquí:", style = MaterialTheme.typography.bodyLarge)
-                    Camara(::usar)
+                    camara(::usar)
                 }
                 else -> {
                     Text("1. En el ordenador, abre el Enlace de FactuDesk y usa «emparejar».", style = MaterialTheme.typography.bodyLarge)
@@ -152,10 +162,9 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit) {
 }
 
 @Composable
-private fun EscribirCodigo(alTerminar: (String) -> Unit) {
-    var texto by remember { mutableStateOf("") } // No se guarda: lleva la clave
+private fun EscribirCodigo(texto: String, alCambiar: (String) -> Unit, alTerminar: (String) -> Unit) {
     Text("Con «emparejar --texto», el Enlace escribe el código en vez de dibujarlo.", style = MaterialTheme.typography.bodyLarge)
-    OutlinedTextField(texto, { texto = it.take(400) }, Modifier.fillMaxWidth(), label = { Text("Código de conexión") }, minLines = 3)
+    OutlinedTextField(texto, { alCambiar(it.take(400)) }, Modifier.fillMaxWidth(), label = { Text("Código de conexión") }, minLines = 3)
     BotonGrande("Conectar", { alTerminar(texto) }, activo = texto.isNotBlank())
 }
 
@@ -166,13 +175,15 @@ private fun Camara(alLeer: (String) -> Unit) {
     var superficie by remember { mutableStateOf<SurfaceRequest?>(null) }
     var fallo by remember { mutableStateOf(false) }
     LaunchedEffect(ciclo) {
-        val hilo = Executors.newSingleThreadExecutor()
         val camara = try {
             ProcessCameraProvider.awaitInstance(contexto)
-        } catch (_: Exception) { // Sin cámara, o la tiene otra app
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) { // Sin cámara, o no deja usarla
             fallo = true
             return@LaunchedEffect
         }
+        val hilo = Executors.newSingleThreadExecutor()
         try {
             val vista = Preview.Builder().build().apply { setSurfaceProvider { superficie = it } }
             val analisis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
@@ -188,7 +199,7 @@ private fun Camara(alLeer: (String) -> Unit) {
         }
     }
     if (fallo) Recuadro("No se puede usar la cámara. Pega el código.", Iconos.Aviso, Tema.colores.ojo)
-    else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large).background(androidx.compose.ui.graphics.Color.Black).semantics { contentDescription = "Lo que ve la cámara" }, Alignment.Center) {
-        superficie?.let { CameraXViewfinder(it, Modifier.fillMaxSize()) } ?: Text("Abriendo la cámara…", color = androidx.compose.ui.graphics.Color.White, textAlign = TextAlign.Center)
+    else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large).background(Color.Black).semantics { contentDescription = "Lo que ve la cámara" }, Alignment.Center) {
+        superficie?.let { CameraXViewfinder(it, Modifier.fillMaxSize()) } ?: Text("Abriendo la cámara…", color = Color.White, textAlign = TextAlign.Center)
     }
 }

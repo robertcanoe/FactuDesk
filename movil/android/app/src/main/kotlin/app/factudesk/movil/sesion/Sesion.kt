@@ -23,6 +23,7 @@ import app.factudesk.movil.dominio.Orden
 import app.factudesk.movil.dominio.Reloj
 import app.factudesk.movil.seguridad.ClavePerdidaException
 import app.factudesk.movil.seguridad.Cofre
+import app.factudesk.movil.seguridad.CofreAveriadoException
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -75,6 +76,7 @@ enum class Conexion(val mensaje: String?) {
     DEMASIADOS("Ya hay cinco móviles conectados. Desconecta alguno en el ordenador."),
     SIN_CONEXION("No se ha podido conectar. Comprueba que el móvil tiene internet."),
     MAS_TARDE("El servidor no contesta bien. Inténtalo dentro de un rato."),
+    SIN_ESPACIO("El teléfono no tiene espacio libre. Haz sitio y pide otro código en el ordenador."),
 }
 
 /**
@@ -116,6 +118,11 @@ class Sesion(
 
     val reloj: Reloj get() = abierto?.reloj ?: relojReal
 
+    private val estrenos = MutableStateFlow(0)
+
+    /** Cambia al estrenar datos, no al desbloquear: sirve para empezar por Inicio o para volver a donde se estaba. */
+    val estreno: StateFlow<Int> = estrenos.asStateFlow()
+
     private fun inicial(): EstadoSesion = when {
         real.leer(CLAVE) != null && real.leer(ENLACE) != null && ajustes.aviso == null -> EstadoSesion.Bloqueada
         ejemplo.isDirectory -> EstadoSesion.Bloqueada
@@ -141,6 +148,7 @@ class Sesion(
     /**
      * Justo después de identificarse.
      * @throws app.factudesk.movil.seguridad.HayQueIdentificarseException si a Android no le basta con cómo se ha identificado.
+     * @throws CofreAveriadoException si el almacén de claves del teléfono falla. Los datos siguen ahí.
      */
     suspend fun abrir() = sinCortes {
         if (!pideIdentificarse) return@sinCortes empezarEjemplo()
@@ -150,8 +158,7 @@ class Sesion(
                 val claves = Claves(datos.abrir(real.leer(CLAVE)!!))
                 Abierto(Libro(real, claves, e.id, relojReal), nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)), cartero, relojReal, esEjemplo = false)
             } catch (_: ClavePerdidaException) {
-                real.borrarTodo()
-                ajustes.aviso = Aviso.CLAVE_PERDIDA
+                alPerderLaClave()
                 null
             }
         }
@@ -159,6 +166,18 @@ class Sesion(
         abierto = abiertoAhora
         publicar(EstadoRed(enCurso = true))
         ponerAlDia()
+    }
+
+    /** Los datos ya no se pueden abrir. Lo apuntado tampoco, pero aún se puede entregar cerrado, si hay conexión. */
+    private suspend fun alPerderLaClave() {
+        val e = try {
+            enlace()
+        } catch (_: ClavePerdidaException) {
+            null
+        }
+        if (e != null && real.sinEnviar() > 0) cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
+        ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA, real.sinEnviar())
+        borrarReal()
     }
 
     /** Olvida las claves y los datos abiertos. Lo del disco sigue cerrado, como siempre. */
@@ -170,7 +189,7 @@ class Sesion(
 
     private suspend fun abrirEjemplo() = withContext(fondo) {
         val reloj = OrdenadorDeEjemplo.reloj(transcurrido)
-        ejemplo.mkdirs()
+        if (ejemplo.mkdirs()) estrenos.value++
         abierto = Abierto(
             Libro(movilEjemplo, OrdenadorDeEjemplo.claves(), MOVIL_EJEMPLO, reloj), OrdenadorDeEjemplo(Almacen(File(ejemplo, "servidor")), MOVIL_EJEMPLO, reloj, esperaEjemplo),
             Cartero(movilEjemplo, reloj), reloj, esEjemplo = true,
@@ -182,8 +201,15 @@ class Sesion(
     /**
      * Conecta este móvil con el ordenador. Hay que acabar de identificarse: la clave se guarda protegida desde el primer momento.
      * @throws app.factudesk.movil.seguridad.HayQueIdentificarseException si a Android no le basta con cómo se ha identificado. No se ha gastado el código.
+     * @throws CofreAveriadoException si el almacén de claves del teléfono falla. Tampoco se ha gastado.
      */
-    suspend fun conectar(codigo: CodigoConexion): Conexion = sinCortes { registrar(codigo) }
+    suspend fun conectar(codigo: CodigoConexion): Conexion = sinCortes {
+        try {
+            registrar(codigo)
+        } catch (_: IOException) {
+            Conexion.SIN_ESPACIO
+        }
+    }
 
     private suspend fun registrar(codigo: CodigoConexion): Conexion {
         val credencial = Credencial.nueva()
@@ -209,6 +235,7 @@ class Sesion(
             real.guardar(CLAVE, clave)
             real.guardar(ENLACE, enlace)
             ajustes.aviso = null
+            estrenos.value++
             abierto = Abierto(libro, nuevoBuzon(codigo.servidor, credencial), cartero, relojReal, esEjemplo = false)
         }
         segundoPlano.cadaRato()
@@ -276,7 +303,13 @@ class Sesion(
 
     /** Con la app cerrada: solo mueve sobres cerrados. Devuelve si hay que volver a intentarlo. */
     suspend fun enviarEnSegundoPlano(): Boolean = withContext(fondo) {
-        val e = enlace() ?: return@withContext false
+        val e = try {
+            enlace()
+        } catch (_: ClavePerdidaException) { // Se dirá al abrir la app
+            null
+        } catch (_: CofreAveriadoException) {
+            return@withContext true
+        } ?: return@withContext false
         val viaje = cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
         if (alVolver(viaje) && abierto != null) refrescar()
         viaje is Viaje.SinConexion || viaje is Viaje.MasTarde
@@ -285,11 +318,11 @@ class Sesion(
     /** Falso si se ha quedado sin datos. */
     private fun alVolver(viaje: Viaje): Boolean {
         when (viaje) {
-            Viaje.Desconectado -> {
+            is Viaje.Desconectado -> {
                 borrarReal()
-                ajustes.aviso = Aviso.DESCONECTADO
+                ajustes.aviso = Aviso(Aviso.Motivo.DESCONECTADO, viaje.sinEnviar)
             }
-            Viaje.OtroOrdenador -> ajustes.aviso = Aviso.OTRO_ORDENADOR
+            Viaje.OtroOrdenador -> ajustes.aviso = Aviso(Aviso.Motivo.OTRO_ORDENADOR)
             else -> return true
         }
         cerrarDelTodo()
@@ -323,7 +356,10 @@ class Sesion(
 
     // ── Cobros ──────────────────────────────────────────────────────────────
 
-    /** Queda guardado antes de volver, y se envía en cuanto se pueda. Devuelve su identificador, para poder deshacerlo. */
+    /**
+     * Queda guardado antes de volver, y se envía en cuanto se pueda. Devuelve su identificador, para poder deshacerlo.
+     * @throws IOException si el teléfono no tiene sitio. En ese caso no se ha apuntado nada.
+     */
     suspend fun cobrar(factura: Factura, importe: Importe, fecha: LocalDate, formaPago: Long?, nota: String?): String {
         val uid = UUID.randomUUID().toString()
         apuntar { Orden.Cobrar(uid, it, factura.citada(), importe, fecha, formaPago, nota?.trim()?.ifEmpty { null }) }
@@ -341,7 +377,7 @@ class Sesion(
     }
 
     private suspend fun apuntar(orden: (Instant) -> Orden) = sinCortes {
-        val a = abierto ?: return@sinCortes
+        val a = abierto ?: throw IOException("Está bloqueada") // Callárselo sería dar por apuntado lo que no lo está
         withContext(fondo) { a.libro.apuntar(orden(a.reloj.ahora())) }
         refrescar()
         if (!a.esEjemplo) segundoPlano.enviar() // Aunque se cierre la app ahora mismo

@@ -17,7 +17,6 @@ import java.util.concurrent.TimeUnit
 /** Lleva los cobros al servidor cuando vuelve la conexión, aunque la app esté cerrada y el teléfono bloqueado. No puede leerlos. */
 class EnvioEnSegundoPlano(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
     override suspend fun doWork(): Result = if ((applicationContext as FactuDeskApp).contenedor.sesion.enviarEnSegundoPlano()) Result.retry() else Result.success()
-
 }
 
 class SegundoPlanoDeAndroid(private val contexto: Context) : SegundoPlano {
@@ -25,7 +24,8 @@ class SegundoPlanoDeAndroid(private val contexto: Context) : SegundoPlano {
 
     override fun enviar() {
         val trabajo = OneTimeWorkRequestBuilder<EnvioEnSegundoPlano>().setConstraints(CON_RED).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES).build()
-        trabajos.enqueueUniqueWork(ENVIAR, ExistingWorkPolicy.APPEND_OR_REPLACE, trabajo)
+        // El nuevo envía también lo que llevara el anterior, y no hereda la espera que se le haya acumulado
+        trabajos.enqueueUniqueWork(ENVIAR, ExistingWorkPolicy.REPLACE, trabajo)
     }
 
     override fun cadaRato() {

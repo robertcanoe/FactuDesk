@@ -61,9 +61,9 @@ import app.factudesk.movil.ui.comunes.Titulo
 import app.factudesk.movil.ui.comunes.Vacio
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneOffset
-import kotlinx.coroutines.launch
 
 internal const val AVISO_EFECTIVO = "La ley no permite pagos en efectivo de 1.000 € o más cuando interviene un profesional, aunque se haga en varias veces."
 
@@ -86,7 +86,7 @@ fun ConfirmarCobro(f: Factura, formas: List<FormaPago>, esEjemplo: Boolean, mand
             val efectivo = ReglasCobro.superaLimiteEfectivo(f, forma)
             if (efectivo) Recuadro(AVISO_EFECTIVO, Iconos.Aviso, Tema.colores.ojo)
             BotonGrande(if (efectivo) "Apuntarlo de todas formas" else "Apuntar cobro", {
-                mando.ambito.launch {
+                mando.hacer {
                     cerrar()
                     mando.avisarCobro(mando.sesion.cobrar(f, importe, hoy, forma?.id, null), f.citada(), esEjemplo)
                 }
@@ -120,10 +120,15 @@ fun PantallaCobroParcial(cartera: Cartera, uid: String, hoy: LocalDate, esEjempl
         fun apuntar() {
             if (guardando) return
             guardando = true // Dos toques seguidos no son dos cobros
-            mando.ambito.launch {
-                val cobro = mando.sesion.cobrar(f, importe!!, fecha, forma, nota)
-                mando.volver()
-                mando.avisarCobro(cobro, f.citada(), esEjemplo)
+            mando.hacer {
+                try {
+                    val cobro = mando.sesion.cobrar(f, importe!!, fecha, forma, nota)
+                    mando.volver()
+                    mando.avisarCobro(cobro, f.citada(), esEjemplo)
+                } catch (e: IOException) {
+                    guardando = false // Solo si no se ha guardado: si no, otro toque antes de que se vaya la pantalla sería otro cobro
+                    throw e
+                }
             }
         }
         Cuerpo(Modifier.verticalScroll(rememberScrollState())) {

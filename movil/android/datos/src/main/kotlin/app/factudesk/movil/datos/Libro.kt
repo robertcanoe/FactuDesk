@@ -44,8 +44,12 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
             if (version <= (foto?.first ?: 0)) break
             val nueva = completa(version) ?: continue
             foto = version to nueva
-            repasarOrdenes(nueva)
             almacen.conservarDocumentos((nueva.facturas.mapNotNull { it.pdf } + nueva.presupuestos.mapNotNull { it.pdf }).map { it.id }.toSet())
+            try {
+                repasarOrdenes(nueva)
+            } catch (_: IOException) {
+                // El teléfono no tiene sitio. No impide ver los datos, y se repasará con la próxima foto
+            }
             break
         }
         return foto?.let { Cartera(it.second, ordenes()) }

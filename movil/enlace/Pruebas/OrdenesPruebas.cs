@@ -222,22 +222,28 @@ public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
     [Fact]
     public void El_QR_de_la_pantalla_se_puede_leer()
     {
-        var texto = new CodigoConexion(new Uri("https://mi-buzon.una-cuenta-larga.workers.dev"), Credencial.AlAzar(16), RandomNumberGenerator.GetBytes(32)).Texto;
-        var filas = ConsolaDelSistema.DibujarQr(texto).ToList();
-        Assert.True(filas.Count <= 30 && filas[0].Length <= 60, $"No cabe en una ventana: {filas.Count} × {filas[0].Length}");
+        var lector = new BarcodeReaderGeneric { Options = { PossibleFormats = [BarcodeFormat.QR_CODE], TryHarder = true } };
+        for (var vez = 0; vez < 300; vez++) // Son datos al azar: con uno solo, unas veces saldría bien y otras no
+        {
+            var texto = new CodigoConexion(new Uri("https://mi-buzon.una-cuenta-larga.workers.dev"), Credencial.AlAzar(16), RandomNumberGenerator.GetBytes(32)).Texto;
+            var filas = ConsolaDelSistema.DibujarQr(texto).ToList();
+            Assert.True(filas.Count <= 30 && filas[0].Length <= 60, $"No cabe en una ventana: {filas.Count} × {filas[0].Length}");
 
-        // Lo que vería la cámara: cada letra, un cuadro de 4 × 8 puntos
-        const int punto = 4;
-        var (ancho, alto) = (filas[0].Length * punto, filas.Count * 2 * punto);
-        var gris = new byte[ancho * alto];
-        for (var y = 0; y < alto; y++)
-            for (var x = 0; x < ancho; x++)
-            {
-                var (letra, arriba) = (filas[y / (2 * punto)][x / punto], y / punto % 2 == 0);
-                gris[y * ancho + x] = letra == '█' || letra == (arriba ? '▀' : '▄') ? (byte)0 : (byte)255;
-            }
+            // Lo que vería la cámara: cada letra, un cuadro de 4 × 8 puntos
+            const int punto = 4;
+            var (ancho, alto) = (filas[0].Length * punto, filas.Count * 2 * punto);
+            var gris = new byte[ancho * alto];
+            for (var y = 0; y < alto; y++)
+                for (var x = 0; x < ancho; x++)
+                {
+                    var (letra, arriba) = (filas[y / (2 * punto)][x / punto], y / punto % 2 == 0);
+                    gris[y * ancho + x] = letra == '█' || letra == (arriba ? '▀' : '▄') ? (byte)0 : (byte)255;
+                }
 
-        Assert.Equal(texto, new BarcodeReaderGeneric().Decode(new RGBLuminanceSource(gris, ancho, alto, RGBLuminanceSource.BitmapFormat.Gray8)).Text);
+            // Como la app: si el lector normal se confunde, que le pasa con uno de cada cien, el que prueba todas las combinaciones de marcas
+            var fuente = new RGBLuminanceSource(gris, ancho, alto, RGBLuminanceSource.BitmapFormat.Gray8);
+            Assert.Equal(texto, (lector.Decode(fuente) ?? lector.DecodeMultiple(fuente)!.First()).Text);
+        }
     }
 
     [Fact]

@@ -11,14 +11,21 @@ import app.factudesk.movil.ui.comunes.LectorQr
 import app.factudesk.movil.ui.pantallas.PantallaConectar
 import app.factudesk.movil.ui.tema.TemaFactuDesk
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.BitMatrix
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.util.Random
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -38,10 +45,12 @@ class LectorQrTest {
 
     // De la misma longitud que uno de verdad, y con la misma corrección de errores que usa el Enlace
     private val texto = "FACTUDESK1;https://factudesk-movil.ejemplo.workers.dev;AAAAAAAAAAAAAAAAAAAAAA;BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
-    private val qr: BitMatrix = QRCodeWriter().encode(texto, BarcodeFormat.QR_CODE, 420, 420, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M))
+    private val qr = codigo(texto)
+
+    private fun codigo(texto: String): BitMatrix = QRCodeWriter().encode(texto, BarcodeFormat.QR_CODE, 420, 420, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M))
 
     /** Una imagen de 640 × 480 como la que da la cámara, con el código en medio. */
-    private fun imagen(paso: Int = ANCHO, claro: Int = 215, oscuro: Int = 45, ruido: Int = 0, girado: Boolean = false): ByteArray {
+    private fun imagen(paso: Int = ANCHO, claro: Int = 215, oscuro: Int = 45, ruido: Int = 0, girado: Boolean = false, qr: BitMatrix = this.qr): ByteArray {
         val azar = Random(7)
         return ByteArray(paso * ALTO) { i ->
             val x = i % paso - (ANCHO - qr.width) / 2
@@ -57,6 +66,25 @@ class LectorQrTest {
         assertEquals("Con poca luz y grano", texto, lector.leer(imagen(claro = 120, oscuro = 60, ruido = 18), ANCHO, ANCHO, ALTO))
         assertEquals("Con el móvil tumbado", texto, lector.leer(imagen(girado = true), ANCHO, ANCHO, ALTO))
         assertEquals("En una consola oscura: claro sobre oscuro", texto, lector.leer(imagen(claro = 30, oscuro = 220), ANCHO, ANCHO, ALTO))
+    }
+
+    @Test
+    fun `Lee tambien los codigos que confunden al lector normal`() {
+        val azar = Random(1)
+        val letras = ('A'..'Z') + ('a'..'z') + ('0'..'9') + '-' + '_'
+        fun alAzar(n: Int) = String(CharArray(n) { letras[azar.nextInt(letras.size)] })
+        var confusos = 0
+        repeat(500) {
+            val texto = "FACTUDESK1;https://factudesk-movil.ejemplo.workers.dev;${alAzar(22)};${alAzar(43)}"
+            val gris = imagen(qr = codigo(texto))
+            try {
+                MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(PlanarYUVLuminanceSource(gris, ANCHO, ALTO, 0, 0, ANCHO, ALTO, false))), mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true))
+            } catch (_: NotFoundException) {
+                confusos++
+            }
+            assertEquals(texto, lector.leer(gris, ANCHO, ANCHO, ALTO))
+        }
+        assertTrue("Si no hay ninguno, esta prueba no prueba nada", confusos > 0)
     }
 
     @Test

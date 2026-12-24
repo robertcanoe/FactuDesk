@@ -17,6 +17,7 @@ PERMISOS = {
     "android.permission.WAKE_LOCK", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.FOREGROUND_SERVICE",  # WorkManager: enviar cobros en segundo plano
     "app.factudesk.movil.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # Suyo, para que nadie de fuera le mande avisos
 }
+DE_ENSAYO = {"android.permission.ACCESS_LOCAL_NETWORK"}  # Hablar con el ordenador de al lado, desde Android 17
 HERRAMIENTAS = max(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir(), key=lambda p: [int(n) for n in re.findall(r"\d+", p.name)])
 
 
@@ -44,8 +45,9 @@ def main(apk: str, ensayo: bool):
     if "application-debuggable" in ficha:
         fallos.append("Se puede depurar")
     permisos = set(re.findall(r"^uses-permission: name='([^']+)'", ficha, re.M))
-    if permisos != PERMISOS:
-        fallos.append(f"Permisos de más {sorted(permisos - PERMISOS)} o de menos {sorted(PERMISOS - permisos)}")
+    esperados = PERMISOS | (DE_ENSAYO if ensayo else set())
+    if permisos != esperados:
+        fallos.append(f"Permisos de más {sorted(permisos - esperados)} o de menos {sorted(esperados - permisos)}")
     abiertas = [(c, n) for c, n, permiso in componentes(arbol) if permiso is None]
     if abiertas != [("activity", "app.factudesk.movil.MainActivity")]:
         fallos.append(f"Se puede entrar desde otra app por {abiertas}")

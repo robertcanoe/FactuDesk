@@ -44,8 +44,11 @@ android {
         }
     }
 
-    // La versión final solo habla con HTTPS. «-Pensayo» le presta el permiso de la de desarrollo, para probarla con un servidor en el mismo ordenador
-    if (providers.gradleProperty("ensayo").isPresent) sourceSets.getByName("release").res.directories += "src/debug/res"
+    // La versión final solo habla con HTTPS y con internet. «-Pensayo» le presta los permisos de la de desarrollo, para probarla con un servidor en el mismo ordenador
+    if (providers.gradleProperty("ensayo").isPresent) sourceSets.getByName("release") {
+        res.directories += "src/debug/res"
+        manifest.srcFile("src/debug/AndroidManifest.xml")
+    }
 
     bundle { language { enableSplit = false } }
 

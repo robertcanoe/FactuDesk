@@ -287,6 +287,8 @@ def main():
         adb("root")
         adb("wait-for-device")
     adb("install", o.apk)
+    if o.codigo and int(shell("getprop ro.build.version.sdk")) >= 37:  # El servidor de la prueba está en la red de casa. El de verdad, en internet
+        shell(f"pm grant {APP} android.permission.ACCESS_LOCAL_NETWORK")
     ficha = shell(f"dumpsys package {APP}")
     if "DEBUGGABLE" in ficha:
         raise SystemExit("Esta no es la versión final")

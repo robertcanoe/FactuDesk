@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Para probarla con un servidor en el ordenador de al lado: Android 17 ya no deja sin esto. La de verdad habla con uno de internet, y no lo pide -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+</manifest>

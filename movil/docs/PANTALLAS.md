@@ -42,6 +42,12 @@ flowchart LR
 | **Cobros del móvil** | Los que están por llegar, los apuntados y los que el ordenador no tiene claros, con su pregunta |
 | **Ajustes** | Conexión, bloqueo, tema, borrar los datos de este móvil, privacidad y licencias |
 
+| Inicio | Estadísticas | Una duda del ordenador |
+|---|---|---|
+| ![Inicio](img/inicio.png) | ![Estadísticas](img/estadisticas.png) | ![Cobros del móvil](img/cobros-del-movil.png) |
+
+Son capturas de las pruebas, con datos inventados. Las demás, también en oscuro, con la letra al 200 %, en un móvil pequeño y tumbado, salen en `android/app/build/capturas` al probar la app.
+
 ## 3. Textos
 
 | Situación | Texto |
@@ -51,6 +57,7 @@ flowchart LR
 | El ordenador tiene una duda | «Esta factura ya consta cobrada. ¿Es el mismo cobro?» |
 | Sin conexión | «Sin conexión. Estos datos son de ayer, 20:30» |
 | El ordenador lleva días apagado | «El ordenador lleva 8 días sin conectarse. Puede faltar lo último» |
-| Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos» |
+| Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos». Si algo no había salido, lo dice |
+| No cabe en el teléfono | «No se ha podido guardar: el teléfono no tiene espacio libre» |
 | Datos de ejemplo | Una banda fija: «Datos de ejemplo: nada de esto es real» |
 | El cliente no ha aceptado factura electrónica | «No consta que acepte recibirla en formato electrónico. ¿La compartes de todas formas?» |

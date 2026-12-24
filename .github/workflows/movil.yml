@@ -144,8 +144,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 28, nombre: 9, imagen: google_apis }
-          - { api: 36, nombre: 16, imagen: google_apis }
+          - { api: 28, nombre: 9 }
+          - { api: 36, nombre: 16 }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -168,10 +168,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Preparar la app y FactuDesk mientras arranca el teléfono
+      - name: Preparar la app y FactuDesk mientras se descarga Android
         # La versión final, reducida, con una firma de usar y tirar y permiso para hablar con el servidor de este mismo ordenador
         run: |
-          movil/android/emulador.sh ${{ matrix.api }} ${{ matrix.imagen }} &
+          movil/android/emulador.sh preparar ${{ matrix.api }} &
           dotnet build movil/enlace/Enlace.slnx -c Release
           keytool -genkeypair -keystore "$RUNNER_TEMP/ensayo.jks" -storepass ensayo-ensayo -alias ensayo -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ensayo
           printf 'almacen=%s\nclave=ensayo-ensayo\nalias=ensayo\n' "$RUNNER_TEMP/ensayo.jks" > "$RUNNER_TEMP/firma.properties"
@@ -179,6 +179,8 @@ jobs:
           mv movil/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/final.apk"
           movil/android/comprobar_apk.py "$RUNNER_TEMP/final.apk" --ensayo
           wait %1
+      - name: Encender el teléfono
+        run: movil/android/emulador.sh arrancar ${{ matrix.api }}
       - name: Claves, PDF y archivos en un Android de verdad
         run: cd movil/android && ./gradlew --console=plain :app:connectedDebugAndroidTest
       - name: Instalar la versión final y usarla con los datos de ejemplo

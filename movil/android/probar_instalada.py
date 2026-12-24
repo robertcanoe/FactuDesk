@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 APP = "app.factudesk.movil"
 PIN = "1357"
+LECTURA = "/data/local/tmp/pantalla.xml"
 ADB = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 
 
@@ -38,16 +39,14 @@ class Pantalla:
     def leer(self) -> list[tuple[str, str, tuple[int, int, int, int]]]:
         """Lo que se ve: clase, texto y dónde está."""
         for _ in range(8):  # Si algo se está moviendo, Android contesta que ahora no
-            shell("uiautomator dump /sdcard/pantalla.xml", vale_fallar=True)
-            xml = shell("cat /sdcard/pantalla.xml", vale_fallar=True)
-            shell("rm -f /sdcard/pantalla.xml", vale_fallar=True)
-            if "</hierarchy>" in xml:
+            r = shell(f"rm -f {LECTURA}; uiautomator dump {LECTURA} 2>&1; cat {LECTURA}", vale_fallar=True)
+            if "</hierarchy>" in r:
                 break
             time.sleep(1)
         else:
-            raise SystemExit("No se puede leer la pantalla")
+            raise SystemExit(f"No se puede leer la pantalla: {r[-600:]}")
         nodos = []
-        for n in ET.fromstring(xml[xml.index("<hierarchy"):]).iter("node"):
+        for n in ET.fromstring(r[r.index("<hierarchy"):r.index("</hierarchy>") + 12]).iter("node"):
             izquierda, arriba, derecha, abajo = map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]")))
             for texto in {n.get("text", ""), n.get("content-desc", "")}:
                 if texto or n.get("class", "").endswith("EditText"):
@@ -73,14 +72,18 @@ class Pantalla:
     def hay(self, texto: str) -> bool:
         return any(texto in t for _, t, _ in self.leer())
 
-    def tocar(self, texto: str, bajar: int = 5):
+    def buscar(self, texto: str, bajar: int = 6):
+        """Lo espera, y si no sale va bajando por la pantalla."""
         for i in range(bajar):
             if any(t.startswith(texto) for _, t, _ in self.leer()):
                 break
             if i:
                 self.deslizar()
             time.sleep(1)
-        x1, y1, x2, y2 = self.esperar(texto, 10)
+        return self.esperar(texto, 10)
+
+    def tocar(self, texto: str):
+        x1, y1, x2, y2 = self.buscar(texto)
         shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
         time.sleep(0.5)
 
@@ -144,7 +147,7 @@ def con_ejemplo(p: Pantalla):
     p.tocar("Cobrada: ")
     p.tocar("Apuntar cobro")
     p.esperar("Apuntado")
-    p.esperar("Apuntado desde el móvil")
+    p.buscar("Apuntado desde el móvil")
     p.foto("cobrada")
     paso("cobra una factura, y el ordenador de ejemplo lo recoge")
     shell(f"am force-stop {APP}")
@@ -267,6 +270,10 @@ def main():
             conectada(p, o.codigo.read_text().strip())
         else:
             con_ejemplo(p)
+    except SystemExit:
+        lineas = [x for x in adb("logcat", "-d", "-t", "4000", vale_fallar=True).splitlines() if re.search(r"factudesk|AndroidRuntime| WM-|keystore", x, re.I)]
+        print("Lo último que ha anotado Android de la app:", *lineas[-40:], sep="\n", file=sys.stderr)
+        raise
     finally:
         fallos = adb("logcat", "-b", "crash", "-d", vale_fallar=True)
         shell(f"locksettings clear --old {PIN}", vale_fallar=True)

@@ -1,0 +1,4 @@
+<Project>
+  <!-- Las mismas versiones que el escritorio -->
+  <Import Project="../../Directory.Packages.props" />
+</Project>

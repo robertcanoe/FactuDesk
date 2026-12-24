@@ -67,10 +67,10 @@ async function identificar({ bd, ahora }: Entorno, peticion: Request): Promise<I
   if (!cabecera) throw new ErrorApi('SIN_CREDENCIAL');
   const [, id, secreto] = CREDENCIAL.exec(cabecera) ?? [];
   if (!id || !secreto) throw new ErrorApi('CREDENCIAL_NO_VALIDA');
-  const [fila] = await bd.filas('SELECT papel, huella, ultimo_acceso, revocado_en FROM dispositivo WHERE id = ?', id);
+  const [fila] = await bd.filas('SELECT papel, huella, ultimo_acceso, revocado_en, sustituido FROM dispositivo WHERE id = ?', id);
   // Se calcula la huella también si el aparato no existe, para no tardar menos en ese caso
   if (!iguales(await huella(secreto), String(fila?.['huella'] ?? '')) || !fila) throw new ErrorApi('CREDENCIAL_NO_VALIDA');
-  if (fila['revocado_en']) throw new ErrorApi('DISPOSITIVO_REVOCADO');
+  if (fila['revocado_en']) throw new ErrorApi(fila['sustituido'] ? 'ORDENADOR_SUSTITUIDO' : 'DISPOSITIVO_REVOCADO');
 
   const momento = ahora();
   if (momento.getTime() - Date.parse(String(fila['ultimo_acceso'] ?? 0)) > ANOTAR_ACCESO_CADA || !fila['ultimo_acceso'])

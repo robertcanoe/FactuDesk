@@ -4,6 +4,7 @@ export const ERRORES = {
   SIN_CREDENCIAL: [401, 'Falta la credencial.'],
   CREDENCIAL_NO_VALIDA: [401, 'La credencial no vale.'],
   DISPOSITIVO_REVOCADO: [401, 'Este aparato se ha desconectado.'],
+  ORDENADOR_SUSTITUIDO: [401, 'Ahora hay otro ordenador: hay que volver a conectarse.'],
   SIN_PERMISO: [403, 'Este aparato no puede hacer eso.'],
   NO_EXISTE: [404, 'No existe.'],
   METODO_NO_ADMITIDO: [405, 'Aquí no se puede hacer eso.'],

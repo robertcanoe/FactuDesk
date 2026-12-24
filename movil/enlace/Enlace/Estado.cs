@@ -1,0 +1,95 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text.Json;
+using FactuDesk.Enlace.Cifrado;
+using FactuDesk.Enlace.Contrato;
+using FactuDesk.Infraestructura.Seguridad;
+
+namespace FactuDesk.Enlace;
+
+/// <param name="Huella">Del contenido antes de cifrar. Si no cambia, no se vuelve a publicar.</param>
+public sealed record PaquetePublicado(int Version, string Suma, string Huella);
+
+/// <summary>Un cobro, o una orden sobre un cobro, que ha llegado del móvil, y qué se hizo con él.</summary>
+public sealed record Apuntada
+{
+    public required Operacion Operacion { get; init; }
+
+    /// <summary>Qué móvil lo envió.</summary>
+    public required string Dispositivo { get; init; }
+    public required EstadoOperacion Estado { get; init; }
+    public MotivoOperacion? Motivo { get; init; }
+
+    /// <summary>Las dudas a las que el usuario ya ha contestado «sí, apúntalo». No se le vuelven a preguntar.</summary>
+    public IReadOnlyList<MotivoOperacion> Aceptadas { get; init; } = [];
+    public required DateTimeOffset En { get; init; }
+}
+
+/// <summary>
+/// Lo que el Enlace necesita recordar. Es suyo: en la base de datos de FactuDesk no se guarda nada de esto. Lleva la clave de cifrado, así
+/// que solo se escribe protegido por Windows.
+/// </summary>
+public sealed class Estado
+{
+    public int Formato { get; init; } = 1;
+    public required Uri Servidor { get; init; }
+    public required Credencial Credencial { get; init; }
+
+    /// <summary>La clave que solo conocen este ordenador y el móvil.</summary>
+    public required byte[] Clave { get; set; }
+    public Dictionary<string, PaquetePublicado> Paquetes { get; init; } = [];
+
+    /// <summary>Los PDF ya leídos: su nombre, su tamaño y su suma. No cambian nunca, así que no hace falta volver a abrirlos.</summary>
+    public Dictionary<string, DocumentoLeido> Documentos { get; init; } = [];
+
+    /// <summary>Por orden de llegada.</summary>
+    public List<Apuntada> Operaciones { get; init; } = [];
+    public DateTimeOffset? UltimaPublicacion { get; set; }
+
+    public Apuntada? Buscar(Guid? uid) => Operaciones.FirstOrDefault(a => a.Operacion.Uid == uid);
+
+    public void Cambiar(Apuntada nueva) => Operaciones[Operaciones.FindIndex(a => a.Operacion.Uid == nueva.Operacion.Uid)] = nueva;
+}
+
+public sealed record DocumentoLeido(string Nombre, int Tamano, string Suma);
+
+/// <summary>Guarda el estado en una carpeta propia, junto a los datos de FactuDesk pero fuera de ellos.</summary>
+public sealed class AlmacenEstado(string carpeta, IProtectorLocal protector)
+{
+    private string Archivo => Path.Combine(carpeta, "estado.dat");
+
+    public Estado? Leer()
+    {
+        if (!File.Exists(Archivo)) return null;
+        try
+        {
+            return JsonSerializer.Deserialize<Estado>(protector.Desproteger(File.ReadAllBytes(Archivo)), Serializacion.Opciones);
+        }
+        catch (Exception e) when (e is CryptographicException or JsonException)
+        {
+            throw new EnlaceException("Windows no puede abrir los datos del Enlace: son de otro usuario o de otro ordenador. Vuelve a activarlo con «activar --sustituir».", e);
+        }
+    }
+
+    public void Guardar(Estado estado)
+    {
+        Directory.CreateDirectory(carpeta);
+        Archivos.EscribirDeUnaVez(Archivo, protector.Proteger(JsonSerializer.SerializeToUtf8Bytes(estado, Serializacion.Opciones)));
+    }
+
+    public void Borrar() => File.Delete(Archivo);
+
+    /// <summary>Dos sincronizaciones a la vez se pisarían. La segunda se va sin hacer nada.</summary>
+    public IDisposable? Reservar()
+    {
+        Directory.CreateDirectory(carpeta);
+        try
+        {
+            return new FileStream(Path.Combine(carpeta, "en-marcha"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+}

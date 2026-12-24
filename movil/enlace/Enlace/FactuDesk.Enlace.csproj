@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>FactuDeskEnlace</AssemblyName>
+    <RootNamespace>FactuDesk.Enlace</RootNamespace>
+    <AssemblyTitle>FactuDesk Enlace</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- El código congelado de FactuDesk 1.0, tal cual: aquí se usa, no se cambia -->
+    <ProjectReference Include="../../../src/FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
+    <InternalsVisibleTo Include="FactuDesk.Enlace.Pruebas" />
+  </ItemGroup>
+</Project>

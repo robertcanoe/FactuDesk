@@ -1,0 +1,89 @@
+name: FactuDesk Mobile
+
+# El escritorio tiene su propia comprobación (ci.yml), que está congelada con él.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movil-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: true
+
+jobs:
+  congelada:
+    name: FactuDesk 1.0 sigue congelado
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Desde el 24-12-2026 y hasta que el usuario lo valide en su ordenador
+      - name: Ningún archivo del escritorio ha cambiado
+        run: |
+          git diff --exit-code --stat 7c36bab HEAD -- src tests herramientas recursos Directory.Build.props Directory.Packages.props FactuDesk.slnx global.json \
+            productor.ejemplo.props LICENCIAS.txt .editorconfig .github/workflows/ci.yml .github/scripts
+
+  servidor:
+    name: Servidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: movil/servidor
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts=false
+      - name: Vulnerabilidades conocidas
+        run: npm audit
+      - run: npm run comprobar
+      - name: Probar en Node y en el motor de Cloudflare
+        run: npm run probar
+
+  enlace:
+    name: Enlace en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Restaurar con versiones bloqueadas y auditoría de vulnerabilidades
+        run: dotnet restore movil/enlace/Enlace.slnx
+      - name: Compilar, con los avisos como errores
+        run: dotnet build movil/enlace/Enlace.slnx -c Release --no-restore
+      - name: Formato
+        if: runner.os == 'Linux'
+        run: dotnet format movil/enlace/Enlace.slnx --verify-no-changes --no-restore --include movil/enlace
+      - name: Probar contra el servidor de verdad, con datos hechos por FactuDesk 1.0
+        run: dotnet test --solution movil/enlace/Enlace.slnx -c Release --no-build
+        env:
+          SEMILLAS: 40
+      - name: El programa de verdad, con el cifrado y el programador de tareas de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet build src/FactuDesk.Escritorio -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          movil/enlace/comprobar-en-windows.ps1 -Enlace (Resolve-Path movil/enlace/Enlace/bin/Release/net10.0/FactuDeskEnlace.exe) -Trabajo "$env:RUNNER_TEMP/enlace"

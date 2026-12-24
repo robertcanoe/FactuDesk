@@ -1,0 +1,208 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using FactuDesk.Enlace.Cifrado;
+
+namespace FactuDesk.Enlace.Servidor;
+
+/// <summary>El servidor ha contestado que no. Los códigos están en movil/contrato/openapi.yaml.</summary>
+public sealed class ServidorException : Exception
+{
+    public ServidorException() : this("ERROR_INTERNO", "Algo ha fallado en el servidor.")
+    {
+    }
+
+    public ServidorException(string mensaje) : this("ERROR_INTERNO", mensaje)
+    {
+    }
+
+    public ServidorException(string mensaje, Exception interna) : base(mensaje, interna) => Codigo = "ERROR_INTERNO";
+
+    public ServidorException(string codigo, string mensaje, int? version = null) : base(mensaje) => (Codigo, Version) = (codigo, version);
+
+    public string Codigo { get; }
+
+    /// <summary>En <c>VERSION_ANTIGUA</c>, la que tiene el servidor.</summary>
+    public int? Version { get; }
+}
+
+public sealed record Aparato(string Id, string Papel, string? Nombre, DateTimeOffset CreadoEn, DateTimeOffset? UltimoAcceso, DateTimeOffset? RevocadoEn)
+{
+    public bool EsMovilConectado => Papel == "MOVIL" && RevocadoEn is null;
+}
+
+public sealed record PaqueteEnServidor(string Nombre, int Version, string Suma);
+
+public sealed record OperacionRecibida(long Numero, Guid Uid, string Dispositivo, byte[] Contenido);
+
+public sealed record PaginaOperaciones(IReadOnlyList<OperacionRecibida> Operaciones, bool HayMas);
+
+/// <summary>Habla con la API. Repite lo que falla por la red: todo lo que hace se puede repetir sin que pase dos veces.</summary>
+public sealed class ClienteServidor : IDisposable
+{
+    private const int Intentos = 4;
+    private readonly HttpClient _http;
+    private readonly TimeSpan _espera;
+
+    /// <param name="credencial">Nula solo para dar de alta el ordenador.</param>
+    /// <param name="espera">Cuánto se espera antes de repetir. Cada vez el doble.</param>
+    public ClienteServidor(Uri servidor, Credencial? credencial, HttpMessageHandler? red = null, TimeSpan? espera = null)
+    {
+        _http = new HttpClient(red ?? new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(15), PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        {
+            BaseAddress = Comprobar(servidor), Timeout = TimeSpan.FromSeconds(60),
+        };
+        _espera = espera ?? TimeSpan.FromSeconds(1);
+        if (credencial is not null) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{credencial.Id}.{credencial.Secreto}");
+    }
+
+    /// <summary>Solo HTTPS. Sin cifrar, únicamente un servidor que esté en este mismo ordenador.</summary>
+    public static Uri Comprobar(Uri servidor)
+    {
+        ArgumentNullException.ThrowIfNull(servidor);
+        if (!servidor.IsAbsoluteUri || !(servidor.Scheme == Uri.UriSchemeHttps || (servidor.Scheme == Uri.UriSchemeHttp && servidor.IsLoopback)))
+            throw new EnlaceException("La dirección del servidor tiene que empezar por «https://».");
+        if (servidor.UserInfo.Length > 0 || servidor.Query.Length > 0 || servidor.Fragment.Length > 0 || servidor.AbsolutePath != "/") throw new EnlaceException("Escribe solo la dirección del servidor, sin nada detrás.");
+        return servidor;
+    }
+
+    public async Task AltaAsync(string claveInstalacion, Credencial nueva, bool sustituir, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(nueva);
+        using var _ = await PedirAsync(HttpMethod.Post, "v1/alta", () => JsonContent.Create(new { id = nueva.Id, huella = Credencial.Huella(nueva.Secreto), sustituir }), ct, claveInstalacion: claveInstalacion).ConfigureAwait(false);
+    }
+
+    /// <summary>Un código que vale diez minutos y una vez. Al servidor solo llega su huella.</summary>
+    public async Task<string> CrearCodigoAsync(CancellationToken ct)
+    {
+        var codigo = Credencial.AlAzar(16);
+        using var _ = await PedirAsync(HttpMethod.Post, "v1/emparejamientos", () => JsonContent.Create(new { huella = Credencial.Huella(codigo) }), ct).ConfigureAwait(false);
+        return codigo;
+    }
+
+    public async Task<IReadOnlyList<Aparato>> AparatosAsync(CancellationToken ct) => (await LeerAsync<ListaAparatos>("v1/dispositivos", ct).ConfigureAwait(false)).Dispositivos;
+
+    public Task DesconectarAsync(string id, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/dispositivos/{id}", ct);
+
+    public async Task<IReadOnlyList<PaqueteEnServidor>> PaquetesAsync(CancellationToken ct) => (await LeerAsync<ListaPaquetes>("v1/paquetes", ct).ConfigureAwait(false)).Paquetes;
+
+    /// <exception cref="ServidorException"><c>VERSION_ANTIGUA</c> si ya hay una igual o mayor.</exception>
+    public async Task PublicarAsync(string nombre, int version, byte[] sobre, CancellationToken ct)
+    {
+        using var _ = await PedirAsync(HttpMethod.Put, $"v1/paquetes/{nombre}", () => Sobre(sobre, ("X-Version", version.ToString(System.Globalization.CultureInfo.InvariantCulture))), ct).ConfigureAwait(false);
+    }
+
+    public Task RetirarPaqueteAsync(string nombre, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/paquetes/{nombre}", ct);
+
+    public async Task<IReadOnlySet<string>> DocumentosAsync(CancellationToken ct)
+    {
+        var todos = new HashSet<string>(StringComparer.Ordinal);
+        for (var despues = "";;)
+        {
+            var pagina = await LeerAsync<ListaDocumentos>($"v1/documentos?limite=1000&despues={despues}", ct).ConfigureAwait(false);
+            todos.UnionWith(pagina.Documentos.Select(d => d.Id));
+            if (!pagina.HayMas) return todos;
+            despues = pagina.Documentos[^1].Id;
+        }
+    }
+
+    public async Task SubirDocumentoAsync(string id, byte[] sobre, CancellationToken ct)
+    {
+        using var _ = await PedirAsync(HttpMethod.Put, $"v1/documentos/{id}", () => Sobre(sobre), ct).ConfigureAwait(false);
+    }
+
+    public Task RetirarDocumentoAsync(string id, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/documentos/{id}", ct);
+
+    public Task<PaginaOperaciones> OperacionesAsync(long desde, CancellationToken ct) => LeerAsync<PaginaOperaciones>($"v1/operaciones?desde={desde}", ct);
+
+    public Task OlvidarOperacionesAsync(long hasta, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/operaciones?hasta={hasta}", ct);
+
+    /// <summary>Borra todo lo publicado y desconecta los móviles, que borrarán sus datos.</summary>
+    public Task VaciarAsync(CancellationToken ct) => HacerAsync(HttpMethod.Delete, "v1/datos", ct);
+
+    public void Dispose() => _http.Dispose();
+
+    private static ByteArrayContent Sobre(byte[] sobre, params (string Nombre, string Valor)[] cabeceras)
+    {
+        var contenido = new ByteArrayContent(sobre);
+        contenido.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        contenido.Headers.Add("X-Suma", Convert.ToHexStringLower(SHA256.HashData(sobre)));
+        foreach (var (nombre, valor) in cabeceras) contenido.Headers.Add(nombre, valor);
+        return contenido;
+    }
+
+    private async Task HacerAsync(HttpMethod metodo, string ruta, CancellationToken ct)
+    {
+        using var _ = await PedirAsync(metodo, ruta, null, ct).ConfigureAwait(false);
+    }
+
+    private async Task<T> LeerAsync<T>(string ruta, CancellationToken ct)
+    {
+        using var respuesta = await PedirAsync(HttpMethod.Get, ruta, null, ct).ConfigureAwait(false);
+        try
+        {
+            return await respuesta.Content.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, ct).ConfigureAwait(false) ?? throw new JsonException("Está vacío.");
+        }
+        catch (JsonException e)
+        {
+            throw new EnlaceException("Lo que hay en esa dirección no es el servidor de FactuDesk Mobile.", e);
+        }
+    }
+
+    private async Task<HttpResponseMessage> PedirAsync(HttpMethod metodo, string ruta, Func<HttpContent>? cuerpo, CancellationToken ct, string? claveInstalacion = null)
+    {
+        for (var intento = 1;; intento++)
+        {
+            Exception fallo;
+            var espera = _espera * Math.Pow(2, intento - 1);
+            try
+            {
+                using var peticion = new HttpRequestMessage(metodo, ruta) { Content = cuerpo?.Invoke() };
+                if (claveInstalacion is not null) peticion.Headers.Authorization = new AuthenticationHeaderValue("Bearer", claveInstalacion);
+                var respuesta = await _http.SendAsync(peticion, ct).ConfigureAwait(false);
+                if (respuesta.IsSuccessStatusCode) return respuesta;
+                using (respuesta) fallo = await ErrorDeAsync(respuesta, ct).ConfigureAwait(false);
+                if (respuesta.StatusCode == HttpStatusCode.TooManyRequests || (int)respuesta.StatusCode < 500) throw fallo;
+            }
+            catch (HttpRequestException e)
+            {
+                fallo = new EnlaceException("No se puede conectar con el servidor. Comprueba la conexión a internet.", e);
+            }
+            catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+            {
+                fallo = new EnlaceException("El servidor tarda demasiado en contestar.", e);
+            }
+
+            if (intento == Intentos) throw fallo;
+            await Task.Delay(espera, ct).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<Exception> ErrorDeAsync(HttpResponseMessage r, CancellationToken ct)
+    {
+        if (r.Content.Headers.ContentType?.MediaType == "application/problem+json")
+        {
+            try
+            {
+                if (await r.Content.ReadFromJsonAsync<Problema>(JsonSerializerOptions.Web, ct).ConfigureAwait(false) is { Codigo: { } codigo } p) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        return new EnlaceException($"Lo que hay en esa dirección no es el servidor de FactuDesk Mobile (ha contestado {(int)r.StatusCode}).");
+    }
+
+    private sealed record Problema(string? Codigo, string? Title, int? Version);
+
+    private sealed record ListaAparatos(IReadOnlyList<Aparato> Dispositivos);
+
+    private sealed record ListaPaquetes(IReadOnlyList<PaqueteEnServidor> Paquetes);
+
+    private sealed record DocumentoEnServidor(string Id);
+
+    private sealed record ListaDocumentos(IReadOnlyList<DocumentoEnServidor> Documentos, bool HayMas);
+}

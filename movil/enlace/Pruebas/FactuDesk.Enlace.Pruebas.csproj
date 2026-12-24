@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA1822;CA2000;CA1001;CA1816;CA1063</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="FactuDesk.Pruebas" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="ZXing.Net" />
+    <!-- El FactuDesk de pruebas del escritorio, tal cual: los datos los hace el programa congelado -->
+    <Compile Include="../../../tests/Comun/*.cs" LinkBase="Comun" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Enlace/FactuDesk.Enlace.csproj" />
+  </ItemGroup>
+</Project>

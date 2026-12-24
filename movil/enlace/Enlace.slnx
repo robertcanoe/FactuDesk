@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Enlace/FactuDesk.Enlace.csproj" />
+  <Project Path="Pruebas/FactuDesk.Enlace.Pruebas.csproj" />
+</Solution>

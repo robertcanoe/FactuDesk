@@ -1,0 +1,902 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lo que viaja dentro de los sobres cifrados (formato 1)",
+  "description": "Sale del código del Enlace (movil/enlace/Enlace/Contrato). Una prueba avisa si dejan de coincidir. Importes en céntimos; cantidades y porcentajes, como texto.",
+  "$defs": {
+    "resumen": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "generadoEn": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "edicion": {
+          "enum": [
+            "PRUEBAS",
+            "REAL"
+          ]
+        },
+        "negocio": {
+          "type": "string"
+        },
+        "formasPago": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "efectivo": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nombre",
+              "efectivo"
+            ]
+          }
+        },
+        "anios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "anio": {
+                "type": "integer"
+              },
+              "facturado": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "facturas": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "cobrado": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "clientes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "facturado": {
+                      "type": "integer"
+                    },
+                    "cliente": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid",
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "nombre",
+                    "facturado"
+                  ]
+                }
+              },
+              "trimestres": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "base": {
+                      "type": "integer"
+                    },
+                    "iva": {
+                      "type": "integer"
+                    },
+                    "recargo": {
+                      "type": "integer"
+                    },
+                    "retenciones": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "base",
+                    "iva",
+                    "recargo",
+                    "retenciones"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "anio",
+              "facturado",
+              "facturas",
+              "cobrado",
+              "clientes",
+              "trimestres"
+            ]
+          }
+        },
+        "pendiente": {
+          "type": "object",
+          "properties": {
+            "importe": {
+              "type": "integer"
+            },
+            "facturas": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "importe",
+            "facturas"
+          ]
+        },
+        "paquetes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "suma": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "suma"
+            ]
+          }
+        }
+      },
+      "required": [
+        "generadoEn",
+        "edicion",
+        "negocio",
+        "formasPago",
+        "anios",
+        "pendiente"
+      ]
+    },
+    "clientes": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "clientes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "tipo": {
+                "enum": [
+                  "EMPRESA",
+                  "PARTICULAR",
+                  "ENTIDAD",
+                  "ADMINISTRACION"
+                ]
+              },
+              "nif": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "direccion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "codigoPostal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "localidad": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provincia": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pais": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "telefono": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "aceptaElectronica": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "archivado": {
+                "type": "boolean"
+              },
+              "facturadoTotal": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "uid",
+              "nombre",
+              "tipo"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formato",
+        "clientes"
+      ]
+    },
+    "facturas": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "anio": {
+          "type": "integer"
+        },
+        "facturas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "numero": {
+                "type": "string"
+              },
+              "estado": {
+                "enum": [
+                  "EMITIDA",
+                  "ANULADA"
+                ]
+              },
+              "rectificativa": {
+                "type": "boolean"
+              },
+              "fecha": {
+                "type": "string",
+                "format": "date"
+              },
+              "fechaTrabajo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "vence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "cliente": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "clienteNombre": {
+                "type": "string"
+              },
+              "clienteNif": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "base": {
+                "type": "integer"
+              },
+              "iva": {
+                "type": "integer"
+              },
+              "recargo": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "porcentajeRetencion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retencion": {
+                "type": "integer"
+              },
+              "suplidos": {
+                "type": "integer"
+              },
+              "aPagar": {
+                "type": "integer"
+              },
+              "cobrado": {
+                "type": "integer"
+              },
+              "formaPago": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "observaciones": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lineas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "descripcion": {
+                      "type": "string"
+                    },
+                    "cantidad": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "unidad": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "precio": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "descuento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "importe": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "iva": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "descripcion"
+                  ]
+                }
+              },
+              "cobros": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "uid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "clase": {
+                      "enum": [
+                        "COBRO",
+                        "DEVOLUCION",
+                        "AJUSTE"
+                      ]
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "importe": {
+                      "type": "integer"
+                    },
+                    "forma": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nota": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "anulado": {
+                      "type": "boolean"
+                    },
+                    "motivoAnulacion": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "delMovil": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "uid",
+                    "clase",
+                    "fecha",
+                    "importe"
+                  ]
+                }
+              },
+              "corrige": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "uid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "numero": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "uid",
+                    "numero"
+                  ]
+                }
+              },
+              "corregidaPor": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/facturas/items/properties/corrige/items"
+                }
+              },
+              "pdf": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "tamano": {
+                    "type": "integer"
+                  },
+                  "suma": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "nombre",
+                  "tamano",
+                  "suma"
+                ]
+              }
+            },
+            "required": [
+              "uid",
+              "numero",
+              "estado",
+              "fecha",
+              "clienteNombre",
+              "aPagar",
+              "cobrado"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formato",
+        "anio",
+        "facturas"
+      ]
+    },
+    "presupuestos": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "anio": {
+          "type": "integer"
+        },
+        "presupuestos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "numero": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "estado": {
+                "enum": [
+                  "ENTREGADO",
+                  "ACEPTADO",
+                  "RECHAZADO",
+                  "FACTURADO"
+                ]
+              },
+              "fecha": {
+                "type": "string",
+                "format": "date"
+              },
+              "validoHasta": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "cliente": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "clienteNombre": {
+                "type": "string"
+              },
+              "titulo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "base": {
+                "type": "integer"
+              },
+              "iva": {
+                "type": "integer"
+              },
+              "recargo": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "retencion": {
+                "type": "integer"
+              },
+              "aPagar": {
+                "type": "integer"
+              },
+              "observaciones": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lineas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "descripcion": {
+                      "type": "string"
+                    },
+                    "cantidad": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "unidad": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "precio": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "descuento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "importe": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "iva": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "descripcion"
+                  ]
+                }
+              },
+              "factura": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pdf": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "tamano": {
+                    "type": "integer"
+                  },
+                  "suma": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "nombre",
+                  "tamano",
+                  "suma"
+                ]
+              }
+            },
+            "required": [
+              "uid",
+              "numero",
+              "estado",
+              "fecha",
+              "clienteNombre"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formato",
+        "anio",
+        "presupuestos"
+      ]
+    },
+    "cobros-movil": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "operaciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "estado": {
+                "enum": [
+                  "APLICADA",
+                  "POR_REVISAR",
+                  "DESCARTADA"
+                ]
+              },
+              "en": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "motivo": {
+                "enum": [
+                  "SUPERA_LO_PENDIENTE",
+                  "POSIBLE_REPETIDO",
+                  "FACTURA_NO_COBRABLE",
+                  "FECHA_FUTURA",
+                  "RETIRADA",
+                  "NO_VALIDA",
+                  null
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "uid",
+              "estado",
+              "en"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formato",
+        "operaciones"
+      ]
+    },
+    "operacion": {
+      "type": "object",
+      "properties": {
+        "formato": {
+          "type": "integer"
+        },
+        "tipo": {
+          "enum": [
+            "COBRO",
+            "ANULAR_COBRO",
+            "RESOLVER"
+          ]
+        },
+        "uid": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "creadaEn": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "factura": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "numero": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fechaFactura": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "importe": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fecha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "formaPago": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nota": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sobre": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "decision": {
+          "enum": [
+            "APLICAR",
+            "DESCARTAR",
+            null
+          ]
+        }
+      },
+      "required": [
+        "tipo",
+        "uid",
+        "creadaEn"
+      ]
+    }
+  }
+}

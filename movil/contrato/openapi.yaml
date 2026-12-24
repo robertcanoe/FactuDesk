@@ -361,7 +361,7 @@ components:
         status: { type: integer }
         codigo:
           type: string
-          enum: [PETICION_NO_VALIDA, SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA, DISPOSITIVO_REVOCADO, SIN_PERMISO, NO_EXISTE, METODO_NO_ADMITIDO, VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR, DEMASIADOS_MOVILES, CODIGO_NO_VALIDO, DEMASIADO_GRANDE, DEMASIADAS_PETICIONES, ERROR_INTERNO, SIN_PREPARAR]
+          enum: [PETICION_NO_VALIDA, SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA, DISPOSITIVO_REVOCADO, ORDENADOR_SUSTITUIDO, SIN_PERMISO, NO_EXISTE, METODO_NO_ADMITIDO, VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR, DEMASIADOS_MOVILES, CODIGO_NO_VALIDO, DEMASIADO_GRANDE, DEMASIADAS_PETICIONES, ERROR_INTERNO, SIN_PREPARAR]
         title: { type: string }
         motivo: { type: string }
         campo: { type: string }
@@ -379,7 +379,7 @@ components:
     Subido: { description: Subido, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
     Dejada: { description: Guardada. 200 si ya estaba, content: { application/json: { schema: { type: object, required: [uid, numero], properties: { uid: { type: string, format: uuid }, numero: { type: integer } } } } } }
     PeticionNoValida: { description: Mal formada, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 400, codigo: PETICION_NO_VALIDA, title: La petición no está bien formada. } } } }
-    SinAcceso: { description: 'SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA o DISPOSITIVO_REVOCADO', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 401, codigo: DISPOSITIVO_REVOCADO, title: Este aparato se ha desconectado. } } } }
+    SinAcceso: { description: 'SIN_CREDENCIAL, CREDENCIAL_NO_VALIDA, DISPOSITIVO_REVOCADO u ORDENADOR_SUSTITUIDO', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 401, codigo: DISPOSITIVO_REVOCADO, title: Este aparato se ha desconectado. } } } }
     SinPermiso: { description: SIN_PERMISO, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 403, codigo: SIN_PERMISO, title: Este aparato no puede hacer eso. } } } }
     NoExiste: { description: NO_EXISTE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 404, codigo: NO_EXISTE, title: No existe. } } } }
     Conflicto: { description: 'VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR o DEMASIADOS_MOVILES', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 409, codigo: VERSION_ANTIGUA, title: Ya hay una versión igual o más nueva., version: 17 } } } }

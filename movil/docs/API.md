@@ -48,6 +48,7 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 |---|---|---|
 | `SIN_CREDENCIAL`, `CREDENCIAL_NO_VALIDA` | 401 | «Este móvil ya no está conectado». **No borra nada:** puede ser un fallo del servidor |
 | `DISPOSITIVO_REVOCADO` | 401 | Lo han desconectado a propósito: borra sus datos |
+| `ORDENADOR_SUSTITUIDO` | 401 | Hay otro ordenador en lugar del anterior. Borra lo descargado, pero **conserva los cobros apuntados** para enviárselos al nuevo cuando se vuelva a conectar |
 | `SIN_PERMISO` | 403 | Es un error de programación. Se anota |
 | `NO_EXISTE` | 404 | Un PDF que no se ha subido: «Está en el ordenador» |
 | `CODIGO_NO_VALIDO` | 410 | «Este código ya no vale. Pide otro en el ordenador» |

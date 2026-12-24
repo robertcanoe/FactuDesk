@@ -9,7 +9,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 ### M0 · Congelar la 1.0
 
 - [x] Documentar que está congelada y que falta la validación en el ordenador del usuario
-- [ ] Comprobación automática de que ningún archivo del escritorio cambia
+- [x] Comprobación automática de que ningún archivo del escritorio cambia
 
 ### M1 · Diseño
 
@@ -43,10 +43,10 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 **Se acepta si**
 
-- [ ] publica el [juego de datos completo](../../docs/TEST_CASES.md#2-un-juego-de-datos-completo) y coincide al céntimo con Inicio e Informes
-- [ ] los [casos M-01 a M-14](../../docs/TEST_CASES.md#5-cobros-desde-el-móvil) dan exactamente esos resultados
-- [ ] en la base de datos de FactuDesk no cambia nada más que los cobros
-- [ ] con cobros al azar, repetidos y con cortes de red, los dos lados acaban igual
+- [x] publica el [juego de datos completo](../../docs/TEST_CASES.md#2-un-juego-de-datos-completo) y coincide al céntimo con Inicio e Informes
+- [x] los [casos M-01 a M-14](../../docs/TEST_CASES.md#5-cobros-desde-el-móvil) dan exactamente esos resultados
+- [x] en la base de datos de FactuDesk no cambia nada más que los cobros, con su anotación en la auditoría
+- [x] con cobros al azar, repetidos y con cortes de red, los dos lados acaban igual
 - [ ] funciona en Windows con el cifrado de Windows de verdad
 
 ### M6 · App: datos y sincronización

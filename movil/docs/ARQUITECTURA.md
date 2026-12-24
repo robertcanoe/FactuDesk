@@ -71,7 +71,7 @@ Un **paquete** es un trozo de información con nombre, versión y contenido cifr
 | Paquete | Contenido | Cambia cuando… |
 |---|---|---|
 | `resumen` | Facturado y cobrado por meses y años, por cliente y por trimestre; formas de pago; y **la lista de los demás paquetes con su versión y su suma** | Cambia cualquier otro |
-| `clientes` | Ficha y teléfono, lo facturado y lo que deben | Se toca un cliente o una factura |
+| `clientes` | Ficha, teléfono y lo facturado. Lo que deben se suma de sus facturas | Se toca un cliente o una factura |
 | `facturas-2027` | Las de ese año, con sus líneas y cobros | Se emite, cobra, corrige o anula una |
 | `presupuestos-2027` | Los de ese año | Cambia uno |
 | `cobros-movil` | Qué ha pasado con cada cobro apuntado en el móvil | El ordenador recoge alguno |
@@ -124,12 +124,20 @@ Solo los cobros se escriben en dos sitios, así que solo ahí puede haber confli
 | 2 | ¿La factura no existe, no está emitida o se anuló? | **Por revisar** |
 | 3 | ¿La fecha es futura? | **Por revisar** |
 | 4 | ¿Es más de lo que se debe? | **Por revisar**. Cubre la factura ya cobrada y la sustituida por otra |
-| 5 | ¿Hay un cobro apuntado en el ordenador en esa factura, del mismo importe y con tres días o menos de diferencia? | **Por revisar**: quizá es el mismo |
+| 5 | ¿Hay un cobro apuntado en el ordenador o desde otro móvil en esa factura, del mismo importe y con tres días o menos de diferencia? | **Por revisar**: quizá es el mismo |
 | 6 | Si no | Se apunta |
 
 **«Por revisar» no cambia ningún importe.** La duda **se resuelve en el móvil**: «Esta factura ya consta cobrada. ¿Es el mismo cobro?». Es un cambio sobre el diseño anterior, que lo preguntaba en el ordenador; así el Enlace no necesita ventanas y se contesta donde se sabe la respuesta.
 
-**Si se restaura una copia antigua de FactuDesk**, los cobros del móvil no se pierden. El Enlace comprueba en cada pasada que los que apuntó siguen ahí; si falta alguno, vuelve a pedir al servidor los de los últimos 12 meses. Y si el servidor también se ha vaciado, los tiene el móvil.
+Mirar lo que se debe y apuntar el cobro ocurre en la misma transacción: entre una cosa y otra no se puede colar un cobro hecho en el ordenador.
+
+**Los cobros del móvil no se pierden:**
+
+| Si… | Entonces |
+|---|---|
+| Se restaura una copia antigua de FactuDesk | El Enlace recuerda los de los últimos 12 meses. En cada pasada comprueba que siguen ahí y, si falta alguno, lo vuelve a apuntar con las mismas reglas |
+| Se rompe el ordenador, con el Enlace dentro | El móvil también los guarda 12 meses. Al conectarlo al ordenador nuevo envía los que no aparezcan en sus facturas. Repetir uno que ya estaba no hace nada |
+| Se vacía el servidor | El Enlace lo publica todo otra vez, con versiones mayores, y el móvil envía lo que no tenga respuesta |
 
 ## 5. El servidor
 

@@ -10,7 +10,7 @@ const MAXIMO_MOVILES = 5;
 const CODIGO = /^[A-Za-z0-9_-]{22}$/;
 const NOMBRE = /^[A-Za-z0-9+/]{40,680}={0,2}$/; // Un sobre cifrado, en base 64
 
-/** Lo que se borra al vaciar el servidor. Las filas de los móviles se quedan, como revocadas: así se enteran y borran sus datos. */
+/** Lo que se borra al vaciar el servidor. Las filas de los aparatos se quedan, como revocadas: así se enteran y borran sus datos. */
 export const VACIAR = (ahora: string): Orden[] => [
   ['DELETE FROM operacion'],
   ['DELETE FROM documento'],
@@ -27,8 +27,9 @@ export async function alta({ bd, peticion, ahora }: Contexto): Promise<Response>
   if (actual && actual['id'] === p.id && actual['huella'] === p.huella) return json({ id: p.id, papel: 'ORDENADOR' }); // Se repite porque no llegó la respuesta
   if (actual && !p.sustituir) throw new ErrorApi('YA_HAY_ORDENADOR');
   await insertar(bd.escribir(
+    // No se les echa: ha cambiado el ordenador. El móvil conserva los cobros que apuntó, para enviárselos al nuevo
+    ['UPDATE dispositivo SET revocado_en = ?, sustituido = 1 WHERE revocado_en IS NULL', momento],
     ...VACIAR(momento),
-    [`UPDATE dispositivo SET revocado_en = ? WHERE papel = 'ORDENADOR' AND revocado_en IS NULL`, momento],
     [`INSERT INTO dispositivo (id, papel, huella, creado_en) VALUES (?, 'ORDENADOR', ?, ?)`, p.id, p.huella, momento],
   ));
   return json({ id: p.id, papel: 'ORDENADOR' }, 201);

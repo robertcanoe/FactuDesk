@@ -65,6 +65,8 @@ for (const crear of [bancoNode, bancoCloudflare]) {
 
     prueba('Solo hay un ordenador, y para cambiarlo hay que pedirlo', async () => {
       const { ordenador, movil } = await c.pareja();
+      const echado = await c.movil(ordenador);
+      await c.pedir('DELETE', `/v1/dispositivos/${echado.id}`, { credencial: ordenador });
       await c.pedir('PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre('x'), cabeceras: { 'X-Version': '1' } });
       assert.equal((await c.alta(ordenador)).respuesta.status, 200, 'Repetirla porque no llegó la respuesta no cambia nada');
       const otro = await c.alta();
@@ -73,7 +75,8 @@ for (const crear of [bancoNode, bancoCloudflare]) {
 
       const nuevo = await c.alta(nuevaCredencial(), { sustituir: true });
       assert.equal(nuevo.respuesta.status, 201);
-      for (const viejo of [ordenador, movil]) assert.equal(await codigoDe(await c.pedir('GET', '/v1/dispositivos/yo', { credencial: viejo })), 'DISPOSITIVO_REVOCADO');
+      for (const viejo of [ordenador, movil]) assert.equal(await codigoDe(await c.pedir('GET', '/v1/dispositivos/yo', { credencial: viejo })), 'ORDENADOR_SUSTITUIDO', 'No es lo mismo que echarlo');
+      assert.equal(await codigoDe(await c.pedir('GET', '/v1/dispositivos/yo', { credencial: echado })), 'DISPOSITIVO_REVOCADO', 'A quien ya se había echado, se le sigue diciendo');
       assert.deepEqual(await (await c.pedir('GET', '/v1/paquetes', { credencial: nuevo.credencial })).json(), { paquetes: [] });
     });
 

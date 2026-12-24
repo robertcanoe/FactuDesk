@@ -42,7 +42,9 @@ La tabla está escrita también en el código, y una prueba recorre **todas** la
 
 **Clave raíz:** 32 bytes al azar que crea el Enlace. Llega al móvil en el QR, de pantalla a cámara, sin pasar por el servidor.
 
-**Claves derivadas:** `HKDF-SHA256(clave raíz, sin sal, «FactuDesk movil/1/<uso>», 32 bytes)`. Hay cuatro usos: `paquetes`, `documentos`, `operaciones` y `nombres`.
+**Claves derivadas:** `HKDF-SHA256(clave raíz, sin sal, «FactuDesk movil/1/<uso>», 32 bytes)`. Hay cinco usos: `paquetes`, `documentos`, `operaciones`, `nombres` (el de cada móvil) e `identificadores`.
+
+`identificadores` no cifra nada: da nombre a los PDF. Un PDF se llama en el servidor como los 16 primeros bytes de `HMAC-SHA256(identificadores, SHA-256 del PDF)`. Así, a quien aloja el servidor el nombre no le dice nada, y un PDF distinto o una clave distinta son siempre otro documento.
 
 **Sobre:** todo lo cifrado tiene la misma forma.
 
@@ -73,6 +75,13 @@ Los datos van en JSON (UTF-8) comprimido con gzip. Los PDF, tal cual. Al descomp
 
 El ordenador se da de alta con una **clave de instalación** que se escribe al montar el servidor. Con ella se puede poner un ordenador nuevo en lugar del anterior; entonces se borra todo lo publicado, se desconectan los móviles y se estrena clave.
 
+El móvil distingue los dos motivos por los que puede quedarse fuera:
+
+| Le dicen… | Qué hace |
+|---|---|
+| `DISPOSITIVO_REVOCADO`: lo has desconectado tú | Lo borra **todo**, también los cobros por enviar |
+| `ORDENADOR_SUSTITUIDO`: hay otro ordenador | Borra lo descargado, pero conserva los cobros que apuntaste, cifrados, para enviárselos al nuevo cuando lo conectes. No están en ningún otro sitio |
+
 ## 5. En el teléfono
 
 Dos claves en el *Android Keystore*, que no salen del aparato (en su chip de seguridad, si lo tiene):
@@ -97,7 +106,7 @@ El **responsable del tratamiento es el autónomo**. Quien aloje el servidor es *
 | Solo lo necesario (art. 5.1.c) | No se publican notas, borradores, cuentas bancarias ni registros de Hacienda. Los clientes bloqueados salen sin nombre | |
 | Contrato con el encargado (art. 28) | | **Al elegir alojamiento** ([D-18](ALOJAMIENTO.md)) |
 | Datos en la UE, o con garantías (arts. 44 a 46) | Se elige región europea | **Al elegir alojamiento** |
-| Conservar el tiempo justo (art. 5.1.e) | Los cobros recogidos se borran del servidor a los 12 meses. Lo demás se puede borrar entero con una orden: los originales están en el ordenador | |
+| Conservar el tiempo justo (art. 5.1.e) | Los cobros se borran del servidor en cuanto el ordenador los recoge, y un PDF, cuando deja de hacer falta. Lo demás se puede borrar entero con una orden: los originales están en el ordenador | |
 | Informar a los clientes (art. 13.1.e) | | Citar al encargado en la información completa ([modelo](../../docs/PROTECCION_DE_DATOS.md)) |
 | Registro de actividades (art. 30) | | Añadir el tratamiento cuando empiece |
 | Compartir la factura en formato electrónico | La app avisa si no consta que el cliente lo acepte (Reglamento de facturación, art. 9.2) | |

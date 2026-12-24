@@ -1,0 +1,118 @@
+using FactuDesk.Aplicacion.Cobros;
+using FactuDesk.Aplicacion.Contratos;
+using FactuDesk.Dominio;
+using FactuDesk.Dominio.Cobros;
+using FactuDesk.Dominio.Facturas;
+using FactuDesk.Dominio.Tiempo;
+using FactuDesk.Enlace.Contrato;
+
+namespace FactuDesk.Enlace.Cobros;
+
+/// <summary>
+/// Apunta en FactuDesk los cobros del móvil, con el mismo caso de uso que la ventana de cobro. Ante la duda no cambia ningún importe: lo
+/// deja por revisar y se pregunta en el móvil. Las reglas y sus catorce casos están en movil/docs/ARQUITECTURA.md §4.
+/// </summary>
+internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
+{
+    private const int DiasRepetido = 3;
+    private const string Procedencia = "Apuntado en el móvil";
+    private const string Deshecho = "Deshecho desde el móvil";
+
+    /// <summary>Hace lo que pide. Recibirlo otra vez no hace nada.</summary>
+    public void Atender(Operacion o, string dispositivo)
+    {
+        if (estado.Buscar(o.Uid) is not null) return;
+        var nueva = new Apuntada { Operacion = o, Dispositivo = dispositivo, Estado = EstadoOperacion.Aplicada, En = reloj.Ahora };
+        switch (o.Tipo)
+        {
+            case TipoOperacion.Cobro:
+                // Si la orden de deshacerlo llegó antes que él, no se llega a apuntar
+                var retirado = estado.Operaciones.Any(a => a.Operacion is { Tipo: TipoOperacion.AnularCobro } x && x.Sobre == o.Uid);
+                estado.Operaciones.Add(retirado ? nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada } : Cobrar(nueva));
+                break;
+            case TipoOperacion.AnularCobro:
+                estado.Operaciones.Add(nueva);
+                if (estado.Buscar(o.Sobre) is { Operacion.Tipo: TipoOperacion.Cobro } cobro) Retirar(cobro);
+                break;
+            case TipoOperacion.Resolver when estado.Buscar(o.Sobre) is { Operacion.Tipo: TipoOperacion.Cobro } duda && o.Decision is not null:
+                estado.Operaciones.Add(nueva);
+                if (duda.Estado != EstadoOperacion.PorRevisar) break; // Ya se contestó desde otro móvil
+                if (o.Decision == DecisionMovil.Descartar) Retirar(duda);
+                else estado.Cambiar(Cobrar(duda with { Aceptadas = [.. duda.Aceptadas, .. duda.Motivo is { } m ? new[] { m } : []] }));
+                break;
+            default:
+                estado.Operaciones.Add(nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.NoValida });
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Si se ha restaurado una copia antigua de FactuDesk, faltarán cobros que ya se habían apuntado. Se vuelven a apuntar, con las mismas reglas.
+    /// </summary>
+    /// <returns>Cuántos faltaban.</returns>
+    public int Reponer()
+    {
+        var faltan = estado.Operaciones.Where(a => a is { Estado: EstadoOperacion.Aplicada, Operacion.Tipo: TipoOperacion.Cobro } && !bd.Leer(s => s.Cobros.Existe(a.Operacion.Uid))).ToList();
+        foreach (var a in faltan) estado.Cambiar(Cobrar(a));
+        foreach (var a in estado.Operaciones.Where(a => a is { Motivo: MotivoOperacion.Retirada, Operacion.Tipo: TipoOperacion.Cobro })) Deshacer(a.Operacion);
+        return faltan.Count;
+    }
+
+    private Apuntada Cobrar(Apuntada a)
+    {
+        var (resultado, motivo) = bd.Escribir(s => Decidir(s, a));
+        return a with { Estado = resultado, Motivo = motivo, En = reloj.Ahora };
+    }
+
+    /// <summary>Todo en la misma transacción: entre mirar lo que se debe y apuntarlo no se puede colar otro cobro.</summary>
+    private (EstadoOperacion, MotivoOperacion?) Decidir(ISesion s, Apuntada a)
+    {
+        var o = a.Operacion;
+        if (s.Cobros.Existe(o.Uid)) return (EstadoOperacion.Aplicada, null);
+        if (o is not { Factura: { } uid, Numero: { } numero, FechaFactura: { } emitida, Importe: > 0 and var centimos, Fecha: { } fecha }) return (EstadoOperacion.Descartada, MotivoOperacion.NoValida);
+
+        if (s.Facturas.PorNumero(numero, emitida.Year) is not { Estado: EstadoFactura.Emitida } f || s.Facturas.Obtener(f.Id)!.Uid != uid) return Duda(MotivoOperacion.FacturaNoCobrable);
+        if (fecha > reloj.Hoy) return Duda(MotivoOperacion.FechaFutura);
+        var importe = Serializacion.Euros(centimos);
+        if (importe > Math.Max(f.Pendiente, 0) && !a.Aceptadas.Contains(MotivoOperacion.SuperaLoPendiente)) return Duda(MotivoOperacion.SuperaLoPendiente);
+        if (!a.Aceptadas.Contains(MotivoOperacion.PosibleRepetido) && s.Cobros.DeFactura(f.Id).Any(c => EsElMismo(c, importe, fecha, a.Dispositivo))) return Duda(MotivoOperacion.PosibleRepetido);
+
+        try
+        {
+            var forma = s.Catalogos.FormasPago().Any(x => x.Id == o.FormaPago) ? o.FormaPago : null;
+            new ServicioCobros(new EnEstaSesion(s), reloj).Registrar(new PeticionCobro(o.Uid, f.Id, importe, fecha, forma, o.Nota, Procedencia), confirmado: true);
+            return (EstadoOperacion.Aplicada, null);
+        }
+        catch (ReglaNegocioException)
+        {
+            return (EstadoOperacion.Descartada, MotivoOperacion.NoValida);
+        }
+
+        static (EstadoOperacion, MotivoOperacion?) Duda(MotivoOperacion m) => (EstadoOperacion.PorRevisar, m);
+    }
+
+    /// <summary>¿Parece el mismo cobro, apuntado en dos sitios? Dos iguales desde el mismo móvil no lo parecen: ese móvil ya veía el primero.</summary>
+    private bool EsElMismo(Cobro c, decimal importe, DateOnly fecha, string dispositivo) => !c.Anulado && c.Clase == ClaseCobro.Cobro && c.Importe == importe
+        && Math.Abs(c.Fecha.DayNumber - fecha.DayNumber) <= DiasRepetido && estado.Buscar(c.Uid)?.Dispositivo != dispositivo;
+
+    private void Retirar(Apuntada cobro)
+    {
+        Deshacer(cobro.Operacion);
+        estado.Cambiar(cobro with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada, En = reloj.Ahora });
+    }
+
+    /// <summary>Lo anula si llegó a apuntarse. Queda en FactuDesk con su motivo; no se borra.</summary>
+    private void Deshacer(Operacion o) => bd.Escribir(s =>
+    {
+        if (!s.Cobros.Existe(o.Uid) || o is not { Numero: { } numero, FechaFactura: { } emitida } || s.Facturas.PorNumero(numero, emitida.Year) is not { } f) return;
+        if (s.Cobros.DeFactura(f.Id).FirstOrDefault(c => c.Uid == o.Uid) is { Anulado: false } c) new ServicioCobros(new EnEstaSesion(s), reloj).Anular(c.Id, Deshecho);
+    });
+
+    /// <summary>Hace que un caso de uso trabaje dentro de una transacción que ya está abierta.</summary>
+    private sealed class EnEstaSesion(ISesion s) : IBaseDatos
+    {
+        public T Leer<T>(Func<ISesion, T> consulta) => consulta(s);
+
+        public T Escribir<T>(Func<ISesion, T> trabajo) => trabajo(s);
+    }
+}

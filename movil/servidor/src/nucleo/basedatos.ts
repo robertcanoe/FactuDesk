@@ -23,7 +23,8 @@ const MIGRACIONES: readonly (readonly string[])[] = [
        nombre        TEXT,
        creado_en     TEXT NOT NULL,
        ultimo_acceso TEXT,
-       revocado_en   TEXT
+       revocado_en   TEXT,
+       sustituido    INTEGER NOT NULL DEFAULT 0 CHECK (sustituido IN (0, 1))
      ) STRICT`,
     // Solo un ordenador a la vez: es quien tiene la verdad
     `CREATE UNIQUE INDEX un_solo_ordenador ON dispositivo (papel) WHERE papel = 'ORDENADOR' AND revocado_en IS NULL`,

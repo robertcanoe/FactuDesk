@@ -1,0 +1,46 @@
+{
+  "nota": "Los comprueban las pruebas del Enlace y las de la app. La clave es pública y no protege nada.",
+  "clave": "holwY2oEq1M67ZPXpBJg79CthZUWw2UTTPKfVAH_XJI",
+  "sobres": [
+    {
+      "uso": "paquetes",
+      "contexto": "facturas-2027|17",
+      "contenido": "eyLDsSI6IuKCrCIsImltcG9ydGUiOjQwNzAwfQ==",
+      "nonce": "101112131415161718191a1b",
+      "sobre": "RkRNMRAREhMUFRYXGBkaGylJ9sPo9NW2XUKlaMCjSe+oFRlhT/QTNF96b/gIA17NdD8p97NvlpHJRCVm"
+    },
+    {
+      "uso": "paquetes",
+      "contexto": "resumen|1",
+      "contenido": "",
+      "nonce": "202122232425262728292a2b",
+      "sobre": "RkRNMSAhIiMkJSYnKCkqK79MXScnRvXa+2qiV+iJOZE="
+    },
+    {
+      "uso": "documentos",
+      "contexto": "659612eccfa0d2711e0b489129fd8f6f|1",
+      "contenido": "JVBERi0xLjcgZGUgZWplbXBsbw==",
+      "nonce": "303132333435363738393a3b",
+      "sobre": "RkRNMTAxMjM0NTY3ODk6OwbMC49YlHeLXDuo/nuouGDiV5pHTMHNM7f2EiznUGZSXiCI"
+    },
+    {
+      "uso": "operaciones",
+      "contexto": "9b1e4c52-0f3a-4d7e-8a11-2b6c7d8e9f01|kX2vAAAAAAAAAAAAAAAAAA",
+      "contenido": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==",
+      "nonce": "404142434445464748494a4b",
+      "sobre": "RkRNMUBBQkNERUZHSElKSyVA5DTq9h3j6DNmbh0vNlxtPkb+/IykhQAVyq4y+vfZ5hXUH4QorcofpSiBo8ay5p/5dcHbn6nia2gUeWOwo4iI9kFdBgLEFO2y93hSGqrT7DQSjkjsrejI8ORCbiBcM3l7bn7ezmMzcJBXz6lSx+NBEbP7hmD63KfDlcQ39ooXCKQOb5rT1QShqBCkRl5FLTxhCS7i7c5y8Dtb9F4EDNiXBmX55jT77D+pRls55H1prAlS+UTaPKepkZTKnchtJO39KLozFPkVLAiXJ82s0dRjqpG2UkApyYgFdYg6xbyHwXInxXCxSWX/Hif5A1OqQI78F6trPdFpIZ46RilA5Jw50K1N8MwNLfteSvPgxtwx"
+    },
+    {
+      "uso": "nombres",
+      "contexto": "kX2vAAAAAAAAAAAAAAAAAA|1",
+      "contenido": "U2Ftc3VuZyBkZSBBbmE=",
+      "nonce": "505152535455565758595a5b",
+      "sobre": "RkRNMVBRUlNUVVZXWFlaW6pZdvJ/EiyDox8sDRJbV67A24u1WLiA+O912Vz0Hg=="
+    }
+  ],
+  "sumaPdf": "2b08c5f4f010bec703316fd054554da20608a57e98b466f8feb6b10319195d55",
+  "idDocumento": "659612eccfa0d2711e0b489129fd8f6f",
+  "secreto": "KUzWHsq4o0TR8geZmd2ftWYa9H76xcICQcaoAriCUAA",
+  "huella": "Y0adzC-F8qd8GpRj_S9KhO5ybfhRLgfVG30opokkPds",
+  "codigoConexion": "FACTUDESK1;https://buzon.ejemplo.example;AAECAwQFBgcICQoLDA0ODw;holwY2oEq1M67ZPXpBJg79CthZUWw2UTTPKfVAH_XJI"
+}

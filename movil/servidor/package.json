@@ -11,6 +11,7 @@
     "comprobar": "tsc --noEmit",
     "probar": "node --test 'pruebas/**/*.prueba.ts'",
     "medir": "node pruebas/medir.ts",
+    "preparar-despliegue": "node despliegue/preparar.ts",
     "local": "wrangler dev"
   },
   "devDependencies": {

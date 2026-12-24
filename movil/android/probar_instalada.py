@@ -284,8 +284,14 @@ def main():
     adb("uninstall", APP, vale_fallar=True)
     adb("logcat", "-b", "crash", "-c", vale_fallar=True)
     if o.codigo:  # Para cerrarla y mirar sus archivos hay que mandar en el teléfono: solo en un emulador
-        adb("root")
-        adb("wait-for-device")
+        for _ in range(10):  # Al cambiar de usuario se corta la conexión, y a veces contesta que está cerrada
+            adb("root", vale_fallar=True)
+            adb("wait-for-device")
+            if shell("id -u", vale_fallar=True).strip() == "0":
+                break
+            time.sleep(3)
+        else:
+            raise SystemExit("Este teléfono no deja mandar en él")
     adb("install", o.apk)
     if o.codigo and int(shell("getprop ro.build.version.sdk")) >= 37:  # El servidor de la prueba está en la red de casa. El de verdad, en internet
         shell(f"pm grant {APP} android.permission.ACCESS_LOCAL_NETWORK")

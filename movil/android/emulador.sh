@@ -39,8 +39,15 @@ for a in window_animation_scale transition_animation_scale animator_duration_sca
 "$adb" shell input keyevent 82
 "$adb" shell pm list packages > /dev/null # El gestor de paquetes tarda un poco más que lo demás
 if [ "$pantalla" = s23 ]; then
-    "$adb" shell cmd overlay enable com.android.internal.display.cutout.emulation.hole
-    sleep 5
-    "$adb" shell dumpsys window displays | grep -q 'DisplayCutout{insets=Rect(0, [1-9]' || { echo 'No tiene el agujero de la cámara' >&2; exit 1; }
+    for ((i = 0; ; i++)); do # Recién arrancado, a veces no hace caso a la primera
+        "$adb" shell cmd overlay enable com.android.internal.display.cutout.emulation.hole || true
+        sleep 3
+        if "$adb" shell dumpsys window displays | grep -q 'DisplayCutout{insets=Rect(0, [1-9]'; then break; fi
+        if [ "$i" = 30 ]; then
+            echo 'No tiene el agujero de la cámara:' >&2
+            "$adb" shell "cmd overlay list | grep cutout; dumpsys window displays | grep -i cutout | head -5" >&2
+            exit 1
+        fi
+    done
 fi
 echo "Android $("$adb" shell getprop ro.build.version.release | tr -d '\r') en marcha: $("$adb" shell wm size | tail -1 | tr -d '\r'), $("$adb" shell wm density | tail -1 | tr -d '\r')"

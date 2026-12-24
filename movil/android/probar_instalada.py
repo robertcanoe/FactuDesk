@@ -67,8 +67,19 @@ class Pantalla:
                 if t.startswith(texto) and clase.endswith(nodo) and donde[2] > donde[0] and donde[3] > donde[1]:
                     return donde
             if time.monotonic() > limite:
-                self.foto("fallo")
-                raise SystemExit(f"No aparece «{texto}». Se ve:\n" + "\n".join(t for _, t, _ in vistos if t))
+                self.rendirse(f"No aparece «{texto}»")
+
+    def esperar_ventana(self, cual: str, segundos: int = 40):
+        """Espera a que esté delante una ventana que no es de la app."""
+        limite = time.monotonic() + segundos
+        while not re.search(cual, delante := " ".join(re.findall(r"mCurrentFocus=.*", shell("dumpsys window")))):
+            if time.monotonic() > limite:
+                self.rendirse(f"No se abre «{cual}». Delante está: {delante}")
+            time.sleep(0.5)
+
+    def rendirse(self, por_que: str):
+        self.foto("fallo")
+        raise SystemExit(por_que + ". Se ve:\n" + "\n".join(t for _, t, _ in self.leer() if t))
 
     def hay(self, texto: str) -> bool:
         return any(texto in t for _, t, _ in self.leer())
@@ -110,19 +121,10 @@ class Pantalla:
 
     def poner_pin(self):
         """A la pregunta de Android, que es suya y no de la app."""
-        esperar_ventana("BiometricPrompt|ConfirmLock|ConfirmDeviceCredential|CredentialActivity")
+        self.esperar_ventana("BiometricPrompt|ConfirmLock|ConfirmDeviceCredential|CredentialActivity")
         time.sleep(1.5)
         shell(f"input text {PIN}")
         shell("input keyevent 66")
-
-
-def esperar_ventana(cual: str, segundos: int = 40):
-    """Espera a que esté delante una ventana que no es de la app."""
-    limite = time.monotonic() + segundos
-    while not re.search(cual, delante := " ".join(re.findall(r"mCurrentFocus=.*", shell("dumpsys window")))):
-        if time.monotonic() > limite:
-            raise SystemExit(f"No se abre «{cual}». Delante está: {delante}")
-        time.sleep(0.5)
 
 
 def paso(que: str):
@@ -145,7 +147,7 @@ def con_ejemplo(p: Pantalla):
     p.tocar("Volver")
     paso("dibuja el PDF de una factura")
     p.tocar("Compartir")
-    esperar_ventana("intentresolver|ChooserActivity|ResolverActivity")
+    p.esperar_ventana("intentresolver|ChooserActivity|ResolverActivity")
     p.foto("compartir")
     shell("input keyevent 4")
     p.esperar("Cobrada: ")
@@ -277,8 +279,8 @@ def main():
         else:
             con_ejemplo(p)
     except SystemExit:
-        lineas = [x for x in adb("logcat", "-d", "-t", "4000", vale_fallar=True).splitlines() if re.search(r"factudesk|AndroidRuntime| WM-|keystore", x, re.I)]
-        print("Lo último que ha anotado Android de la app:", *lineas[-40:], sep="\n", file=sys.stderr)
+        lineas = [x for x in adb("logcat", "-d", "-t", "4000", vale_fallar=True).splitlines() if re.search(r"factudesk|FATAL| WM-|keystore|biometric|ANR in|AuthController", x, re.I)]
+        print("Lo último que ha anotado Android de la app:", *lineas[-60:], sep="\n", file=sys.stderr)
         raise
     finally:
         fallos = adb("logcat", "-b", "crash", "-d", vale_fallar=True)

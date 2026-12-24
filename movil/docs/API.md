@@ -46,17 +46,17 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 
 | Código | Estado | Qué hace la app o el Enlace |
 |---|---|---|
-| `SIN_CREDENCIAL`, `CREDENCIAL_NO_VALIDA` | 401 | «Este móvil ya no está conectado». **No borra nada:** puede ser un fallo del servidor |
+| `SIN_CREDENCIAL`, `CREDENCIAL_NO_VALIDA` | 401 | «El servidor no reconoce este móvil». **No borra nada:** puede ser un fallo del servidor. Se puede volver a conectar |
 | `DISPOSITIVO_REVOCADO` | 401 | Lo han desconectado a propósito: borra sus datos |
 | `ORDENADOR_SUSTITUIDO` | 401 | Hay otro ordenador en lugar del anterior. Borra lo descargado, pero **conserva los cobros apuntados** para enviárselos al nuevo cuando se vuelva a conectar |
-| `SIN_PERMISO` | 403 | Es un error de programación. Se anota |
+| `SIN_PERMISO` | 403 | No debería pasar: sería un error de programación |
 | `NO_EXISTE` | 404 | Un PDF que no se ha subido: «Está en el ordenador» |
 | `CODIGO_NO_VALIDO` | 410 | «Este código ya no vale. Pide otro en el ordenador» |
 | `VERSION_ANTIGUA`, `CONTENIDO_DISTINTO`, `YA_HAY_ORDENADOR` | 409 | Sigue desde la que hay, o lo dice |
 | `DEMASIADO_GRANDE` | 413 | No se publica ese PDF |
 | `DEMASIADOS_MOVILES` | 409 | «Ya hay cinco móviles conectados» |
-| `METODO_NO_ADMITIDO` | 405 | Es un error de programación. Se anota |
-| `PETICION_NO_VALIDA` | 400 | Es un error de programación. Se anota |
+| `METODO_NO_ADMITIDO` | 405 | No debería pasar: sería un error de programación |
+| `PETICION_NO_VALIDA` | 400 | No debería pasar: sería un error de programación |
 | `DEMASIADAS_PETICIONES` | 429 | Espera lo que diga `Retry-After` |
 | `SIN_PREPARAR`, `ERROR_INTERNO` | 503, 500 | Lo intenta más tarde |
 

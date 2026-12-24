@@ -97,6 +97,13 @@ class Pantalla:
         shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
         time.sleep(0.5)
 
+    def se_puede_tocar(self, texto: str):
+        """Que no haya quedado debajo de los botones del teléfono: pasó, y solo se ve en un teléfono."""
+        abajo, limite = self.buscar(texto)[3], donde_empiezan_los_botones()
+        if abajo > limite:
+            self.rendirse(f"«{texto}» acaba en {abajo}, y los botones del teléfono empiezan en {limite}")
+        paso(f"«{texto}» acaba en {abajo}, por encima de los botones del teléfono, que empiezan en {limite}")
+
     def deslizar(self):
         ancho, alto = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
         shell(f"input swipe {ancho // 2} {alto * 6 // 10} {ancho // 2} {alto * 3 // 10} 400")
@@ -122,6 +129,17 @@ class Pantalla:
         time.sleep(1.5)
         shell(f"input text {PIN}")
         shell("input keyevent 66")
+
+
+def donde_empiezan_los_botones() -> int:
+    """O la raya de los gestos. Android 9 lo dice de una forma, y los nuevos, de otra."""
+    alto = int(re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1][1])
+    ventanas = shell("dumpsys window")
+    sitios = re.findall(r"type=navigationBars frame=\[\d+,(\d+)\]", ventanas) or re.findall(r"mStable=\[\d+,\d+\]\[\d+,(\d+)\]", ventanas)
+    sitios = [int(s) for s in sitios if alto * 3 // 4 < int(s) < alto]
+    if not sitios:
+        raise SystemExit("No se sabe dónde están los botones del teléfono: " + " ".join(re.findall(r".*(?:avigationBar|mStable).*", ventanas)[:6]))
+    return min(sitios)
 
 
 def paso(que: str):
@@ -153,6 +171,7 @@ def con_ejemplo(p: Pantalla):
     p.tocar("Apuntar cobro")
     p.esperar("Apuntado")
     p.buscar("Apuntado desde el móvil")
+    p.se_puede_tocar("Deshacer")
     p.foto("cobrada")
     paso("cobra una factura, y el ordenador de ejemplo lo recoge")
     shell(f"am force-stop {APP}")
@@ -162,6 +181,11 @@ def con_ejemplo(p: Pantalla):
     p.tocar("Cobradas")
     p.esperar("Estudio Norte SL")
     paso("sigue ahí después de cerrarla y volver a abrirla")
+    p.tocar("Inicio")
+    p.tocar("Ajustes")
+    p.se_puede_tocar("FactuDesk Mobile")
+    p.tocar("Volver")
+    p.tocar("Facturas")
     try:
         shell("settings put system font_scale 1.6")
         shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1")

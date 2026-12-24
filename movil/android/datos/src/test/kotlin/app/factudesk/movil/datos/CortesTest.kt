@@ -8,6 +8,7 @@ import app.factudesk.movil.datos.red.Descarga
 import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.EstadoApunte
 import app.factudesk.movil.dominio.Importe
+import app.factudesk.movil.dominio.Orden
 import java.io.File
 import java.time.Duration
 import kotlin.random.Random
@@ -180,7 +181,7 @@ class CortesTest {
     }
 
     @Test
-    fun `Si lo desconectan borra todo, y si cambia el ordenador conserva los cobros`() = runTest {
+    fun `Si lo desconectan borra todo menos lo que no habia salido, y si cambia el ordenador conserva los cobros`() = runTest {
         fun rechaza(codigo: String) = { b: Buzon ->
             object : Buzon by b { // Como el de verdad: la credencial se mira antes que nada
                 override suspend fun paquetes() = throw FalloBuzon.Rechazo(codigo, "")
@@ -193,12 +194,15 @@ class CortesTest {
             val ordenador = OrdenadorDeEjemplo(Almacen(carpeta()), t.dispositivo, t.reloj)
             t.cartero.viajar(ordenador)
             t.almacen.guardar("clave", ByteArray(1))
-            t.libro.apuntar(cobrar(t.libro.abrir()!!.pendientes().first(), reloj = t.reloj))
+            val f = t.libro.abrir()!!.pendientes().first()
+            t.libro.apuntar(cobrar(f, Importe(100), reloj = t.reloj))
+            t.cartero.viajar(ordenador)
+            t.libro.apuntar(cobrar(f, Importe(200), reloj = t.reloj))
             assertEquals(viaje, t.cartero.viajar(rechaza(codigo)(ordenador)))
             val c = t.reiniciar().libro
             when (viaje) {
-                is Viaje.Desconectado -> assertFalse(t.raiz.exists())
-                Viaje.OtroOrdenador -> assertEquals(listOf(null, 1, true), listOf(c.abrir(), c.ordenes().size, t.almacen.leer("clave") != null))
+                is Viaje.Desconectado -> assertEquals(listOf(null, listOf(Importe(200)), 2), listOf(c.abrir(), c.ordenes().map { (it as Orden.Cobrar).importe }, t.raiz.walk().count { it.isFile })) // El cobro y la clave
+                Viaje.OtroOrdenador -> assertEquals(listOf(null, 2, true), listOf(c.abrir(), c.ordenes().size, t.almacen.leer("clave") != null))
                 else -> assertNotNull(c.abrir())
             }
         }
@@ -226,7 +230,7 @@ class CortesTest {
         assertThrows(HayQueActualizarException::class.java) { t.reiniciar().libro.abrir() }
     }
 
-    private fun cerrarPara(t: Telefono, o: app.factudesk.movil.dominio.Orden): ByteArray {
+    private fun cerrarPara(t: Telefono, o: Orden): ByteArray {
         val aparte = Telefono(t.reloj, dispositivo = t.dispositivo)
         aparte.libro.apuntar(o)
         return aparte.almacen.ordenes().single().sobre

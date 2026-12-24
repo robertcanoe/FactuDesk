@@ -29,6 +29,9 @@ internal data class Operacion(
     val nota: String? = null,
     val sobre: String? = null,
     val decision: Decision? = null,
+
+    /** De qué datos era. Los cobros de prueba no llegan nunca a los de verdad. */
+    val edicion: PaqueteResumen.Edicion? = null,
 ) {
     enum class Tipo { COBRO, ANULAR_COBRO, RESOLVER }
 
@@ -43,11 +46,11 @@ internal data class Operacion(
     private fun citada() = FacturaCitada(factura!!, numero!!, fechaFactura!!)
 
     companion object {
-        fun de(o: Orden): Operacion = when (o) {
+        fun de(o: Orden, edicion: PaqueteResumen.Edicion?): Operacion = when (o) {
             is Orden.Cobrar -> Operacion(FORMATO, Tipo.COBRO, o.uid, o.creadaEn, o.factura.uid, o.factura.numero, o.factura.fecha, o.importe.centimos, o.fecha, o.formaPago, o.nota)
             is Orden.Deshacer -> Operacion(FORMATO, Tipo.ANULAR_COBRO, o.uid, o.creadaEn, o.factura.uid, o.factura.numero, o.factura.fecha, sobre = o.cobro)
             is Orden.Responder -> Operacion(FORMATO, Tipo.RESOLVER, o.uid, o.creadaEn, sobre = o.cobro, decision = if (o.apuntar) Decision.APLICAR else Decision.DESCARTAR)
-        }
+        }.copy(edicion = edicion)
     }
 }
 

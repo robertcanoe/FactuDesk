@@ -76,6 +76,7 @@ private fun habitual(f: Factura, formas: List<FormaPago>): FormaPago? = formas.f
 fun ConfirmarCobro(f: Factura, formas: List<FormaPago>, esEjemplo: Boolean, mando: Mando, cerrar: () -> Unit) {
     val hoja = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     var forma by remember { mutableStateOf(habitual(f, formas)) }
+    var guardando by remember { mutableStateOf(false) }
     val importe = remember { f.pendiente } // El de cuando se tocó: si llegan datos nuevos, no cambia bajo el dedo
     val hoy = mando.sesion.reloj.hoy()
     ModalBottomSheet(cerrar, sheetState = hoja, containerColor = Tema.colores.papel) {
@@ -86,10 +87,11 @@ fun ConfirmarCobro(f: Factura, formas: List<FormaPago>, esEjemplo: Boolean, mand
             val efectivo = ReglasCobro.superaLimiteEfectivo(f, forma)
             if (efectivo) Recuadro(AVISO_EFECTIVO, Iconos.Aviso, Tema.colores.ojo)
             BotonGrande(if (efectivo) "Apuntarlo de todas formas" else "Apuntar cobro", {
-                mando.hacer {
+                if (!guardando) mando.hacer {
                     cerrar()
                     mando.avisarCobro(mando.sesion.cobrar(f, importe, hoy, forma?.id, null), f.citada(), esEjemplo)
                 }
+                guardando = true // Dos toques seguidos no son dos cobros
             }, icono = Iconos.Hecho, activo = f.pendiente == importe)
         }
     }
@@ -148,7 +150,7 @@ fun PantallaCobroParcial(cartera: Cartera, uid: String, hoy: LocalDate, esEjempl
             BotonGrande("Apuntar cobro", {
                 intentado = true
                 if (impedimento == null) {
-                    val parecido = ReglasCobro.parecido(f, importe!!, fecha)
+                    val parecido = cartera.parecido(f, importe!!, fecha)
                     pregunta = when {
                         ReglasCobro.superaLimiteEfectivo(f, laForma) -> "$AVISO_EFECTIVO ¿Lo apuntas de todas formas?"
                         parecido != null -> "El ${Formato.fecha(parecido.fecha)} ya hay un cobro de ${parecido.importe.texto} en esta factura. ¿Este es otro?"

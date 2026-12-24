@@ -178,7 +178,8 @@ try {
     Instalar $Dos $versionDos
     Comprobar 'lo que recordaba sigue igual' ((Get-FileHash (Join-Path $recuerdo 'pruebas\estado.dat')).Hash -eq $antes)
     Comprobar 'la tarea sigue puesta' (ConSuTarea)
-    Comprobar 'el cobro llega a FactuDesk' ((Ordenar @('sincronizar')).Texto -match '1 orden nueva del móvil')
+    # Si la tarea se ha adelantado, ya lo ha recogido ella. Que está en FactuDesk, y una sola vez, lo dice después el móvil
+    Comprobar 'la versión nueva se entiende con el servidor' ((Ordenar @('sincronizar')).Texto -match '1 orden nueva del móvil|Todo al día')
     Comprobar 'y el móvil sigue conectado' ((Ordenar @('estado')).Texto -match 'Samsung de Ana')
     Esperar 'el móvil ve el cobro apuntado, una sola vez' { $telefono.HasExited } 60
     Get-Content (Join-Path $Trabajo 'movil.txt') | Select-Object -Last 4 | Write-Host

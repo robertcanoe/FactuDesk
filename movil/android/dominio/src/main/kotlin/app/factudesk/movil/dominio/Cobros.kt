@@ -42,18 +42,25 @@ data class Apunte(val orden: Orden.Cobrar, val estado: EstadoApunte, val motivo:
     val uid get() = orden.uid
 }
 
-/** Los datos del ordenador con lo que se ha apuntado en este móvil encima. Es lo que se ve en pantalla. */
-class Cartera(val foto: Foto, ordenes: List<Orden>) {
+/**
+ * Los datos del ordenador con lo que se ha apuntado en este móvil encima. Es lo que se ve en pantalla.
+ * @param cerradas Las órdenes que el ordenador ya descartó. Siguen descartadas aunque él deje de recordarlo.
+ */
+class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = emptySet()) {
     val facturas: List<Factura>
+
+    /** Los cobros de este móvil, y los de otro que esperan una respuesta: quien lo apuntó puede haberlo perdido. */
     val apuntes: List<Apunte>
 
     /** Cobros que en el ordenador todavía constan, pero que ya se han deshecho en este móvil. */
     val deshaciendo: Set<String>
+    private val cobrosPorDeshacer: List<Cobro>
     private val porUid: Map<String, Factura>
     private val porCliente: Map<String?, List<Factura>>
 
     init {
-        val cobros = ordenes.filterIsInstance<Orden.Cobrar>()
+        val mios = ordenes.filterIsInstance<Orden.Cobrar>()
+        val cobros = mios + mios.mapTo(HashSet()) { it.uid }.let { ya -> foto.respuestas.values.mapNotNull { it.cobro }.filter { it.uid !in ya } }
         val deshechos = ordenes.filterIsInstance<Orden.Deshacer>()
         val respondidas = ordenes.filterIsInstance<Orden.Responder>().associateBy { it.cobro }
         val enOrdenador = foto.facturas.flatMap { it.cobros }.associateBy { it.uid }
@@ -61,7 +68,7 @@ class Cartera(val foto: Foto, ordenes: List<Orden>) {
         fun estado(o: Orden.Cobrar): EstadoApunte {
             val deshecho = deshechos.any { it.cobro == o.uid }
             enOrdenador[o.uid]?.let { return if (it.anulado || deshecho) EstadoApunte.DESCARTADO else EstadoApunte.APUNTADO }
-            if (deshecho) return EstadoApunte.DESCARTADO
+            if (deshecho || o.uid in cerradas) return EstadoApunte.DESCARTADO
             return when (foto.respuestas[o.uid]?.estado) {
                 Respuesta.Estado.DESCARTADA -> EstadoApunte.DESCARTADO
                 // Ya se ha contestado, pero el ordenador aún no ha leído la respuesta
@@ -79,18 +86,30 @@ class Cartera(val foto: Foto, ordenes: List<Orden>) {
         val porDeshacer = deshechos.distinctBy { it.cobro }.filter { enOrdenador[it.cobro]?.anulado == false }
         porDeshacer.forEach { d -> sumar(d.factura.uid, -enOrdenador.getValue(d.cobro).importe) }
         deshaciendo = porDeshacer.mapTo(HashSet()) { it.cobro }
+        cobrosPorDeshacer = porDeshacer.map { enOrdenador.getValue(it.cobro) }
 
         facturas = foto.facturas.map { f -> porLlegar[f.uid]?.let { f.copy(porLlegar = it) } ?: f }
         porUid = facturas.associateBy { it.uid }
         porCliente = facturas.groupBy { it.cliente }
         apuntes = estados.map { (o, e) ->
             val f = porUid[o.factura.uid]
-            val nueva = f?.corregidaPor?.firstOrNull { r -> porUid[r.uid]?.pendiente?.esPositivo == true }
+            val nueva = f?.let(::laQueDebe)
             Apunte(o, e, foto.respuestas[o.uid]?.motivo?.takeIf { e == EstadoApunte.DUDA || e == EstadoApunte.DESCARTADO }, f?.clienteNombre, nueva)
         }.sortedByDescending { it.orden.creadaEn }
     }
 
     fun factura(uid: String): Factura? = porUid[uid]
+
+    /** La que la corrige y aún debe algo. Puede que se haya corregido más de una vez. */
+    private fun laQueDebe(f: Factura): Referencia? {
+        val vistas = hashSetOf(f.uid)
+        var siguientes = f.corregidaPor
+        while (siguientes.isNotEmpty()) {
+            siguientes.firstOrNull { porUid[it.uid]?.pendiente?.esPositivo == true }?.let { return it }
+            siguientes = siguientes.filter { vistas.add(it.uid) }.flatMap { porUid[it.uid]?.corregidaPor.orEmpty() }
+        }
+        return null
+    }
 
     fun deCliente(uid: String): List<Factura> = porCliente[uid].orEmpty()
 
@@ -106,11 +125,18 @@ class Cartera(val foto: Foto, ordenes: List<Orden>) {
     val porLlegar get() = apuntes.count { it.estado == EstadoApunte.POR_LLEGAR }
     val dudas get() = apuntes.filter { it.estado == EstadoApunte.DUDA }
 
-    /** Lo cobrado cada mes del año, contando lo que está por llegar. */
+    /** Un cobro reciente e igual en la misma factura, lo tenga ya el ordenador o esté por llegar: quizá ya se apuntó. */
+    fun parecido(factura: Factura, importe: Importe, fecha: LocalDate): Cobro? {
+        val mios = apuntes.filter { it.estado == EstadoApunte.POR_LLEGAR && it.orden.factura.uid == factura.uid }.map { it.orden }
+        return ReglasCobro.parecido(factura.copy(cobros = factura.cobros + mios.map { Cobro(it.uid, ClaseCobro.COBRO, it.fecha, it.importe, null, it.nota, anulado = false, motivoAnulacion = null, delMovil = true) }), importe, fecha)
+    }
+
+    /** Lo cobrado cada mes del año, contando lo que está por llegar y sin lo que se ha deshecho aquí. */
     fun cobradoPorMeses(anio: Int): List<Importe> {
         val delOrdenador = foto.anios.firstOrNull { it.anio == anio }?.cobrado ?: List(12) { Importe.CERO }
         val mios = apuntes.filter { it.estado == EstadoApunte.POR_LLEGAR && it.orden.fecha.year == anio }
-        return delOrdenador.mapIndexed { i, importe -> importe + mios.filter { it.orden.fecha.monthValue == i + 1 }.sumar { it.orden.importe } }
+        val deshechos = cobrosPorDeshacer.filter { it.fecha.year == anio }
+        return delOrdenador.mapIndexed { i, importe -> importe + mios.filter { it.orden.fecha.monthValue == i + 1 }.sumar { it.orden.importe } - deshechos.filter { it.fecha.monthValue == i + 1 }.sumar { it.importe } }
     }
 
     private companion object {

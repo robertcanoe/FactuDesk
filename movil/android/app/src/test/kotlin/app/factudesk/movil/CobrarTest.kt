@@ -1,20 +1,31 @@
 package app.factudesk.movil
 
+import android.view.inputmethod.EditorInfo
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import app.factudesk.movil.datos.Libro
+import app.factudesk.movil.datos.almacen.Almacen
+import app.factudesk.movil.datos.ejemplo.OrdenadorDeEjemplo
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.EstadoApunte
 import app.factudesk.movil.dominio.Importe
+import app.factudesk.movil.dominio.Orden
 import app.factudesk.movil.sesion.EstadoSesion
 import java.io.File
 import kotlinx.coroutines.MainScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,6 +81,54 @@ class CobrarTest {
         runCatching { boton.performClick() }.let { app.mainClock.autoAdvance = true }
         app.esperar("Apuntado. ", parte = true)
         assertEquals(1, cartera.apuntes.size)
+    }
+
+    @Test
+    fun `Ni al marcarla como cobrada, aunque el telefono entregue los dos toques juntos`() {
+        irA("Hotel Mar SA")
+        app.tocar("Cobrada: ", parte = true)
+        var boton = app.onAllNodesPorTexto("Apuntar cobro").onLast().fetchSemanticsNode()
+        while (boton.config.getOrNull(SemanticsActions.OnClick) == null) boton = boton.parent!!
+        val tocar = boton.config[SemanticsActions.OnClick].action!!
+        app.runOnUiThread { assertTrue(tocar() && tocar()) }
+        app.esperar("Apuntado. ", parte = true)
+        app.sinAviso()
+        assertEquals(listOf(Importe(85_648)), cartera.apuntes.map { it.orden.importe })
+    }
+
+    @Test
+    fun `Pasar un cobro a la factura nueva lo apunta entero y una sola vez, y lo primero es apuntarlo`() {
+        app.abrirEjemplo(piezas)
+        val (vieja, nueva) = factura("F-2027-0014") to factura("F-2027-0015")
+        val hoy = piezas.sesion.reloj.hoy()
+        app.enPantalla { piezas.sesion.cobrar(vieja, Importe(100), hoy, 2, "En mano") }
+        val cobro = cartera.apuntes.single().orden.copy(importe = nueva.pendiente + Importe(1)) // Un céntimo de más: que lo pregunte el ordenador, y no se pierda
+        repeat(2) { app.enPantalla { piezas.sesion.pasarA(nueva, cobro) } }
+        val guardadas = Libro(Almacen(File(piezas.carpeta, "ejemplo/movil")), OrdenadorDeEjemplo.claves(), "movil-de-ejemplo", piezas.sesion.reloj).ordenes()
+        assertEquals("Si se corta en medio, el cobro ya está a salvo", listOf("Cobrar", "Cobrar", "Responder", "Responder"), guardadas.map { it::class.simpleName })
+        val pasado = guardadas[1] as Orden.Cobrar
+        assertEquals(listOf(nueva.uid, cobro.importe, hoy, 2L, "En mano"), listOf(pasado.factura.uid, pasado.importe, pasado.fecha, pasado.formaPago, pasado.nota))
+        assertEquals(listOf(cobro.uid to false, cobro.uid to false), guardadas.drop(2).map { (it as Orden.Responder).run { this.cobro to apuntar } })
+    }
+
+    @Test
+    fun `El teclado no aprende lo que se escribe`() {
+        app.abrirEjemplo(piezas)
+        fun aprende(): Boolean {
+            app.waitForIdle()
+            val como = EditorInfo()
+            app.runOnUiThread { (app.onAllNodes(isRoot()).onLast().fetchSemanticsNode().root as ViewRootForTest).view.onCreateInputConnection(como) }
+            assertTrue("Hay un campo escribiéndose", como.inputType != 0)
+            return como.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
+        }
+        app.tocar("Clientes")
+        app.onNode(hasSetTextAction()).performClick()
+        assertFalse(aprende())
+        app.tocar("Facturas")
+        app.tocar("Hotel Mar SA")
+        app.tocar("Cobro parcial")
+        app.onNodeWithText("Nota (si quieres)").performClick()
+        assertFalse(aprende())
     }
 
     @Test
@@ -156,14 +215,14 @@ class CobrarTest {
         File(piezas.carpeta, "ejemplo/movil/ordenes").writeText("ocupado")
         app.tocar("Cobrada: ", parte = true)
         app.tocar("Apuntar cobro")
-        app.esperar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+        app.esperar("No se ha podido guardar.", parte = true)
         app.noEsta("Apuntado. ", parte = true)
         assertTrue(cartera.apuntes.isEmpty())
         app.sinAviso()
         app.tocar("Cobro parcial")
         app.onNodeWithText("¿Cuánto te han pagado?").performTextInput("10")
         app.tocar("Apuntar cobro")
-        app.esperar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+        app.esperar("No se ha podido guardar.", parte = true)
         // Lo escrito sigue ahí, y al hacer sitio se puede repetir
         File(piezas.carpeta, "ejemplo/movil/ordenes").delete()
         app.sinAviso()

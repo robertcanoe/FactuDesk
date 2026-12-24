@@ -70,8 +70,16 @@ data class Factura(
     /** Lo que se ha apuntado en este móvil y el ordenador aún no ha recogido. Negativo si se ha deshecho un cobro. */
     val porLlegar: Importe = Importe.CERO,
 ) {
-    /** Lo que falta por cobrar, contando ya lo apuntado en el móvil. Negativo si hay que devolver. */
-    val pendiente: Importe get() = if (anulada) Importe.CERO else aPagar - cobrado - porLlegar
+    /**
+     * Lo que falta por cobrar, contando ya lo apuntado en el móvil. Negativo si hay que devolver. Lo que está por llegar no hace devolver nada: puede
+     * ser el mismo cobro que ya consta en el ordenador, y hasta que él lo diga no se sabe.
+     */
+    val pendiente: Importe
+        get() {
+            if (anulada) return Importe.CERO
+            val enOrdenador = aPagar - cobrado
+            return maxOf(enOrdenador - porLlegar, minOf(enOrdenador, Importe.CERO))
+        }
 
     val yaCobrado: Importe get() = cobrado + porLlegar
 
@@ -164,8 +172,11 @@ data class ResumenAnual(
     }
 }
 
-/** Qué ha hecho el ordenador con lo que se apuntó en el móvil. */
-data class Respuesta(val estado: Estado, val motivo: Motivo?, val en: Instant) {
+/**
+ * Qué ha hecho el ordenador con lo que se apuntó en el móvil.
+ * @property cobro El cobro entero, solo si espera una respuesta: así la puede dar un móvil que no sea el que lo apuntó.
+ */
+data class Respuesta(val estado: Estado, val motivo: Motivo?, val en: Instant, val cobro: Orden.Cobrar? = null) {
     enum class Estado { APLICADA, POR_REVISAR, DESCARTADA }
 
     enum class Motivo { SUPERA_LO_PENDIENTE, POSIBLE_REPETIDO, FACTURA_NO_COBRABLE, FECHA_FUTURA, RETIRADA, NO_VALIDA }

@@ -3,6 +3,7 @@ package app.factudesk.movil.seguridad
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -23,10 +24,16 @@ sealed interface Identificacion {
     data class Imposible(val motivo: String) : Identificacion
 }
 
-/** Pregunta quién es: la huella, la cara o el PIN del propio teléfono. La app no ve ninguno de los tres. */
+/** Pregunta quién es: la huella o el PIN del propio teléfono, o la cara si es de las que Android da por seguras. La app no ve ninguna de las tres. */
 interface Identificador {
     /** Sin bloqueo de pantalla no hay forma de proteger los datos. */
     fun hayBloqueoDePantalla(): Boolean
+
+    /** Está la pregunta delante. En algunos teléfonos es otra pantalla, y parece que se ha salido de la app. */
+    val preguntando: Boolean
+
+    /** Cuándo se identificó por última vez, según [SystemClock.elapsedRealtime]. */
+    val ultimaVez: Long?
 
     suspend fun identificar(actividad: FragmentActivity, titulo: String): Identificacion
 }
@@ -34,7 +41,22 @@ interface Identificador {
 class IdentificadorDelTelefono(private val contexto: Context) : Identificador {
     override fun hayBloqueoDePantalla() = contexto.getSystemService<KeyguardManager>()?.isDeviceSecure == true
 
-    override suspend fun identificar(actividad: FragmentActivity, titulo: String): Identificacion = suspendCancellableCoroutine { sigue ->
+    override var preguntando = false
+        private set
+
+    override var ultimaVez: Long? = null
+        private set
+
+    override suspend fun identificar(actividad: FragmentActivity, titulo: String): Identificacion {
+        preguntando = true
+        try {
+            return preguntar(actividad, titulo).also { if (it == Identificacion.Correcta) ultimaVez = SystemClock.elapsedRealtime() }
+        } finally {
+            preguntando = false
+        }
+    }
+
+    private suspend fun preguntar(actividad: FragmentActivity, titulo: String): Identificacion = suspendCancellableCoroutine { sigue ->
         val pregunta = BiometricPrompt(actividad, ContextCompat.getMainExecutor(actividad), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = contestar(Identificacion.Correcta)
 

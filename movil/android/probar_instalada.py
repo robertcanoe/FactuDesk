@@ -233,12 +233,13 @@ def conectada(p: Pantalla, codigo: str):
     paso("sin conexión enseña los datos y deja apuntar otro cobro")
     cerrar_del_todo()
     sin_nada_legible()
-    apagar_y_encender()
-    if pendientes_de_enviar() != 1:
+    enviadas, pendientes = ordenes()
+    if pendientes != 1:
         raise SystemExit("Tendría que haber un cobro esperando a que vuelva la conexión")
-    shell("svc wifi enable; svc data enable")
+    apagar_y_encender()
+    shell("svc wifi enable; svc data enable")  # El emulador, al encenderse, a veces recupera la red él solo
     limite = time.monotonic() + 240
-    while pendientes_de_enviar():
+    while ordenes() != (enviadas + 1, 0):
         if time.monotonic() > limite:
             raise SystemExit("El cobro no ha salido solo al volver la conexión:\n" + shell(f"dumpsys jobscheduler {APP}")[:3000])
         time.sleep(3)
@@ -284,8 +285,10 @@ def mandar():
     raise SystemExit("Este teléfono no deja mandar en él")
 
 
-def pendientes_de_enviar() -> int:
-    return shell(f"ls /data/data/{APP}/no_backup/datos/ordenes", vale_fallar=True).count(".PENDIENTE")
+def ordenes() -> tuple[int, int]:
+    """Cuántas ha recibido ya el servidor y cuántas esperan en el teléfono."""
+    lista = shell(f"ls /data/data/{APP}/no_backup/datos/ordenes", vale_fallar=True)
+    return lista.count(".ENVIADA"), lista.count(".PENDIENTE")
 
 
 def sin_nada_legible():

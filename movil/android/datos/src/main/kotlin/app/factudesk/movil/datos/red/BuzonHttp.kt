@@ -127,7 +127,7 @@ private fun entender(r: Response): Respuesta {
     // Cloudflare no siempre hace caso del formato que se le pide: a veces contesta solo «error code: 1027»
     val deCloudflare = problema.deCloudflare ?: ERROR_DE_CLOUDFLARE.matchEntire(cuerpo.decodeToString().trim())?.groupValues?.get(1)?.toInt()
     throw when {
-        problema.codigo == Codigos.LIMITE_DIARIO || deCloudflare == SIN_PETICIONES_HOY -> FalloBuzon.LimiteDiario()
+        problema.codigo == Codigos.LIMITE_DIARIO || deCloudflare == SIN_PETICIONES_HOY -> FalloBuzon.LimiteDiario(r.header("Retry-After")?.toLongOrNull()?.takeIf { it in 1..86_400 }?.let(Duration::ofSeconds))
         r.code >= 500 || r.code == 429 -> FalloBuzon.MasTarde(problema.codigo ?: "HTTP ${r.code}")
         // Sin un código de los nuestros contesta otro: el proveedor, o un wifi de hotel. No es que el servidor diga que no
         problema.codigo == null -> FalloBuzon.NoEsElBuzon("HTTP ${r.code}")

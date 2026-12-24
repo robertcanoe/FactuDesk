@@ -81,6 +81,47 @@ class CobrosTest {
     }
 
     @Test
+    fun `La duda de otro movil llega entera, y se puede contestar desde este`() {
+        val suyo = cobrar("x", f, "500")
+        val duda = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.SUPERA_LO_PENDIENTE).copy(cobro = suyo))
+        val c = Cartera(foto(f, respuestas = duda), emptyList())
+        assertEquals(listOf<Any?>(euros("500"), "Estudio Norte SL"), c.dudas.single().let { listOf(it.orden.importe, it.clienteNombre) })
+        assertEquals("Hasta que se conteste no cambia nada", euros("407"), c.pendiente)
+        assertEquals("Si es de este, no sale dos veces", 1, Cartera(foto(f, respuestas = duda), listOf(suyo)).apuntes.size)
+        assertTrue(Cartera(foto(f, respuestas = duda), listOf(Orden.Responder("no", AHORA, "x", apuntar = false))).dudas.isEmpty())
+    }
+
+    @Test
+    fun `Lo descartado no vuelve aunque el ordenador deje de recordarlo`() {
+        val c = Cartera(foto(f), listOf(cobrar("x", f, "407")), cerradas = setOf("x"))
+        assertEquals(euros("407"), c.pendiente)
+        assertEquals(EstadoApunte.DESCARTADO, c.apuntes.single().estado)
+    }
+
+    @Test
+    fun `Lo que esta por llegar no hace devolver nada`() {
+        // Se apuntó en los dos sitios, y el del móvil aún no ha llegado: el ordenador preguntará si es el mismo
+        fun con(cobrado: String, porLlegar: String): Importe {
+            val enOrdenador = factura("F-2027-0007", "407", cobros = listOf(cobro("pc", cobrado, "2027-04-30")))
+            return Cartera(foto(enOrdenador), listOf(cobrar("x", enOrdenador, porLlegar))).facturas.single().pendiente
+        }
+        assertEquals(listOf("0", "0", "7", "-30").map(::euros), listOf(con("407", "407"), con("300", "200"), con("300", "100"), con("437", "10")))
+    }
+
+    @Test
+    fun `Si se corrigio mas de una vez se propone la ultima`() {
+        val ultima = factura("R-2027-0004", "407")
+        fun corregida(numero: String, por: Factura) = factura(numero, "407", cobros = listOf(cobro("a-$numero", "407", "2027-04-30", ClaseCobro.AJUSTE)), corregidaPor = listOf(Referencia(por.uid, por.numero)))
+        val medio = corregida("R-2027-0003", ultima)
+        val primera = corregida("F-2027-0007", medio)
+        val c = Cartera(foto(ultima, medio, primera, respuestas = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.SUPERA_LO_PENDIENTE))), listOf(cobrar("x", primera, "407")))
+        assertEquals("R-2027-0004", c.dudas.single().facturaNueva!!.numero)
+        // Dos que dicen corregirse la una a la otra no lo dejan dando vueltas
+        val (a, b) = corregida("A", ultima).copy(corregidaPor = listOf(Referencia("u-B", "B"))) to corregida("B", ultima).copy(corregidaPor = listOf(Referencia("u-A", "A")))
+        assertNull(Cartera(foto(a, b), listOf(cobrar("x", a, "407"))).apuntes.single().facturaNueva)
+    }
+
+    @Test
     fun `Si la factura se sustituyo se propone la nueva`() {
         val nueva = factura("R-2027-0003", "407")
         val vieja = factura("F-2027-0007", "407", cobros = listOf(cobro("a", "407", "2027-04-30", ClaseCobro.AJUSTE)), corregidaPor = listOf(Referencia(nueva.uid, nueva.numero)))
@@ -94,6 +135,9 @@ class CobrosTest {
         val c = Cartera(foto(f, anios = listOf(anio)), listOf(cobrar("x", f, "100"), cobrar("y", f, "7", "2027-03-31")))
         assertEquals(listOf(euros("7"), euros("150")), c.cobradoPorMeses(2027).subList(2, 4))
         assertEquals(List(12) { Importe.CERO }, c.cobradoPorMeses(2020))
+        // Y lo que se ha deshecho aquí ya no, aunque el ordenador no se haya enterado
+        val cobrada = factura("F-2027-0007", "407", cobros = listOf(cobro("x", "50", "2027-04-30", delMovil = true)))
+        assertEquals(Importe.CERO, Cartera(foto(cobrada, anios = listOf(anio)), listOf(cobrar("x", f, "50"), Orden.Deshacer("y", AHORA, "x", f.citada()))).cobradoPorMeses(2027)[3])
     }
 
     @Test
@@ -122,6 +166,8 @@ class CobrosTest {
         assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "999,99"), efectivo))
         assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "5000"), transferencia))
         assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "5000"), null))
+        assertTrue("Con el IVA y sin quitar la retención", ReglasCobro.superaLimiteEfectivo(factura("A", "850").copy(total = euros("1000")), efectivo))
+        assertTrue("Aunque solo falten cien por pagar", ReglasCobro.superaLimiteEfectivo(factura("A", "1500", cobros = listOf(cobro("1", "1400", "2027-04-02"))), efectivo))
     }
 
     @Test
@@ -130,5 +176,8 @@ class CobrosTest {
         assertEquals("1", ReglasCobro.parecido(g, euros("100"), HOY)?.uid)
         assertNull(ReglasCobro.parecido(g, euros("100"), HOY.plusDays(1)))
         assertNull(ReglasCobro.parecido(g, euros("50"), HOY))
+        // También si aún no ha llegado al ordenador, que es cuando más fácil es olvidarse
+        val c = Cartera(foto(g, f), listOf(cobrar("x", g, "80"), cobrar("y", f, "70"), cobrar("z", g, "60"), Orden.Deshacer("d", AHORA, "z", g.citada())))
+        assertEquals(listOf("1", "x", null, null), listOf("100", "80", "70", "60").map { c.parecido(c.factura(g.uid)!!, euros(it), HOY)?.uid })
     }
 }

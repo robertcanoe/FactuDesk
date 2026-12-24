@@ -3,10 +3,14 @@ package app.factudesk.movil.datos.almacen
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import java.time.Instant
 
 /** Una orden de este móvil, cerrada. [numero] es su turno: se envían por orden. */
 class OrdenGuardada(val uid: String, val numero: Long, val estado: Estado, val sobre: ByteArray, val desde: Instant) {
+    val porEnviar get() = estado == Estado.PENDIENTE || estado == Estado.APARTADA
+
     enum class Estado {
         PENDIENTE,
 
@@ -15,6 +19,9 @@ class OrdenGuardada(val uid: String, val numero: Long, val estado: Estado, val s
 
         /** El ordenador la descartó. Se conserva para enseñarla, pero no se vuelve a enviar nunca. */
         CERRADA,
+
+        /** Es de los datos de verdad, y el móvil está conectado con los de prueba. No se envía ni se enseña hasta que vuelva con los suyos. */
+        APARTADA,
     }
 }
 
@@ -38,15 +45,12 @@ class Almacen(private val raiz: File) {
     @Synchronized
     fun versiones(nombre: String): List<Int> = paquetes.nombres().filter { it.substringBeforeLast('.') == nombre }.mapNotNull { it.substringAfterLast('.').toIntOrNull() }.sortedDescending()
 
-    /** Se queda solo con los paquetes que forman la foto que se está viendo, y con los más nuevos, que pueden ser parte de la siguiente. */
+    /** Se queda solo con los paquetes que forman la foto que se está viendo, y con los que han llegado después, que pueden ser parte de la siguiente. */
     @Synchronized
     fun conservar(resumen: String, vigentes: Map<String, Int>) {
         val descargado = File(paquetes, "$resumen.${vigentes.getValue(resumen)}").lastModified()
-        for (archivo in paquetes.nombres()) {
-            val vigente = vigentes[archivo.substringBeforeLast('.')]
-            val sobra = if (vigente == null) File(paquetes, archivo).lastModified() < descargado else (archivo.substringAfterLast('.').toIntOrNull() ?: 0) < vigente
-            if (sobra) File(paquetes, archivo).delete()
-        }
+        val forman = vigentes.mapTo(HashSet()) { (nombre, version) -> "$nombre.$version" }
+        for (archivo in paquetes.nombres()) if (archivo !in forman && File(paquetes, archivo).lastModified() < descargado) File(paquetes, archivo).delete()
     }
 
     // ── Los PDF ─────────────────────────────────────────────────────────────
@@ -82,8 +86,8 @@ class Almacen(private val raiz: File) {
         OrdenGuardada(uid, numero.toLong(), OrdenGuardada.Estado.valueOf(estado), archivo.leer() ?: return@mapNotNull null, Instant.ofEpochMilli(archivo.lastModified()))
     }.sortedBy { it.numero }
 
-    /** Cuántas no han llegado a salir. Se sabe sin poder leerlas. */
-    fun sinEnviar(): Int = ordenes().count { it.estado == OrdenGuardada.Estado.PENDIENTE }
+    /** Cuántas no han llegado a su ordenador. Se sabe sin poder leerlas. */
+    fun sinEnviar(): Int = ordenes().count { it.porEnviar }
 
     @Synchronized
     fun cambiarOrden(o: OrdenGuardada, estado: OrdenGuardada.Estado, ahora: Instant) {
@@ -127,6 +131,14 @@ class Almacen(private val raiz: File) {
         documentos.deleteRecursively()
     }
 
+    /** Todo menos lo que se apuntó y no ha llegado a salir, que no está en ningún otro sitio. Devuelve cuánto queda. */
+    @Synchronized
+    fun borrarLoYaEntregado(): Int {
+        borrarDescargado()
+        ordenes().filterNot { it.porEnviar }.forEach(::olvidarOrden)
+        return sinEnviar()
+    }
+
     @Synchronized
     fun borrarTodo() {
         raiz.deleteRecursively()
@@ -141,6 +153,14 @@ class Almacen(private val raiz: File) {
             it.fd.sync()
         }
         if (!temporal.renameTo(destino)) throw IOException("No se ha podido guardar")
+        asegurar(carpeta)
+    }
+
+    /** El nombre también tiene que llegar al disco: si el teléfono se apaga ahora, el archivo estaría entero, pero con el provisional. */
+    private fun asegurar(carpeta: File) = try {
+        FileChannel.open(carpeta.toPath(), StandardOpenOption.READ).use { it.force(true) }
+    } catch (_: IOException) {
+        // Hay discos que no lo admiten. El contenido está a salvo, y el nombre llegará en unos segundos
     }
 
     private fun File.leer(): ByteArray? = if (isFile) readBytes() else null

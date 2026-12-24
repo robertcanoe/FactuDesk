@@ -81,6 +81,9 @@ class ProveedorPdf : ContentProvider() {
         private const val MAXIMO = 3
         private val compartidos = LinkedHashMap<String, Compartido>()
 
+        /** Al borrar los datos, tampoco quedan en memoria para la app con la que se compartieron. */
+        fun olvidar() = synchronized(compartidos) { compartidos.clear() }
+
         /** Lo deja listo para compartir y devuelve su dirección. */
         fun preparar(contexto: Context, nombre: String, contenido: ByteArray): Uri {
             val clave = UUID.randomUUID().toString()

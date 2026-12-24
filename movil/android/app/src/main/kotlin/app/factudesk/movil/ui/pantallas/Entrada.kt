@@ -73,7 +73,7 @@ private fun Ventaja(icono: ImageVector, texto: String) {
     }
 }
 
-internal const val COFRE_AVERIADO = "El almacén de claves del teléfono no responde. Tus datos siguen ahí: inténtalo otra vez y, si sigue igual, reinicia el teléfono."
+internal const val COFRE_AVERIADO = "El almacén de claves del teléfono no responde. Inténtalo otra vez y, si sigue igual, reinicia el teléfono. Si ni así, borra los datos de este móvil y vuelve a conectarlo."
 
 /** Hay datos, pero están cerrados. Pregunta nada más aparecer; si se cancela, espera a que se toque el botón. */
 @Composable

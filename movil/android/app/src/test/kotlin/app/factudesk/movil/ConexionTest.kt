@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.getSystemService
@@ -23,23 +24,31 @@ import app.factudesk.movil.datos.red.Buzon
 import app.factudesk.movil.datos.red.BuzonHttp
 import app.factudesk.movil.datos.red.Codigos
 import app.factudesk.movil.datos.red.FalloBuzon
+import app.factudesk.movil.datos.red.PaqueteEnBuzon
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
+import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.seguridad.Identificacion
 import app.factudesk.movil.sesion.Aspecto
 import app.factudesk.movil.sesion.Aviso
 import app.factudesk.movil.sesion.Bloqueo
+import app.factudesk.movil.sesion.Conexion
 import app.factudesk.movil.sesion.EstadoSesion
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 import java.util.Base64
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -47,7 +56,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLooper
 
 /** La app conectada de verdad: se escribe el código en la pantalla y habla con el servidor en marcha. */
 @RunWith(RobolectricTestRunner::class)
@@ -145,14 +156,14 @@ class ConexionTest {
         try {
             val otraVez = Piezas(piezas.carpeta)
             app.runOnUiThread { app.activity.setContentView(View(app.activity)) }
-            runEnPrincipal { otraVez.sesion.abrir() }
+            app.enPantalla { otraVez.sesion.abrir() }
             app.hasta { (otraVez.sesion.estado.value as? EstadoSesion.Abierta)?.red?.ultimo != null }
             val e = otraVez.sesion.estado.value as EstadoSesion.Abierta
             assertEquals(debia, e.cartera!!.pendiente)
             assertEquals(Viaje.SinConexion, e.red.ultimo)
             // Se puede cobrar igual, y queda apuntado para luego
             val f = e.cartera.pendientes().first()
-            runEnPrincipal { otraVez.sesion.cobrar(f, f.pendiente, otraVez.sesion.reloj.hoy(), 1, null) }
+            app.enPantalla { otraVez.sesion.cobrar(f, f.pendiente, otraVez.sesion.reloj.hoy(), 1, null) }
             app.hasta { (otraVez.sesion.estado.value as EstadoSesion.Abierta).cartera!!.porLlegar == 1 }
         } finally {
             servidor = ServidorDePrueba()
@@ -175,26 +186,171 @@ class ConexionTest {
         assertEquals(null, piezas.ajustes.aviso)
     }
 
+    private var hayRed = true
+
+    /** Con una red que se puede cortar. */
+    private fun conCortes(carpeta: File = Files.createTempDirectory("app").toFile()) = Piezas(carpeta, nuevoBuzon = { s, c ->
+        val deVerdad = BuzonHttp(s, c)
+        object : Buzon by deVerdad {
+            override suspend fun paquetes() = if (hayRed) deVerdad.paquetes() else throw FalloBuzon.SinConexion(IOException())
+
+            override suspend fun dejarOrden(uid: String, sobre: ByteArray) = if (hayRed) deVerdad.dejarOrden(uid, sobre) else throw FalloBuzon.SinConexion(IOException())
+        }
+    })
+
+    private fun Piezas.cobrar(centimos: Long) = app.enPantalla { sesion.cobrar((sesion.estado.value as EstadoSesion.Abierta).cartera!!.pendientes().first(), Importe(centimos), sesion.reloj.hoy(), 1, null) }
+
+    private fun importesQueLlegan(clave: ByteArray) = servidor.ordenes(Claves(clave)).map { (it as Orden.Cobrar).importe.centimos }
+
     @Test
-    fun `Si al desconectarlo quedaba algo sin salir, se dice`() {
-        var hayRed = true
+    fun `Si al desconectarlo quedaba algo sin salir, se dice, se conserva y se envia al volver a conectar`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        for (centimos in listOf(100L, 200L)) p.cobrar(centimos)
+        servidor.desconectar(id(p))
+        hayRed = true
+        app.tocarIcono("Poner al día")
+        val aviso = "Este móvil ya no está conectado y se han borrado sus datos. Lo último que apuntaste (2 cambios) no había llegado al ordenador. Se guarda aquí, cerrado, y se enviará si vuelves a conectar este móvil."
+        app.esperar(aviso)
+        assertEquals("De lo descargado no queda nada", listOf("clave", "conexion"), File(p.carpeta, "datos").walk().filter { it.isFile && it.parentFile!!.name != "ordenes" }.map { it.name }.sorted().toList())
+        assertEquals("Y al abrir la app otra vez se sigue diciendo", aviso, (Piezas(p.carpeta).sesion.estado.value as EstadoSesion.SinConectar).aviso!!.texto)
+        escribirCodigo(texto(servidor.codigo(clave))) // Al desconectar un móvil, el ordenador cambia la clave
+        app.esperar("Aún no hay datos. Se publican al sincronizar en el ordenador.")
+        app.hasta { servidor.ordenes(Claves(clave)).size == 2 }
+        assertEquals(listOf(100L, 200L), importesQueLlegan(clave))
+    }
+
+    @Test
+    fun `Si se corta al cambiar de ordenador, sea donde sea, el cobro llega al nuevo`() {
+        app.abrir(piezas)
+        for (donde in listOf("conexion.anterior", "clave.anterior", "clave", "conexion", "ordenes")) for (abreAntes in listOf(true, false)) {
+            publicar()
+            val carpeta = Files.createTempDirectory("app").toFile()
+            val uno = Piezas(carpeta)
+            assertEquals(Conexion.HECHA, app.enPantalla { uno.sesion.conectar(servidor.codigo(CLAVE_EJEMPLO)) })
+            app.hasta { (uno.sesion.estado.value as EstadoSesion.Abierta).cartera != null }
+            uno.cobrar(1_234)
+            app.hasta { servidor.ordenes(OrdenadorDeEjemplo.claves()).size == 1 }
+            servidor.activar()
+            // Ese archivo no se puede escribir. Es como si se apagara el teléfono justo antes: lo anterior ya está, y lo siguiente no llega a hacerse
+            val archivo = if (donde == "ordenes") "ordenes/" + File(carpeta, "datos/ordenes").list()!!.single().replace("ENVIADA", "PENDIENTE") else donde
+            val estorbo = File(carpeta, "datos/$archivo.tmp").apply { mkdirs() }
+            assertEquals(donde, Conexion.SIN_ESPACIO, app.enPantalla { uno.sesion.conectar(servidor.codigo(clave)) })
+            estorbo.delete()
+            if (abreAntes) app.enPantalla { Piezas(carpeta).sesion.abrir() }
+            val otraVez = Piezas(carpeta)
+            assertEquals(donde, Conexion.HECHA, app.enPantalla { otraVez.sesion.conectar(servidor.codigo(clave)) })
+            app.hasta { servidor.ordenes(Claves(clave)).isNotEmpty() }
+            assertEquals("$donde, $abreAntes", listOf(1_234L), importesQueLlegan(clave))
+            assertEquals(0, otraVez.ajustes.perdidos)
+            assertTrue(File(carpeta, "datos").list()!!.none { "anterior" in it })
+        }
+    }
+
+    @Test
+    fun `Lo que no se puede recuperar al cambiar de ordenador se dice hasta que se entera`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        p.cobrar(1_234)
+        publicar() // Otro ordenador
+        hayRed = true
+        app.tocarIcono("Poner al día")
+        app.esperar(Aviso.Motivo.OTRO_ORDENADOR.texto)
+        p.datos.perdida = true // Y entretanto se quitó el bloqueo de pantalla
+        escribirCodigo(texto(servidor.codigo(CLAVE_EJEMPLO)))
+        app.esperar("1 cambio que apuntaste con el ordenador anterior no se ha podido recuperar", parte = true)
+        assertEquals(1, Piezas(p.carpeta).ajustes.perdidos)
+        app.tocar("1 cambio que apuntaste con el ordenador anterior no se ha podido recuperar", parte = true)
+        app.noEsta("no se ha podido recuperar", parte = true)
+        assertEquals(0, p.ajustes.perdidos)
+    }
+
+    @Test
+    fun `Si se pierde la respuesta al conectar, el mismo codigo sigue valiendo`() {
+        Intermediario(servidor.direccion).use { medio ->
+            var tragadas = 0
+            medio.tragar = { it.requestMethod == "POST" && tragadas++ == 0 }
+            conectar(con = texto(servidor.codigo(CLAVE_EJEMPLO)).replace(servidor.direccion, medio.direccion))
+            app.esperar(Conexion.SIN_CONEXION.mensaje!!)
+            assertEquals("Al servidor sí le llegó", 1, servidor.nombres(OrdenadorDeEjemplo.claves()).size)
+            app.tocar("Conectar")
+            app.esperar("Pendiente de cobro")
+            assertEquals(1, servidor.nombres(OrdenadorDeEjemplo.claves()).size)
+        }
+    }
+
+    @Test
+    fun `Un viaje a medias con la conexion anterior no estropea la nueva`() {
+        val espera = CompletableDeferred<Unit>()
+        var parado = false
         val p = Piezas(nuevoBuzon = { s, c ->
             val deVerdad = BuzonHttp(s, c)
             object : Buzon by deVerdad {
-                override suspend fun paquetes() = if (hayRed) deVerdad.paquetes() else throw FalloBuzon.SinConexion(IOException())
-
-                override suspend fun dejarOrden(uid: String, sobre: ByteArray) = if (hayRed) deVerdad.dejarOrden(uid, sobre) else throw FalloBuzon.SinConexion(IOException())
+                override suspend fun paquetes(): List<PaqueteEnBuzon> {
+                    if (parado) espera.also { parado = false }.await()
+                    return deVerdad.paquetes()
+                }
             }
         })
         conectar(p)
         app.esperar("Pendiente de cobro")
-        hayRed = false
-        val c = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!
-        for (f in c.pendientes().take(2)) runEnPrincipal { p.sesion.cobrar(f, Importe(100), p.sesion.reloj.hoy(), 1, null) }
+        app.hasta { !(p.sesion.estado.value as EstadoSesion.Abierta).red.enCurso }
+        parado = true
+        MainScope().lanzar { p.sesion.sincronizar() }
+        app.hasta { !parado }
         servidor.desconectar(id(p))
-        hayRed = true
-        app.tocarIcono("Poner al día")
-        app.esperar("Este móvil ya no está conectado y se han borrado sus datos. Lo último que apuntaste (2 cambios) no había llegado al ordenador", parte = true)
+        var hecha: Conexion? = null
+        MainScope().lanzar { hecha = p.sesion.conectar(servidor.codigo(CLAVE_EJEMPLO)) }
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
+        espera.complete(Unit) // Y ahora le contestan que lo han echado
+        app.hasta { hecha != null }
+        assertEquals(Conexion.HECHA, hecha)
+        app.esperar("Pendiente de cobro")
+        val otraVez = Piezas(p.carpeta)
+        app.enPantalla { otraVez.sesion.abrir() }
+        app.hasta { (otraVez.sesion.estado.value as? EstadoSesion.Abierta)?.cartera != null }
+    }
+
+    @Test
+    fun `El mismo cobro dos veces sin cobertura tambien se pregunta`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        app.tocar("Facturas")
+        app.tocar("Hotel Mar SA")
+        repeat(2) {
+            app.tocar("Cobro parcial")
+            app.onNodeWithText("¿Cuánto te han pagado?").performTextInput("100")
+            app.tocar("Apuntar cobro")
+            if (it == 0) app.sinAviso()
+        }
+        app.esperar("¿Este es otro?", parte = true)
+        assertEquals(1, p.sesion.sinEnviar())
+    }
+
+    @Test
+    fun `Borrar no espera a tener cobertura, y tampoco deja el PDF que se compartio`() {
+        val p = Piezas(nuevoBuzon = { s, c ->
+            object : Buzon by BuzonHttp(s, c) {
+                override suspend fun despedirse() = awaitCancellation()
+            }
+        })
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        val proveedor = Robolectric.buildContentProvider(ProveedorPdf::class.java).create("app.factudesk.movil.pdf").get()
+        val direccion = ProveedorPdf.preparar(app.activity, "factura.pdf", "%PDF-1.7".encodeToByteArray())
+        assertEquals(1, proveedor.query(direccion, null, null, null, null).count)
+        app.tocarIcono("Ajustes")
+        app.tocar("Borrar los datos de este móvil")
+        app.tocar("Borrar")
+        app.esperar("Probar con datos de ejemplo")
+        assertTrue(p.carpeta.walk().none { it.isFile })
+        assertThrows(FileNotFoundException::class.java) { proveedor.query(direccion, null, null, null, null) }
     }
 
     @Test
@@ -212,7 +368,7 @@ class ConexionTest {
         app.esperar("Pendiente de cobro")
         agotado = true
         val f = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!.pendientes().first()
-        runEnPrincipal { p.sesion.cobrar(f, Importe(100), p.sesion.reloj.hoy(), 1, null) }
+        app.enPantalla { p.sesion.cobrar(f, Importe(100), p.sesion.reloj.hoy(), 1, null) }
         app.esperar("El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las ", parte = true)
         app.esperar("1 cobro por llegar al ordenador")
         assertTrue(servidor.ordenes(OrdenadorDeEjemplo.claves()).isEmpty())
@@ -226,7 +382,7 @@ class ConexionTest {
         conectar()
         app.esperar("Pendiente de cobro")
         val f = cartera.pendientes().first()
-        runEnPrincipal { piezas.sesion.cobrar(f, Importe(1_234), piezas.sesion.reloj.hoy(), 1, null) }
+        app.enPantalla { piezas.sesion.cobrar(f, Importe(1_234), piezas.sesion.reloj.hoy(), 1, null) }
         app.hasta { servidor.ordenes(OrdenadorDeEjemplo.claves()).size == 1 }
         // El anterior se rompió: otro toma su sitio, con otra clave y sin nada publicado todavía
         servidor.activar()
@@ -282,7 +438,7 @@ class ConexionTest {
         app.esperar("Pendiente de cobro")
 
         val otro = Piezas()
-        val gastado = runEnPrincipal { otro.sesion.conectar(codigo) }
+        val gastado = app.enPantalla { otro.sesion.conectar(codigo) }
         assertEquals("Este código ya no vale", gastado.mensaje!!.take(22))
         assertTrue(otro.sesion.estado.value is EstadoSesion.SinConectar)
         assertTrue(otro.carpeta.walk().none { it.isFile })
@@ -333,7 +489,7 @@ class ConexionTest {
         app.esperar("Pendiente de cobro")
         hayRed = false
         val f = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!.pendientes().first()
-        runEnPrincipal { p.sesion.cobrar(f, Importe(777), p.sesion.reloj.hoy(), 1, null) }
+        app.enPantalla { p.sesion.cobrar(f, Importe(777), p.sesion.reloj.hoy(), 1, null) }
         p.identificador.respuesta = Identificacion.Cancelada
         app.runOnUiThread { p.sesion.bloquear() }
         app.esperar("FactuDesk está bloqueado")
@@ -343,6 +499,25 @@ class ConexionTest {
         app.tocar("Desbloquear")
         app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto) // Sin «se ha perdido»: no se ha perdido nada
         assertEquals(Importe(777), (servidor.ordenes(OrdenadorDeEjemplo.claves()).single() as Orden.Cobrar).importe)
+    }
+
+    @Test
+    fun `Si ademas lo habian desconectado, se dice que se ha perdido`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        p.cobrar(777)
+        p.identificador.respuesta = Identificacion.Cancelada
+        app.runOnUiThread { p.sesion.bloquear() }
+        app.esperar("FactuDesk está bloqueado")
+        servidor.desconectar(id(p))
+        hayRed = true
+        p.datos.perdida = true
+        p.identificador.respuesta = Identificacion.Correcta
+        app.tocar("Desbloquear")
+        app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto + " Lo último que apuntaste no había llegado al ordenador y se ha perdido: repasa tus cobros en FactuDesk.")
+        assertTrue(p.carpeta.walk().none { it.isFile })
     }
 
     @Test
@@ -357,7 +532,7 @@ class ConexionTest {
         app.tocar("Desbloquear")
         app.esperar("El almacén de claves del teléfono no responde.", parte = true)
         piezas.conexion.averiado = true
-        assertTrue("Se vuelve a intentar más tarde", runEnPrincipal { piezas.sesion.enviarEnSegundoPlano() })
+        assertTrue("Se vuelve a intentar más tarde", app.enPantalla { piezas.sesion.enviarEnSegundoPlano() })
         piezas.datos.averiado = false
         piezas.conexion.averiado = false
         app.tocar("Desbloquear")
@@ -407,19 +582,12 @@ class ConexionTest {
         app.runOnUiThread { piezas.sesion.bloquear() }
         piezas.datos.identificado = false
         val otroProceso = Piezas(piezas.carpeta).apply { datos.identificado = false }
-        assertFalse("No hay nada que repetir", runEnPrincipal { otroProceso.sesion.enviarEnSegundoPlano() })
+        assertFalse("No hay nada que repetir", app.enPantalla { otroProceso.sesion.enviarEnSegundoPlano() })
         assertTrue(otroProceso.sesion.estado.value is EstadoSesion.Bloqueada)
         assertTrue(f.pendiente.esPositivo)
     }
 
     private fun id(p: Piezas = piezas): String = String(p.conexion.abrir(File(p.carpeta, "datos/conexion").readBytes())).substringAfter("\"id\":\"").substringBefore('"')
-
-    private fun <T> runEnPrincipal(que: suspend () -> T): T {
-        var hecho: Result<T>? = null
-        MainScope().lanzar { hecho = runCatching { que() } }
-        app.hasta { hecho != null }
-        return hecho!!.getOrThrow()
-    }
 
     companion object {
         private lateinit var servidor: ServidorDePrueba

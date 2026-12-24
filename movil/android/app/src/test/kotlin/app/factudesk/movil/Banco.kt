@@ -16,8 +16,8 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -29,6 +29,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import app.factudesk.movil.datos.CLAVE_EJEMPLO
+import app.factudesk.movil.datos.almacen.Almacen
 import app.factudesk.movil.datos.cifrado.Credencial
 import app.factudesk.movil.datos.red.Buzon
 import app.factudesk.movil.datos.red.BuzonHttp
@@ -44,15 +46,22 @@ import app.factudesk.movil.sesion.Ajustes
 import app.factudesk.movil.sesion.SegundoPlano
 import app.factudesk.movil.sesion.Sesion
 import app.factudesk.movil.ui.Raiz
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.URI
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.security.ProviderException
 import java.time.Duration
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,6 +105,8 @@ class IdentificadorDePrueba(var respuesta: Identificacion = Identificacion.Corre
 
     /** Lo que se tarda en poner el dedo. */
     var tarda = 0L
+    override var preguntando = false
+    override var ultimaVez: Long? = null
 
     override fun hayBloqueoDePantalla() = bloqueo
 
@@ -136,6 +147,7 @@ class DibujanteDePrueba : DibujantePdf {
 class Piezas(
     val carpeta: File = Files.createTempDirectory("app").toFile(),
     contexto: Context = ApplicationProvider.getApplicationContext(),
+    fondo: CoroutineDispatcher = Dispatchers.Main,
     nuevoBuzon: (String, Credencial) -> Buzon = ::BuzonHttp,
 ) : Contenedor {
     override val ajustes = Ajustes(contexto)
@@ -146,13 +158,40 @@ class Piezas(
     val segundoPlano = SegundoPlanoDePrueba()
     var transcurrido: Duration = Duration.ZERO
     override val sesion = Sesion(
-        carpeta, ajustes, datos, conexion, CoroutineScope(SupervisorJob() + Dispatchers.Main), Dispatchers.Main, nombreDelMovil = "Samsung de prueba", nuevoBuzon = nuevoBuzon, esperaEjemplo = Duration.ofMillis(1),
+        carpeta, ajustes, datos, conexion, CoroutineScope(SupervisorJob() + Dispatchers.Main), fondo, nombreDelMovil = "Samsung de prueba", nuevoBuzon = nuevoBuzon, esperaEjemplo = Duration.ofMillis(1),
         transcurrido = {
             transcurrido += Duration.ofSeconds(1)
             transcurrido
         },
         segundoPlano = segundoPlano,
     )
+}
+
+/** Se pone entre la app y el servidor, y se traga la respuesta que le digan: la petición llega, pero quien la hizo no se entera. */
+class Intermediario(destino: String) : AutoCloseable {
+    var tragar: (HttpExchange) -> Boolean = { false }
+    private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        createContext("/") { x ->
+            val c = URI(destino + x.requestURI).toURL().openConnection() as HttpURLConnection
+            c.requestMethod = x.requestMethod
+            for (n in listOf("Authorization", "Content-Type", "X-Suma")) x.requestHeaders.getFirst(n)?.let { c.setRequestProperty(n, it) }
+            x.requestBody.readBytes().takeIf { it.isNotEmpty() }?.let { cuerpo ->
+                c.doOutput = true
+                c.outputStream.use { it.write(cuerpo) }
+            }
+            val respuesta = (if (c.responseCode < 400) c.inputStream else c.errorStream)?.readBytes() ?: ByteArray(0)
+            if (!tragar(x)) {
+                for (n in listOf("Content-Type", "X-Suma", "X-Version")) c.getHeaderField(n)?.let { x.responseHeaders[n] = listOf(it) }
+                x.sendResponseHeaders(c.responseCode, if (respuesta.isEmpty()) -1 else respuesta.size.toLong())
+                x.responseBody.use { if (respuesta.isNotEmpty()) it.write(respuesta) }
+            }
+            x.close()
+        }
+        start()
+    }
+    val direccion = "http://127.0.0.1:${http.address.port}"
+
+    override fun close() = http.stop(0)
 }
 
 typealias Regla = AndroidComposeTestRule<ActivityScenarioRule<FragmentActivity>, FragmentActivity>
@@ -267,6 +306,20 @@ fun Regla.noEsta(texto: String, parte: Boolean = false) {
 fun suma(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
 fun CoroutineScope.lanzar(que: suspend () -> Unit) = launch { que() }
+
+/** Hace algo en el hilo de la pantalla y espera a que termine. */
+fun <T> Regla.enPantalla(que: suspend () -> T): T {
+    var hecho: Result<T>? = null
+    MainScope().lanzar { hecho = runCatching { que() } }
+    hasta { hecho != null }
+    return hecho!!.getOrThrow()
+}
+
+/** Deja la app como si se hubiera conectado hace tiempo: con la clave y la credencial guardadas. */
+fun conectadaDeAntes(carpeta: File) = Almacen(File(carpeta, "datos")).run {
+    guardar("clave", CofreDePrueba("datos").cerrar(CLAVE_EJEMPLO))
+    guardar("conexion", CofreDePrueba("conexion").cerrar("""{"servidor":"https://buzon.example","id":"yo","secreto":"s"}""".encodeToByteArray()))
+}
 
 fun Regla.tocarIcono(descripcion: String) {
     onNodeWithContentDescription(descripcion).performClick()

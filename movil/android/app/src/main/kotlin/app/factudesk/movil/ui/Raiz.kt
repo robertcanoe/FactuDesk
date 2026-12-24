@@ -1,5 +1,6 @@
 package app.factudesk.movil.ui
 
+import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,8 +45,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -121,13 +124,13 @@ class Mando(val piezas: Contenedor, val ambito: CoroutineScope, private val nave
         }
     }
 
-    /** Hace algo que se guarda en el teléfono. Si no cabe, se dice: dar por apuntado un cobro que no lo está sería lo peor. */
+    /** Hace algo que se guarda en el teléfono. Si no se puede, se dice: dar por apuntado un cobro que no lo está sería lo peor. */
     fun hacer(que: suspend () -> Unit) {
         ambito.launch {
             try {
                 que()
             } catch (_: IOException) {
-                avisar("No se ha podido guardar: el teléfono no tiene espacio libre.")
+                avisar("No se ha podido guardar. Mira si el teléfono tiene espacio libre e inténtalo otra vez.")
             }
         }
     }
@@ -161,18 +164,30 @@ fun Raiz(piezas: Contenedor) {
     TemaFactuDesk(preferencias.aspecto) {
         // Arriba del todo, para que al desbloquear se vuelva a donde se estaba. Con otros datos se empieza por Inicio
         val navegador = key(estreno) { rememberNavController() }
-        Surface(Modifier.fillMaxSize(), color = Tema.colores.fondo) {
-            when (val e = estado) {
-                is EstadoSesion.SinConectar -> SinDatos(piezas, e)
-                EstadoSesion.Bloqueada -> if (piezas.sesion.pideIdentificarse) PantallaBloqueo(piezas) else {
-                    LaunchedEffect(Unit) { piezas.sesion.abrir() }
-                    Esperando(null)
+        SinQueElTecladoAprenda {
+            Surface(Modifier.fillMaxSize(), color = Tema.colores.fondo) {
+                when (val e = estado) {
+                    is EstadoSesion.SinConectar -> SinDatos(piezas, e)
+                    EstadoSesion.Bloqueada -> if (piezas.sesion.pideIdentificarse) PantallaBloqueo(piezas) else {
+                        LaunchedEffect(Unit) { piezas.sesion.abrir() }
+                        Esperando(null)
+                    }
+                    is EstadoSesion.Abierta -> Abierta(piezas, e, navegador)
                 }
-                is EstadoSesion.Abierta -> Abierta(piezas, e, navegador)
             }
         }
     }
 }
+
+/** Lo que se escribe aquí no pasa al diccionario del teclado, que a veces se guarda en la nube: ni los clientes, ni las notas, ni la clave. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun SinQueElTecladoAprenda(contenido: @Composable () -> Unit) = InterceptPlatformTextInput(
+    { pedido, sigue ->
+        sigue.startInputMethod { como -> pedido.createInputConnection(como).also { como.imeOptions = como.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING } }
+    },
+    contenido,
+)
 
 @Composable
 private fun SinDatos(piezas: Contenedor, e: EstadoSesion.SinConectar) {

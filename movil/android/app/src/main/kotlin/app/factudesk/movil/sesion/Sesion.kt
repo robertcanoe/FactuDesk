@@ -21,6 +21,7 @@ import app.factudesk.movil.dominio.FacturaCitada
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
 import app.factudesk.movil.dominio.Reloj
+import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.seguridad.ClavePerdidaException
 import app.factudesk.movil.seguridad.Cofre
 import app.factudesk.movil.seguridad.CofreAveriadoException
@@ -32,7 +33,9 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,8 +57,11 @@ sealed interface EstadoSesion {
     /** Hay datos, pero están cerrados. */
     data object Bloqueada : EstadoSesion
 
-    /** @property cartera Nula mientras no se ha terminado la primera descarga. */
-    data class Abierta(val cartera: Cartera?, val red: EstadoRed, val esEjemplo: Boolean, val hoy: LocalDate, val hayQueActualizar: Boolean = false) : EstadoSesion
+    /**
+     * @property cartera Nula mientras no se ha terminado la primera descarga.
+     * @property perdidos Cobros que se apuntaron con otro ordenador y que al cambiar no se han podido recuperar. Hay que decirlo hasta que se dé por enterado.
+     */
+    data class Abierta(val cartera: Cartera?, val red: EstadoRed, val esEjemplo: Boolean, val hoy: LocalDate, val hayQueActualizar: Boolean = false, val perdidos: Int = 0) : EstadoSesion
 }
 
 /** Lo que sigue pasando con la app cerrada. */
@@ -114,6 +120,10 @@ class Sesion(
 
     @Volatile
     private var abierto: Abierto? = null
+    private var pdf: Job? = null
+
+    /** La credencial del último intento de conectar. Si se cortó, el servidor puede haberla registrado ya: con el mismo código solo vale repetir esa. */
+    private var intento: Pair<String, Credencial>? = null
     private val estadoInterno = MutableStateFlow(inicial())
     val estado: StateFlow<EstadoSesion> = estadoInterno.asStateFlow()
 
@@ -125,7 +135,7 @@ class Sesion(
     val estreno: StateFlow<Int> = estrenos.asStateFlow()
 
     private fun inicial(): EstadoSesion = when {
-        real.leer(CLAVE) != null && real.leer(ENLACE) != null && ajustes.aviso == null -> EstadoSesion.Bloqueada
+        real.leer(CLAVE) != null && conectado() && ajustes.aviso == null -> EstadoSesion.Bloqueada
         ejemplo.isDirectory -> EstadoSesion.Bloqueada
         else -> EstadoSesion.SinConectar(ajustes.aviso)
     }
@@ -155,9 +165,9 @@ class Sesion(
         if (!pideIdentificarse) return@sinCortes empezarEjemplo()
         val abiertoAhora = withContext(fondo) {
             try {
+                terminarTraspaso()
                 val e = enlace() ?: return@withContext null
-                val claves = Claves(datos.abrir(real.leer(CLAVE)!!))
-                Abierto(Libro(real, claves, e.id, relojReal), nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)), cartero, relojReal, esEjemplo = false)
+                Abierto(libro()!!, nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)), cartero, relojReal, esEjemplo = false)
             } catch (_: ClavePerdidaException) {
                 alPerderLaClave()
                 null
@@ -176,14 +186,14 @@ class Sesion(
         } catch (_: ClavePerdidaException) {
             null
         }
-        if (e != null && real.sinEnviar() > 0) cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
+        if (e != null && real.sinEnviar() > 0) cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto))) // Aunque lo hayan desconectado, lo que no sale sigue contándose
         ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA, real.sinEnviar())
         borrarReal()
     }
 
     /** Olvida las claves y los datos abiertos. Lo del disco sigue cerrado, como siempre. */
-    fun bloquear() {
-        if (abierto == null || abierto?.esEjemplo == true) return
+    fun bloquear(): Unit = synchronized(estadoInterno) {
+        if (abierto?.esEjemplo == true || (abierto == null && estadoInterno.value !is EstadoSesion.Abierta)) return
         abierto = null
         estadoInterno.value = EstadoSesion.Bloqueada
     }
@@ -206,14 +216,15 @@ class Sesion(
      */
     suspend fun conectar(codigo: CodigoConexion): Conexion = sinCortes {
         try {
-            registrar(codigo)
+            // De uno en uno: un viaje a medias con la conexión anterior podría creer que han echado al móvil, y borrar la nueva
+            turno.withLock { registrar(codigo) }
         } catch (_: IOException) {
             Conexion.SIN_ESPACIO
         }
     }
 
     private suspend fun registrar(codigo: CodigoConexion): Conexion {
-        val credencial = Credencial.nueva()
+        val credencial = intento?.takeIf { it.first == codigo.codigo }?.second ?: Credencial.nueva().also { intento = codigo.codigo to it }
         val claves = Claves(codigo.clave)
         // Antes de hablar con nadie: la clave del teléfono solo se puede usar unos segundos después de identificarse
         val (anterior, clave, enlace) = withContext(fondo) {
@@ -232,12 +243,17 @@ class Sesion(
         }
         withContext(fondo) {
             ejemplo.deleteRecursively()
-            val libro = Libro(real, claves, credencial.id, relojReal)
-            anterior?.let(libro::heredar)
-            // Primero la clave: si se apaga entre las dos, se vuelve a conectar y ya está
+            pdf?.cancelAndJoin()
+            // Mientras se pasan los cobros a la clave nueva, la anterior sigue guardada. Si se corta, se termina al abrir la app o al volver a conectar
+            if (anterior != null) for (n in listOf(ENLACE, CLAVE)) real.guardar(n + ANTERIOR, real.leer(n)!!)
             real.guardar(CLAVE, clave)
             real.guardar(ENLACE, enlace)
+            real.borrarDescargado() // Es del ordenador anterior
+            val libro = Libro(real, claves, credencial.id, relojReal)
+            ajustes.perdidos += libro.heredar(anterior)
+            olvidarAnterior()
             ajustes.aviso = null
+            intento = null
             estrenos.value++
             abierto = Abierto(libro, nuevoBuzon(codigo.servidor, credencial), cartero, relojReal, esEjemplo = false)
         }
@@ -249,40 +265,71 @@ class Sesion(
 
     /** Lo que se apuntó cuando había otro ordenador, si aún se puede abrir. */
     private fun anterior(): Libro? = try {
-        enlace()?.let { e -> real.leer(CLAVE)?.let { Libro(real, Claves(datos.abrir(it)), e.id, relojReal) } }
+        terminarTraspaso()
+        libro()
     } catch (_: ClavePerdidaException) {
         null
     }
 
-    private fun enlace(): Enlace? = real.leer(ENLACE)?.let { Json.decodeFromString<Enlace>(conexion.abrir(it).decodeToString()) }
+    /** Si el teléfono se apagó mientras se pasaban los cobros de un ordenador a otro, quedan algunos con la clave de antes. */
+    private fun terminarTraspaso() {
+        val viejo = libro(ANTERIOR) ?: return
+        // Si la conexión es todavía la de antes, no se llegó a cambiar: se deja todo como estaba
+        if (enlace()?.id == enlace(ANTERIOR)?.id) real.guardar(CLAVE, real.leer(CLAVE + ANTERIOR)!!) else libro()?.let { ajustes.perdidos += it.heredar(viejo) }
+        olvidarAnterior()
+    }
+
+    private fun olvidarAnterior() = listOf(CLAVE, ENLACE).forEach { real.borrar(it + ANTERIOR) }
+
+    private fun libro(cual: String = ""): Libro? = enlace(cual)?.let { e -> real.leer(CLAVE + cual)?.let { Libro(real, Claves(datos.abrir(it)), e.id, relojReal) } }
+
+    private fun enlace(cual: String = ""): Enlace? = real.leer(ENLACE + cual)?.let { Json.decodeFromString<Enlace>(conexion.abrir(it).decodeToString()) }
+
+    /** Ya sabe que esos cobros no se han podido recuperar. */
+    suspend fun enterado() {
+        ajustes.perdidos = 0
+        refrescar()
+    }
 
     /** Lo que se ha apuntado aquí y no ha llegado a salir. Se sabe también con los datos cerrados. */
     fun sinEnviar(): Int = real.sinEnviar()
 
-    /** Este móvil se desconecta solo y borra sus datos. Si no hay conexión los borra igual. */
+    /** Borra los datos de este móvil y, después, lo desconecta. Primero lo que importa: despedirse puede tardar, o no poder ser. */
     suspend fun borrarEsteMovil() = sinCortes {
         val a = abierto
         abierto = null
-        withContext(fondo) {
-            try {
-                (a?.buzon ?: enlace()?.let { nuevoBuzon(it.servidor, Credencial(it.id, it.secreto)) })?.despedirse()
-            } catch (_: FalloBuzon) {
-                // El ordenador lo seguirá viendo en su lista hasta que lo desconecte él
+        val buzon = withContext(fondo) {
+            val b = try {
+                a?.buzon ?: enlace()?.let { nuevoBuzon(it.servidor, Credencial(it.id, it.secreto)) }
             } catch (_: ClavePerdidaException) {
-                // Lo mismo
+                null
             } catch (_: CofreAveriadoException) {
-                // Lo mismo
+                null
             }
+            pdf?.cancelAndJoin() // Si no, volvería a crear archivos
             if (a?.esEjemplo == true) ejemplo.deleteRecursively() else borrarReal()
+            b
         }
         ajustes.aviso = null
+        ajustes.perdidos = 0
         cerrarDelTodo()
+        ambito.launch(fondo) {
+            try {
+                buzon?.despedirse()
+            } catch (_: FalloBuzon) {
+                // El ordenador lo seguirá viendo en su lista hasta que lo desconecte él
+            }
+            if (a?.esEjemplo != true) turno.withLock { if (!conectado()) real.borrarTodo() } // Un viaje que estuviera a medias puede haber dejado algo
+        }
     }
+
+    private fun conectado() = real.leer(ENLACE) != null
 
     private fun borrarReal() {
         real.borrarTodo()
         datos.destruir()
         conexion.destruir()
+        ProveedorPdf.olvidar()
     }
 
     private fun cerrarDelTodo() {
@@ -305,11 +352,12 @@ class Sesion(
     private suspend fun ponerAlDia() {
         val a = abierto ?: return
         turno.withLock {
+            if (abierto !== a) return // Mientras esperaba se ha bloqueado, o se ha conectado con otro ordenador
             publicar(EstadoRed(enCurso = true, (estado.value as? EstadoSesion.Abierta)?.red?.ultimo))
             val viaje = withContext(fondo) { a.cartero.viajar(a.buzon) }
             if (alVolver(viaje) && abierto === a) publicar(EstadoRed(ultimo = viaje))
         }
-        if (!a.esEjemplo) ambito.launch(fondo) { traerPdf(a) }
+        if (!a.esEjemplo) pdf = ambito.launch(fondo) { traerPdf(a) }
         // El ordenador imitado tarda un momento, como el de verdad, y nadie va a avisar de que ha terminado
         if (a.esEjemplo && (estado.value as? EstadoSesion.Abierta)?.cartera?.porLlegar?.let { it > 0 } == true) ambito.launch {
             delay(esperaEjemplo.toMillis() + 200)
@@ -319,23 +367,26 @@ class Sesion(
 
     /** Con la app cerrada: solo mueve sobres cerrados. Devuelve si hay que volver a intentarlo. */
     suspend fun enviarEnSegundoPlano(): Boolean = withContext(fondo) {
-        val e = try {
-            enlace()
-        } catch (_: ClavePerdidaException) { // Se dirá al abrir la app
-            null
-        } catch (_: CofreAveriadoException) {
-            return@withContext true
-        } ?: return@withContext false
-        val viaje = cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
-        if (alVolver(viaje) && abierto != null) refrescar()
-        viaje is Viaje.SinConexion || viaje is Viaje.MasTarde || viaje is Viaje.LimiteDiario
+        turno.withLock {
+            val e = try {
+                enlace()
+            } catch (_: ClavePerdidaException) { // Se dirá al abrir la app
+                null
+            } catch (_: CofreAveriadoException) {
+                return@withContext true
+            } ?: return@withContext false
+            val viaje = cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
+            if (alVolver(viaje) && abierto != null) refrescar()
+            viaje is Viaje.SinConexion || viaje is Viaje.MasTarde || viaje is Viaje.LimiteDiario
+        }
     }
 
     /** Falso si se ha quedado sin datos. */
     private fun alVolver(viaje: Viaje): Boolean {
+        if (!conectado() && (viaje is Viaje.Desconectado || viaje == Viaje.OtroOrdenador)) return false // Entretanto se han borrado desde aquí
         when (viaje) {
             is Viaje.Desconectado -> {
-                borrarReal()
+                if (viaje.sinEnviar == 0) borrarReal() // Si queda algo, hace falta la clave para poder enviarlo al volver a conectar
                 ajustes.aviso = Aviso(Aviso.Motivo.DESCONECTADO, viaje.sinEnviar)
             }
             Viaje.OtroOrdenador -> ajustes.aviso = Aviso(Aviso.Motivo.OTRO_ORDENADOR)
@@ -365,7 +416,8 @@ class Sesion(
                 null to true
             }
         }
-        if (abierto === a) estadoInterno.value = EstadoSesion.Abierta(cartera, red, a.esEjemplo, a.reloj.hoy(), viejo)
+        val nuevo = EstadoSesion.Abierta(cartera, red, a.esEjemplo, a.reloj.hoy(), viejo, if (a.esEjemplo) 0 else ajustes.perdidos)
+        synchronized(estadoInterno) { if (abierto === a) estadoInterno.value = nuevo } // Si se acaba de bloquear, que no se vuelva a abrir
     }
 
     private suspend fun refrescar() = publicar((estado.value as? EstadoSesion.Abierta)?.red ?: EstadoRed())
@@ -386,10 +438,14 @@ class Sesion(
 
     suspend fun responder(cobro: String, apuntarlo: Boolean) = apuntar { Orden.Responder(UUID.randomUUID().toString(), it, cobro, apuntarlo) }
 
-    /** El cobro era de una factura que se ha sustituido: se quita de aquella y se apunta en la nueva. */
+    /**
+     * El cobro era de una factura que se ha sustituido: se apunta en la nueva y se quita de aquella. En ese orden, y siempre con el mismo identificador:
+     * si se corta en medio, o se toca dos veces, no se pierde ni se apunta otro. Entero: si es más de lo que se debe, el ordenador lo pregunta.
+     */
     suspend fun pasarA(nueva: Factura, cobro: Orden.Cobrar) = sinCortes {
+        val uid = UUID.nameUUIDFromBytes("${cobro.uid}|${nueva.uid}".encodeToByteArray()).toString()
+        apuntar { Orden.Cobrar(uid, it, nueva.citada(), cobro.importe, cobro.fecha, cobro.formaPago, cobro.nota) }
         responder(cobro.uid, apuntarlo = false)
-        cobrar(nueva, minOf(cobro.importe, nueva.pendiente), cobro.fecha, cobro.formaPago, cobro.nota)
     }
 
     private suspend fun apuntar(orden: (Instant) -> Orden) = sinCortes {
@@ -417,6 +473,7 @@ class Sesion(
     private companion object {
         const val CLAVE = "clave"
         const val ENLACE = "conexion"
+        const val ANTERIOR = ".anterior"
         const val MOVIL_EJEMPLO = "movil-de-ejemplo"
     }
 }

@@ -88,7 +88,7 @@ class ServidorTest {
         assertNotNull(t.libro.abrir())
         servidor.desconectar(t.dispositivo)
         assertEquals(Viaje.Desconectado(sinEnviar = 0), t.cartero.viajar(buzon))
-        assertTrue(!t.raiz.exists())
+        assertTrue(t.raiz.walk().none { it.isFile })
         val (otro, suBuzon) = ServidorDePrueba.conectar(servidor.codigo(clave))
         assertEquals(Viaje.NoMeConoce, otro.cartero.viajar(BuzonHttp(servidor.direccion, Credencial(otro.dispositivo, Credencial.nueva().secreto))))
         suBuzon.despedirse()
@@ -128,11 +128,13 @@ class ServidorTest {
             503 to """{"status":503,"codigo":"LIMITE_DIARIO","title":"El servidor ha llegado a su límite gratuito de hoy.","espera":21600}""",
         )
         var respuesta = respuestas.first()
+        var espera: String? = null
         val cabeceras = mutableListOf<Pair<String?, String?>>()
         val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         http.createContext("/") { x ->
             cabeceras += x.requestHeaders.getFirst("User-Agent") to x.requestHeaders.getFirst("Accept")
             x.responseHeaders["Content-Type"] = listOf(if (respuesta.second.startsWith("{")) "application/problem+json; charset=utf-8" else "text/plain; charset=UTF-8")
+            espera?.let { x.responseHeaders["Retry-After"] = listOf(it) }
             val bytes = respuesta.second.encodeToByteArray()
             x.sendResponseHeaders(respuesta.first, bytes.size.toLong())
             x.responseBody.use { it.write(bytes) }
@@ -148,6 +150,12 @@ class ServidorTest {
                 assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-16T00:00:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
             }
             assertEquals(1, t.reiniciar().libro.abrir()!!.porLlegar)
+            // Si dice cuánto hay que esperar, se le hace caso. Y si acaban de dar las doce, no se espera hasta mañana
+            espera = "300"
+            assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-15T18:05:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
+            espera = "mucho"
+            t.reloj.instante = Instant.parse("2027-06-16T00:01:00Z")
+            assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-16T00:06:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
         } finally {
             http.stop(0)
         }

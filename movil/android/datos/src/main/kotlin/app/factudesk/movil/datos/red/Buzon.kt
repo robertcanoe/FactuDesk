@@ -1,5 +1,7 @@
 package app.factudesk.movil.datos.red
 
+import java.time.Duration
+
 data class PaqueteEnBuzon(val nombre: String, val version: Int, val suma: String)
 
 class Descarga(val version: Int, val sobre: ByteArray)
@@ -29,8 +31,11 @@ sealed class FalloBuzon(mensaje: String, causa: Throwable? = null) : Exception(m
     /** El servidor falla o está ocupado: hay que probar más tarde. */
     class MasTarde(val codigo: String) : FalloBuzon("Más tarde: $codigo")
 
-    /** Se ha gastado lo gratuito de hoy: vuelve a funcionar a las 00:00 UTC. */
-    class LimiteDiario : FalloBuzon("El servidor ha llegado a su límite de hoy")
+    /**
+     * Se ha gastado lo gratuito de hoy: vuelve a funcionar a las 00:00 UTC.
+     * @property espera Cuánto falta, si el servidor lo dice.
+     */
+    class LimiteDiario(val espera: Duration? = null) : FalloBuzon("El servidor ha llegado a su límite de hoy")
 
     class NoEsElBuzon(detalle: String) : FalloBuzon("No es el servidor de FactuDesk Mobile: $detalle")
 }

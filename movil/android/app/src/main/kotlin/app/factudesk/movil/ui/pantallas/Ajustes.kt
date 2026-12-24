@@ -101,7 +101,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                 for ((pregunta, respuesta) in PREGUNTAS) Pregunta(pregunta, respuesta)
                 Pregunta("Privacidad", PRIVACIDAD)
             }
-            BorrarDatos(e.esEjemplo, e.cartera?.porLlegar ?: 0) { mando.ambito.launch { mando.sesion.borrarEsteMovil() } }
+            BorrarDatos(e.esEjemplo, mando.sesion.sinEnviar()) { mando.ambito.launch { mando.sesion.borrarEsteMovil() } }
             TextButton({ licencias = true }, Modifier.fillMaxWidth()) { Text("FactuDesk Mobile ${BuildConfig.VERSION_NAME} · Licencias") }
         }
     }
@@ -110,7 +110,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
 
 /** El botón para dejarlo todo como antes de conectar, con su pregunta. */
 @Composable
-fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, borrar: () -> Unit) {
+fun BorrarDatos(esEjemplo: Boolean, sinEnviar: Int, borrar: () -> Unit) {
     var preguntando by rememberSaveable { mutableStateOf(false) }
     BotonSecundario(if (esEjemplo) "Salir de los datos de ejemplo" else "Borrar los datos de este móvil", { preguntando = true }, icono = Iconos.Borrar)
     if (preguntando) AlertDialog(
@@ -125,7 +125,7 @@ fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, borrar: () -> Unit) {
         text = {
             Text(
                 if (esEjemplo) "Se borrará lo que hayas apuntado en los datos de ejemplo."
-                else "Este móvil se desconectará y se borrarán sus datos. En el ordenador no cambia nada." + if (porLlegar > 0) " Ojo: ${Formato.plural(porLlegar, "cobro que apuntaste aún no ha llegado al ordenador y se perderá", "cobros que apuntaste aún no han llegado al ordenador y se perderán")}." else "",
+                else "Este móvil se desconectará y se borrarán sus datos. En el ordenador no cambia nada." + if (sinEnviar > 0) " Ojo: ${Formato.plural(sinEnviar, "cambio que apuntaste aún no ha salido del móvil y se perderá", "cambios que apuntaste aún no han salido del móvil y se perderán")}." else "",
             )
         },
     )

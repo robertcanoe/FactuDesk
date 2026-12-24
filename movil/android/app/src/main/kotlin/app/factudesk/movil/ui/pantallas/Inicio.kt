@@ -137,6 +137,11 @@ private fun Avisos(e: EstadoSesion.Abierta, cartera: Cartera, mando: Mando) {
     if (dudas > 0) Recuadro(
         if (dudas == 1) "El ordenador tiene una duda con un cobro" else "El ordenador tiene dudas con $dudas cobros", Iconos.Aviso, Tema.colores.ojo, alTocar = { mando.ir(Destino.CobrosDelMovil) },
     )
+    if (e.perdidos > 0) Recuadro(
+        Formato.plural(e.perdidos, "cambio que apuntaste con el ordenador anterior no se ha podido recuperar", "cambios que apuntaste con el ordenador anterior no se han podido recuperar") +
+            ". Suele ser porque se quitó el bloqueo de pantalla del teléfono. Repasa tus cobros en FactuDesk y toca aquí para quitar este aviso.",
+        Iconos.Aviso, Tema.colores.ojo, alTocar = { mando.ambito.launch { mando.sesion.enterado() } },
+    )
     if (cartera.porLlegar > 0) Recuadro(Formato.plural(cartera.porLlegar, "cobro por llegar al ordenador", "cobros por llegar al ordenador"), Iconos.Reloj, Tema.colores.dato, alTocar = { mando.ir(Destino.CobrosDelMovil) })
     val callado = Duration.between(cartera.foto.generadaEn, mando.sesion.reloj.ahora())
     when (val v = e.red.ultimo) {

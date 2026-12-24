@@ -10,6 +10,7 @@ import app.factudesk.movil.dominio.FormaPago
 import app.factudesk.movil.dominio.Foto
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Linea
+import app.factudesk.movil.dominio.Orden
 import app.factudesk.movil.dominio.Presupuesto
 import app.factudesk.movil.dominio.Referencia
 import app.factudesk.movil.dominio.Respuesta
@@ -196,7 +197,7 @@ internal data class PaquetePresupuestos(val formato: Int, val anio: Int, val pre
 @Serializable
 internal data class PaqueteCobrosMovil(val formato: Int, val operaciones: List<Resuelta>) {
     @Serializable
-    data class Resuelta(val uid: String, val estado: Respuesta.Estado, val en: Momento, val motivo: Respuesta.Motivo? = null)
+    data class Resuelta(val uid: String, val estado: Respuesta.Estado, val en: Momento, val motivo: Respuesta.Motivo? = null, val cobro: Operacion? = null)
 }
 
 /** Del formato que viaja a lo que entiende la app. */
@@ -221,7 +222,7 @@ internal fun componer(resumen: PaqueteResumen, clientes: PaqueteClientes, factur
             Importe(p.aPagar), p.observaciones, p.lineas.map(::linea), p.factura, p.pdf?.let(::documento),
         )
     },
-    respuestas = cobros?.operaciones.orEmpty().associate { it.uid to Respuesta(it.estado, it.motivo, it.en) },
+    respuestas = cobros?.operaciones.orEmpty().associate { it.uid to Respuesta(it.estado, it.motivo, it.en, it.cobro?.aOrden() as? Orden.Cobrar) },
 )
 
 private fun factura(f: PaqueteFacturas.Publicada) = Factura(

@@ -71,7 +71,7 @@ private fun Duda(a: Apunte, cartera: Cartera, mando: Mando) {
             }
             Motivo.POSIBLE_REPETIDO -> Triple("Ya hay un cobro igual, de fechas parecidas, apuntado en otro sitio. ¿Es el mismo?", "No, es otro", "Sí, es el mismo")
             Motivo.FECHA_FUTURA -> Triple("La fecha es posterior a la del ordenador. Comprueba que los dos están en hora.", "Volver a intentarlo", "Descartarlo")
-            else -> Triple("Esa factura ya no se puede cobrar: se anuló o cambió en el ordenador. No se ha apuntado nada.", null, "Entendido")
+            else -> Triple("En el ordenador esa factura no se puede cobrar: se anuló, se cambió o ya no está. No se ha apuntado nada.", null, "Descartar el cobro")
         }
         Text(explicacion, Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

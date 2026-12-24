@@ -51,6 +51,6 @@ open class FactuDeskApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        ProcessLifecycleOwner.get().lifecycle.addObserver(Cerrojo(contenedor.sesion, contenedor.ajustes))
+        ProcessLifecycleOwner.get().lifecycle.addObserver(Cerrojo(contenedor.sesion, contenedor.ajustes, contenedor.identificador))
     }
 }

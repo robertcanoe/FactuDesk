@@ -77,8 +77,8 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ### M9 · Entrega
 
-- [ ] APK firmado, instalado y abierto en un emulador
-- [ ] Manual, instalación en el Samsung e informe
+- [x] APK firmado, instalado y abierto en un emulador: el mismo archivo que se entrega
+- [x] Manual, instalación en el Samsung e informe
 
 ### Lo que solo puede hacer el usuario
 

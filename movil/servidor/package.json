@@ -1,6 +1,6 @@
 {
   "name": "factudesk-movil-servidor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Buzón cifrado entre FactuDesk y su app de Android",
   "private": true,
   "license": "UNLICENSED",
@@ -10,6 +10,7 @@
     "start": "node src/node.ts",
     "comprobar": "tsc --noEmit",
     "probar": "node --test 'pruebas/**/*.prueba.ts'",
+    "medir": "node pruebas/medir.ts",
     "local": "wrangler dev"
   },
   "devDependencies": {

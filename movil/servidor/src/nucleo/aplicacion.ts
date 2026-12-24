@@ -26,9 +26,20 @@ export async function atender(entorno: Entorno, peticion: Request, origen: strin
     if (e instanceof ErrorApi) return conCabeceras(respuestaError(e.codigo, e.datos));
     // Sin la dirección ni el contenido: solo qué ha fallado
     console.error('Error interno:', e instanceof Error ? e.message : 'desconocido');
-    return conCabeceras(respuestaError(/no such table/i.test(String(e)) ? 'SIN_PREPARAR' : 'ERROR_INTERNO'));
+    const codigo = codigoDe(String(e));
+    return conCabeceras(respuestaError(codigo, codigo === 'LIMITE_DIARIO' ? { espera: hastaMedianoche(entorno.ahora()) } : {}));
   }
 }
+
+/** Lo que la base de datos dice con palabras. Las de los límites son las de D1: https://developers.cloudflare.com/d1/observability/debug-d1/ */
+function codigoDe(fallo: string): CodigoError {
+  if (/daily row (read|write) limit/i.test(fallo)) return 'LIMITE_DIARIO';
+  if (/maximum DB size|maximum account storage|database or disk is full/i.test(fallo)) return 'SIN_SITIO';
+  return /no such table/i.test(fallo) ? 'SIN_PREPARAR' : 'ERROR_INTERNO';
+}
+
+/** Segundos hasta las 00:00 UTC, cuando Cloudflare pone a cero lo gastado. */
+const hastaMedianoche = (ahora: Date): number => 86_400 - Math.floor((ahora.getTime() / 1000) % 86_400);
 
 async function encaminar(entorno: Entorno, peticion: Request, origen: string): Promise<Response> {
   const url = new URL(peticion.url);
@@ -74,7 +85,8 @@ async function identificar({ bd, ahora }: Entorno, peticion: Request): Promise<I
 
   const momento = ahora();
   if (momento.getTime() - Date.parse(String(fila['ultimo_acceso'] ?? 0)) > ANOTAR_ACCESO_CADA || !fila['ultimo_acceso'])
-    await bd.escribir(['UPDATE dispositivo SET ultimo_acceso = ? WHERE id = ?', momento.toISOString(), id]);
+    // Es solo informativo. Si hoy ya no se puede escribir, que al menos se pueda leer
+    await bd.escribir(['UPDATE dispositivo SET ultimo_acceso = ? WHERE id = ?', momento.toISOString(), id]).catch(() => undefined);
   return { id, papel: fila['papel'] as Papel };
 }
 
@@ -89,7 +101,7 @@ async function exigirClaveInstalacion({ claveInstalacion, bd }: Entorno, peticio
 function respuestaError(codigo: CodigoError, datos: Record<string, unknown> = {}): Response {
   const [estado, titulo] = ERRORES[codigo];
   const r = new Response(JSON.stringify({ status: estado, codigo, title: titulo, ...datos }), { status: estado, headers: { 'Content-Type': 'application/problem+json; charset=utf-8' } });
-  if (codigo === 'DEMASIADAS_PETICIONES') r.headers.set('Retry-After', String(datos['espera'] ?? 60));
+  if (codigo === 'DEMASIADAS_PETICIONES' || codigo === 'LIMITE_DIARIO') r.headers.set('Retry-After', String(datos['espera'] ?? 60));
   if (codigo === 'METODO_NO_ADMITIDO') r.headers.set('Allow', (datos['admitidos'] as string[]).join(', '));
   if (estado === 401) r.headers.set('WWW-Authenticate', 'Bearer');
   return r;

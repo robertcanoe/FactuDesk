@@ -1,7 +1,8 @@
+import { Buffer } from 'node:buffer';
 import { ErrorApi } from './errores.ts';
 import { sumaHex } from './utiles.ts';
 
-export const MAXIMO_SOBRE = 1_400_000; // Cabe en una fila de D1 (2 MB) una vez en base 64
+export const MAXIMO_SOBRE = 1_000_000; // Cabe en una fila de D1 (2 MB) una vez en base 64, y guardarlo no pasa de los 10 ms de cálculo del plan gratuito
 export const MAXIMO_OPERACION = 8_192;
 const MAXIMO_JSON = 4_096;
 
@@ -14,7 +15,11 @@ const CABECERA_SOBRE = [0x46, 0x44, 0x4d, 0x31]; // «FDM1»
 
 /** Lee el cuerpo sin fiarse de lo que diga que ocupa. */
 export async function leerCuerpo(peticion: Request, maximo: number): Promise<Uint8Array> {
-  if (Number(peticion.headers.get('Content-Length') ?? 0) > maximo) throw new ErrorApi('DEMASIADO_GRANDE', { maximo });
+  const dicho = peticion.headers.get('Content-Length');
+  if (Number(dicho ?? 0) > maximo) throw new ErrorApi('DEMASIADO_GRANDE', { maximo });
+  // Con el tamaño por delante, HTTP no deja pasar ni un byte más. Leerlo de una vez gasta la mitad de cálculo, que es lo que más escasea
+  if (dicho && /^\d+$/.test(dicho)) return new Uint8Array(await peticion.arrayBuffer());
+
   const trozos: Uint8Array[] = [];
   let total = 0;
   if (peticion.body) {
@@ -25,14 +30,7 @@ export async function leerCuerpo(peticion: Request, maximo: number): Promise<Uin
     }
   }
 
-  const todo = new Uint8Array(total);
-  let i = 0;
-  for (const t of trozos) {
-    todo.set(t, i);
-    i += t.byteLength;
-  }
-
-  return todo;
+  return Buffer.concat(trozos);
 }
 
 /** Un sobre cifrado y su suma. No se puede mirar dentro: solo se comprueba que tiene forma de sobre y que ha llegado entero. */

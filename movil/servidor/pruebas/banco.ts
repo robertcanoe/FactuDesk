@@ -3,6 +3,7 @@ import { createCipheriv, randomBytes, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { D1Database } from '@cloudflare/workers-types';
 import { migrar } from '../src/nucleo/basedatos.ts';
 import { huella, Limitador, sumaHex } from '../src/nucleo/utiles.ts';
 import { servir } from '../src/node.ts';
@@ -44,18 +45,19 @@ export async function bancoNode(): Promise<Banco & Required<Pick<Banco, 'avanzar
 }
 
 /** El motor de Cloudflare (workerd) y su base de datos D1, en este ordenador y sin cuenta. */
-export async function bancoCloudflare(): Promise<Banco> {
+export async function bancoCloudflare(entrada = '../src/cloudflare.ts', inspector?: number): Promise<Banco & { bd(): Promise<D1Database> }> {
   const { convertV4MiniflareOptions, Miniflare } = await import('miniflare');
   const { build } = await import('esbuild');
-  const hecho = await build({ entryPoints: [new URL('../src/cloudflare.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, external: ['node:*'], logLevel: 'error' });
+  const hecho = await build({ entryPoints: [new URL(entrada, import.meta.url).pathname], bundle: true, format: 'esm', write: false, external: ['node:*'], logLevel: 'error' });
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: [{ type: 'ESModule', path: 'cloudflare.js', contents: hecho.outputFiles[0]!.text }], compatibilityDate: '2026-12-01', compatibilityFlags: ['nodejs_compat'], d1Databases: ['BD'],
-    bindings: { CLAVE_INSTALACION }, host: '127.0.0.1', port: 0,
+    bindings: { CLAVE_INSTALACION }, host: '127.0.0.1', port: 0, ...(inspector ? { inspectorPort: inspector } : {}),
   }));
   const url = (await mf.ready).origin;
   return {
     nombre: 'Cloudflare',
     url,
+    bd: () => mf.getD1Database('BD') as unknown as Promise<D1Database>,
     volcar: async () => {
       const bd = await mf.getD1Database('BD');
       const tablas = ['dispositivo', 'emparejamiento', 'paquete', 'documento', 'operacion'];

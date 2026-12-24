@@ -59,12 +59,16 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 | `PETICION_NO_VALIDA` | 400 | No debería pasar: sería un error de programación |
 | `DEMASIADAS_PETICIONES` | 429 | Espera lo que diga `Retry-After` |
 | `SIN_PREPARAR`, `ERROR_INTERNO` | 503, 500 | Lo intenta más tarde |
+| `LIMITE_DIARIO` | 503 | Se ha gastado lo gratuito de hoy. No insiste: espera lo que diga `Retry-After`, que es hasta las 00:00 UTC, y dice a qué hora vuelve |
+| `SIN_SITIO` | 507 | No caben más PDF. Las listas y los cobros, que ocupan poquísimo, siguen adelante |
+
+Cuando se agotan las peticiones del día no llega a contestar el servidor, sino Cloudflare: 429 con `error_code: 1027`. La app y el Enlace piden los errores en ese formato (`Accept: application/problem+json`) y lo tratan igual que `LIMITE_DIARIO`.
 
 ## 4. Límites
 
 | Qué | Máximo |
 |---|---|
-| Un paquete o un PDF | 1,4 MB |
+| Un paquete o un PDF | 1 MB |
 | Una operación | 8 KB |
 | Móviles conectados a la vez | 5 |
 | Códigos de emparejamiento vivos | 5 |

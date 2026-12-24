@@ -17,6 +17,8 @@ export const ERRORES = {
   DEMASIADAS_PETICIONES: [429, 'Demasiados intentos. Espera un poco.'],
   ERROR_INTERNO: [500, 'Algo ha fallado en el servidor.'],
   SIN_PREPARAR: [503, 'El servidor está a medio montar.'],
+  LIMITE_DIARIO: [503, 'El servidor ha llegado a su límite gratuito de hoy. Vuelve a funcionar solo a medianoche, hora universal.'],
+  SIN_SITIO: [507, 'En el servidor no cabe nada más.'],
 } as const satisfies Record<string, readonly [number, string]>;
 
 export type CodigoError = keyof typeof ERRORES;

@@ -259,7 +259,7 @@ for (const crear of [bancoNode, bancoCloudflare]) {
         ['PUT', '/v1/paquetes/Con_May%C3%BAsculas', { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
         ['PUT', '/v1/paquetes/..%2F..%2Fetc', { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
         ['PUT', `/v1/paquetes/${'a'.repeat(41)}`, { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
-        ['PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre(new Uint8Array(1_400_000)), cabeceras: v }, 413],
+        ['PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre(new Uint8Array(1_000_000)), cabeceras: v }, 413],
         ['PUT', '/v1/operaciones/1', { credencial: movil, sobre: sobre('x') }, 400],
         ['PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre(new Uint8Array(8_200)) }, 413],
         ['GET', "/v1/operaciones?desde=1'%20OR%201=1", { credencial: ordenador }, 400],
@@ -289,6 +289,24 @@ for (const crear of [bancoNode, bancoCloudflare]) {
       }
 
       assert.deepEqual(await (await c.pedir('GET', '/v1/paquetes', { credencial: ordenador })).json(), { paquetes: [] });
+    });
+
+    prueba('Un sobre que llega a trozos y sin decir cuánto ocupa se guarda igual, y se corta si se pasa', async () => {
+      const { ordenador } = await c.pareja();
+      const aTrozos = (contenido: Uint8Array) =>
+        fetch(`${banco.url}/v1/documentos/a-trozos`, {
+          method: 'PUT', duplex: 'half', headers: { Authorization: `Bearer ${ordenador.id}.${ordenador.secreto}` },
+          body: new ReadableStream({
+            start(s) {
+              for (let i = 0; i < contenido.length; i += 50_000) s.enqueue(contenido.slice(i, i + 50_000));
+              s.close();
+            },
+          }),
+        } as RequestInit);
+      assert.equal((await aTrozos(sobre(new Uint8Array(1_000_000)))).status, 413);
+      const cabe = sobre(randomBytes(999_900));
+      assert.equal((await aTrozos(cabe)).status, 201);
+      assert.deepEqual(await bytes(await c.pedir('GET', '/v1/documentos/a-trozos', { credencial: ordenador })), cabe);
     });
 
     prueba('Ninguna respuesta se queda en cachés ni sirve a una página web ajena', async () => {

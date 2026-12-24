@@ -36,9 +36,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-internal val MOVIL = File(System.getProperty("movil"))
+val MOVIL = File(System.getProperty("movil"))
 
-internal class RelojDePrueba(var instante: Instant = OrdenadorDeEjemplo.DIA.atTime(19, 0).atZone(Reloj.MADRID).toInstant()) : Reloj {
+/** Con la que van cerrados los datos de ejemplo. */
+val CLAVE_EJEMPLO: ByteArray get() = OrdenadorDeEjemplo.CLAVE
+
+class RelojDePrueba(var instante: Instant = OrdenadorDeEjemplo.DIA.atTime(19, 0).atZone(Reloj.MADRID).toInstant()) : Reloj {
     override fun ahora() = instante
 
     fun pasan(d: Duration) {
@@ -46,16 +49,16 @@ internal class RelojDePrueba(var instante: Instant = OrdenadorDeEjemplo.DIA.atTi
     }
 }
 
-internal fun carpeta(): File = Files.createTempDirectory("movil").toFile().also { it.deleteOnExit() }
+fun carpeta(): File = Files.createTempDirectory("movil").toFile().also { it.deleteOnExit() }
 
-internal fun Factura.citada() = FacturaCitada(uid, numero, fecha)
+fun Factura.citada() = FacturaCitada(uid, numero, fecha)
 
-internal fun cobrar(f: Factura, importe: Importe = f.pendiente, fecha: LocalDate = OrdenadorDeEjemplo.DIA, reloj: Reloj) = Orden.Cobrar(UUID.randomUUID().toString(), reloj.ahora(), f.citada(), importe, fecha, 1, null)
+fun cobrar(f: Factura, importe: Importe = f.pendiente, fecha: LocalDate = OrdenadorDeEjemplo.DIA, reloj: Reloj) = Orden.Cobrar(UUID.randomUUID().toString(), reloj.ahora(), f.citada(), importe, fecha, 1, null)
 
-internal fun deshacer(o: Orden.Cobrar, reloj: Reloj) = Orden.Deshacer(UUID.randomUUID().toString(), reloj.ahora(), o.uid, o.factura)
+fun deshacer(o: Orden.Cobrar, reloj: Reloj) = Orden.Deshacer(UUID.randomUUID().toString(), reloj.ahora(), o.uid, o.factura)
 
 /** Un buzón al que se le corta la red en el punto que se le diga: la petición número [corte], antes o después de hacerse. */
-internal class BuzonConCortes(private val dentro: Buzon, var corte: Int = Int.MAX_VALUE, private val despues: Boolean = false) : Buzon {
+class BuzonConCortes(private val dentro: Buzon, var corte: Int = Int.MAX_VALUE, private val despues: Boolean = false) : Buzon {
     var peticiones = 0
         private set
 
@@ -77,7 +80,7 @@ internal class BuzonConCortes(private val dentro: Buzon, var corte: Int = Int.MA
 }
 
 /** Un móvil con sus archivos. */
-internal class Telefono(val reloj: RelojDePrueba = RelojDePrueba(), val raiz: File = carpeta(), var dispositivo: String = Credencial.nueva().id, var claves: Claves = OrdenadorDeEjemplo.claves()) {
+class Telefono(val reloj: RelojDePrueba = RelojDePrueba(), val raiz: File = carpeta(), var dispositivo: String = Credencial.nueva().id, var claves: Claves = OrdenadorDeEjemplo.claves()) {
     val almacen = Almacen(raiz)
     val cartero = Cartero(almacen, reloj)
     var libro = Libro(almacen, claves, dispositivo, reloj)
@@ -87,7 +90,7 @@ internal class Telefono(val reloj: RelojDePrueba = RelojDePrueba(), val raiz: Fi
 }
 
 /** El servidor de verdad, en marcha en este ordenador, y un ordenador que publica en él los datos de ejemplo. */
-internal class ServidorDePrueba : AutoCloseable {
+class ServidorDePrueba : AutoCloseable {
     private val carpeta = carpeta()
     val baseDatos = File(carpeta, "buzon.db")
     private val proceso: Process = ProcessBuilder("node", File(MOVIL, "servidor/src/node.ts").path).apply {

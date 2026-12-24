@@ -1,0 +1,147 @@
+package app.factudesk.movil.ui.pantallas
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.factudesk.movil.datos.red.Codigos
+import app.factudesk.movil.datos.red.FalloBuzon
+import app.factudesk.movil.dominio.Cartera
+import app.factudesk.movil.dominio.Cliente
+import app.factudesk.movil.dominio.Documento
+import app.factudesk.movil.pdf.ProveedorPdf
+import app.factudesk.movil.ui.Mando
+import app.factudesk.movil.ui.comunes.Barra
+import app.factudesk.movil.ui.comunes.BotonIcono
+import app.factudesk.movil.ui.comunes.Vacio
+import app.factudesk.movil.ui.tema.Iconos
+import app.factudesk.movil.ui.tema.Tema
+import java.io.IOException
+import kotlinx.coroutines.launch
+
+/** Por qué no se puede ver un PDF, dicho para una persona. */
+internal fun explicar(e: Throwable) = when {
+    e is FalloBuzon.Rechazo && e.codigo == Codigos.NO_EXISTE -> "Este PDF está en el ordenador, pero aún no se ha subido."
+    e is FalloBuzon.SinConexion -> "Sin conexión. Este PDF todavía no está guardado en el móvil."
+    else -> "No se ha podido abrir el PDF. Inténtalo dentro de un rato."
+}
+
+private sealed interface EstadoPdf {
+    data object Cargando : EstadoPdf
+
+    data class Fallo(val motivo: String) : EstadoPdf
+
+    data class Listo(val paginas: List<Bitmap>) : EstadoPdf
+}
+
+@Composable
+fun PantallaPdf(cartera: Cartera, uid: String, mando: Mando) {
+    val factura = cartera.factura(uid)
+    val presupuesto = cartera.foto.presupuestos.firstOrNull { it.uid == uid }
+    val documento = factura?.pdf ?: presupuesto?.pdf
+    val compartir = rememberCompartir(mando)
+    Column(Modifier.fillMaxSize()) {
+        Barra(factura?.numero ?: presupuesto?.numero ?: "PDF", mando::volver, factura?.clienteNombre ?: presupuesto?.clienteNombre) {
+            if (documento != null) BotonIcono(Iconos.Compartir, "Compartir", { compartir(documento, factura?.let { f -> cartera.foto.clientes.firstOrNull { it.uid == f.cliente } }) })
+        }
+        if (documento == null) return Vacio(Iconos.Factura, "Este PDF está en el ordenador")
+        BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
+            val estado by produceState<EstadoPdf>(EstadoPdf.Cargando, documento.id) {
+                value = mando.sesion.pdf(documento).mapCatching { mando.piezas.dibujante.paginas(it, minOf(constraints.maxWidth * 2, ANCHO_NITIDO)) }.fold({ EstadoPdf.Listo(it) }, { EstadoPdf.Fallo(explicar(it)) })
+            }
+            when (val e = estado) {
+                EstadoPdf.Cargando -> CircularProgressIndicator()
+                is EstadoPdf.Fallo -> Vacio(Iconos.SinConexion, e.motivo)
+                is EstadoPdf.Listo -> Paginas(e.paginas, documento.nombre)
+            }
+        }
+    }
+}
+
+private const val ANCHO_NITIDO = 2_160
+private const val AMPLIADO = 2.2f
+
+/** Se amplía con dos dedos o tocando dos veces, y se arrastra con uno. */
+@Composable
+private fun Paginas(paginas: List<Bitmap>, nombre: String) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    var escala by remember { mutableFloatStateOf(1f) }
+    val zoom = rememberTransformableState { _, cambio, _, _ -> escala = (escala * cambio).coerceIn(1f, 4f) }
+    val ancho = maxWidth
+    Box(
+        Modifier.fillMaxSize().transformable(zoom, canPan = { false }).pointerInput(Unit) { detectTapGestures(onDoubleTap = { escala = if (escala > 1.1f) 1f else AMPLIADO }) }
+            .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
+    ) {
+        Column(Modifier.width(ancho * escala).padding(8.dp), Arrangement.spacedBy(8.dp)) {
+            paginas.forEachIndexed { i, p ->
+                Image(remember(p) { p.asImageBitmap() }, if (paginas.size == 1) nombre else "$nombre, página ${i + 1} de ${paginas.size}", Modifier.width(ancho * escala), contentScale = ContentScale.FillWidth)
+            }
+        }
+    }
+}
+
+/**
+ * Abre el menú de compartir de Android con el PDF original. Si es una factura y no consta que el cliente la acepte en formato electrónico, lo pregunta
+ * antes (Reglamento de facturación, art. 9.2).
+ */
+@Composable
+fun rememberCompartir(mando: Mando): (Documento, Cliente?) -> Unit {
+    val contexto = LocalContext.current
+    var pregunta by remember { mutableStateOf<Documento?>(null) }
+    fun compartir(d: Documento) = mando.ambito.launch {
+        mando.sesion.pdf(d).fold({ enviar(contexto, d.nombre, it) }, { mando.avisar(explicar(it)) })
+    }
+    pregunta?.let { d ->
+        AlertDialog(
+            { pregunta = null },
+            {
+                TextButton({
+                    pregunta = null
+                    compartir(d)
+                }) { Text("Compartir") }
+            },
+            dismissButton = { TextButton({ pregunta = null }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,
+            text = { Text("No consta que este cliente acepte recibir las facturas en formato electrónico. ¿La compartes de todas formas?") },
+        )
+    }
+    return { d, cliente -> if (cliente != null && cliente.aceptaElectronica == null) pregunta = d else compartir(d) }
+}
+
+private fun enviar(contexto: Context, nombre: String, pdf: ByteArray) {
+    val direccion = ProveedorPdf.preparar(contexto, nombre, pdf)
+    val envio = Intent(Intent.ACTION_SEND).setType(ProveedorPdf.TIPO).putExtra(Intent.EXTRA_STREAM, direccion).putExtra(Intent.EXTRA_SUBJECT, nombre.removeSuffix(".pdf")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    envio.clipData = ClipData.newRawUri(nombre, direccion) // Sin esto, el menú no puede dar permiso a la app que se elija
+    contexto.startActivity(Intent.createChooser(envio, null))
+}

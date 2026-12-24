@@ -62,7 +62,7 @@ class ListasTest {
     fun `Compara solo los meses terminados`() {
         val e = Estadisticas(cartera, HOY)
         assertEquals(Comparacion(3, euros("450"), euros("300")), e.comparacion(2027))
-        assertEquals("+50 %", e.comparacion(2027)!!.variacion)
+        assertEquals("+50\u00A0%", e.comparacion(2027)!!.variacion)
         assertNull("De 2025 no hay nada", e.comparacion(2026))
         assertNull("En enero aún no hay ningún mes terminado", Estadisticas(cartera, dia("2027-01-20")).comparacion(2027))
         assertEquals(listOf(2028, 2027, 2026), Estadisticas(cartera, dia("2028-01-02")).anios)

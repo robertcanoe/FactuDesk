@@ -94,7 +94,8 @@ Dos claves en el *Android Keystore*, que no salen del aparato (en su chip de seg
 - Lo descargado se queda en el disco **tal como llega, cifrado**. Se abre en memoria y se olvida al bloquear.
 - El trabajo en segundo plano solo lleva y trae sobres cerrados. No puede leerlos.
 - Hace falta que el móvil tenga bloqueo de pantalla. Si se quita, Android destruye la clave de los datos y hay que volver a conectar.
-- La app no lleva estadísticas de uso, anuncios ni avisos de fallos a terceros. No pide más permisos que internet y, para leer el QR, la cámara.
+- La app no lleva estadísticas de uso, anuncios ni avisos de fallos a terceros. Lo único que pide a la persona es la cámara, para leer el QR, y se puede pegar el código en su lugar. Lo demás se concede al instalar: internet, saber si hay conexión, la huella y poder trabajar en segundo plano.
+- El PDF se comparte desde la memoria, con una dirección que cambia cada vez y solo para la app que se elige. Deja de poder leerse cuando la app se cierra.
 
 ## 6. Protección de datos
 

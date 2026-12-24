@@ -46,6 +46,9 @@ data class Apunte(val orden: Orden.Cobrar, val estado: EstadoApunte, val motivo:
 class Cartera(val foto: Foto, ordenes: List<Orden>) {
     val facturas: List<Factura>
     val apuntes: List<Apunte>
+
+    /** Cobros que en el ordenador todavía constan, pero que ya se han deshecho en este móvil. */
+    val deshaciendo: Set<String>
     private val porUid: Map<String, Factura>
     private val porCliente: Map<String?, List<Factura>>
 
@@ -73,7 +76,9 @@ class Cartera(val foto: Foto, ordenes: List<Orden>) {
         fun sumar(factura: String, importe: Importe) = porLlegar.merge(factura, importe, Importe::plus)
         estados.filter { it.second == EstadoApunte.POR_LLEGAR }.forEach { (o, _) -> sumar(o.factura.uid, o.importe) }
         // Deshecho en el móvil, pero en el ordenador todavía consta
-        deshechos.distinctBy { it.cobro }.forEach { d -> enOrdenador[d.cobro]?.takeIf { !it.anulado }?.let { sumar(d.factura.uid, -it.importe) } }
+        val porDeshacer = deshechos.distinctBy { it.cobro }.filter { enOrdenador[it.cobro]?.anulado == false }
+        porDeshacer.forEach { d -> sumar(d.factura.uid, -enOrdenador.getValue(d.cobro).importe) }
+        deshaciendo = porDeshacer.mapTo(HashSet()) { it.cobro }
 
         facturas = foto.facturas.map { f -> porLlegar[f.uid]?.let { f.copy(porLlegar = it) } ?: f }
         porUid = facturas.associateBy { it.uid }

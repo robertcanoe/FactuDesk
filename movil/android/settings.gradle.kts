@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "FactuDeskMovil"
 
 // El orden es la regla: el dominio no conoce a nadie, los datos conocen el dominio y la app conoce a los dos
-include(":dominio", ":datos")
+include(":dominio", ":datos", ":app")

@@ -1,0 +1,75 @@
+using FactuDesk.Dominio.Cobros;
+using FactuDesk.Enlace.Cifrado;
+using FactuDesk.Infraestructura.BaseDatos;
+
+namespace FactuDesk.Enlace.Pruebas;
+
+/// <summary>
+/// La mitad del ordenador en la prueba de la cadena entera; la otra mitad es la app. Las lanza movil/punta-a-punta.sh, por orden, con el servidor ya en
+/// marcha: <c>PUNTA_A_PUNTA</c> es la carpeta de trabajo y <c>SERVIDOR</c> su dirección.
+/// </summary>
+public class PuntaAPunta
+{
+    private static string Carpeta => Environment.GetEnvironmentVariable("PUNTA_A_PUNTA") ?? throw new InvalidOperationException("Se lanza con movil/punta-a-punta.sh");
+
+    private static string Servidor => Environment.GetEnvironmentVariable("SERVIDOR")!;
+
+    /// <summary>Cómo ve el móvil al servidor. Desde un emulador no es la misma dirección.</summary>
+    private static string VistoDesdeElMovil => Environment.GetEnvironmentVariable("SERVIDOR_DESDE_EL_MOVIL") ?? Servidor;
+
+    private static string Datos => Path.Combine(Carpeta, "FactuDeskPruebasDatos");
+
+    private readonly ConsolaDePrueba _consola = new();
+    private readonly RelojMovil _reloj = new() { Ahora = new(2027, 4, 30, 10, 0, 0, TimeSpan.FromHours(2)) };
+
+    private async Task<string> OrdenAsync(params string[] args)
+    {
+        var salida = await new Ordenes(new EntornoEnlace { CarpetaLocal = Carpeta, Protector = Ordenador.Protector, Consola = _consola, Reloj = _reloj, EntrePreguntas = TimeSpan.FromMilliseconds(200) })
+            .EjecutarAsync(args, TestContext.Current.CancellationToken);
+        var texto = _consola.Tomar();
+        TestContext.Current.SendDiagnosticMessage($"{string.Join(' ', args)}\n{texto}");
+        Assert.Equal(0, salida);
+        return texto;
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Uno_FactuDesk_publica_y_ensena_el_codigo()
+    {
+        // Los datos los hace el código congelado de FactuDesk, con sus PDF de verdad
+        using (var e = Escenarios.JuegoDeDatos(new Infraestructura.Pdf.GeneradorPdf()))
+        {
+            var (ruta, clave) = e.Copiar();
+            Directory.CreateDirectory(Datos);
+            File.Move(ruta, Path.Combine(Datos, "facturacion.db"));
+            File.WriteAllBytes(Path.Combine(Datos, "clave.dat"), Ordenador.Protector.Proteger(clave));
+        }
+
+        await OrdenAsync("activar", Servidor + "/", "--sustituir");
+        // «emparejar» se queda esperando al móvil. Aquí se deja el código escrito para que lo lea él
+        _consola.AlVerElQr = qr =>
+        {
+            var c = CodigoConexion.Leer(qr);
+            File.WriteAllText(Path.Combine(Carpeta, "codigo.txt"), c with { Servidor = new Uri(VistoDesdeElMovil) } is var visto ? visto.Texto : "");
+            return Task.CompletedTask;
+        };
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var emparejar = new Ordenes(new EntornoEnlace { CarpetaLocal = Carpeta, Protector = Ordenador.Protector, Consola = _consola, Reloj = _reloj, EntrePreguntas = TimeSpan.FromMilliseconds(200) }).EjecutarAsync(["emparejar"], limite.Token);
+        while (!File.Exists(Path.Combine(Carpeta, "codigo.txt"))) await Task.Delay(50, TestContext.Current.CancellationToken);
+        await limite.CancelAsync(); // El código sigue valiendo diez minutos aunque se cierre la ventana
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => emparejar);
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Dos_FactuDesk_tiene_el_cobro_que_se_apunto_en_el_movil()
+    {
+        Assert.Contains("orden", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
+        Assert.Contains("Móviles conectados", await OrdenAsync("estado"), StringComparison.Ordinal);
+        using var bd = new BaseDatosSqlite(Path.Combine(Datos, "facturacion.db"), Ordenador.Protector.Desproteger(File.ReadAllBytes(Path.Combine(Datos, "clave.dat"))), _reloj);
+        using var e = new Entorno(conDatos: false, bd: bd, reloj: _reloj);
+        var f = e.Factura("F-2027-0008");
+        var cobro = e.Cobros.De(f.Id).Single();
+        Assert.Equal((100m, ClaseCobro.Cobro, "Apuntado en el móvil"), (cobro.Importe, cobro.Clase, cobro.Referencia));
+        Assert.Equal((430m, 1093m), (f.Pendiente, e.Pendiente()));
+        Assert.True(e.Integridad.Comprobar().Correcto);
+    }
+}

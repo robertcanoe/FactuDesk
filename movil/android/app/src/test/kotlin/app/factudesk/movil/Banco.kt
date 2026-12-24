@@ -1,0 +1,249 @@
+package app.factudesk.movil
+
+import android.app.Application
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.core.view.drawToBitmap
+import androidx.fragment.app.FragmentActivity
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import app.factudesk.movil.pdf.DibujantePdf
+import app.factudesk.movil.seguridad.ClavePerdidaException
+import app.factudesk.movil.seguridad.Cofre
+import app.factudesk.movil.seguridad.HayQueIdentificarseException
+import app.factudesk.movil.seguridad.Identificacion
+import app.factudesk.movil.seguridad.Identificador
+import app.factudesk.movil.sesion.Ajustes
+import app.factudesk.movil.sesion.SegundoPlano
+import app.factudesk.movil.sesion.Sesion
+import app.factudesk.movil.ui.Raiz
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.time.Duration
+import java.util.concurrent.TimeUnit
+import javax.crypto.AEADBadTagException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
+import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowLooper
+
+/** Imita el almacén de claves del teléfono: lo que cierra uno no lo abre otro, y puede pedir que se identifiquen antes. */
+class CofreDePrueba(private val nombre: String, var identificado: Boolean = true) : Cofre {
+    var perdida = false
+    private var sal = 0
+
+    override fun cerrar(contenido: ByteArray): ByteArray {
+        if (!identificado) throw HayQueIdentificarseException()
+        perdida = false
+        return "$nombre|${++sal}|".encodeToByteArray() + contenido.map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
+    }
+
+    override fun abrir(cerrado: ByteArray): ByteArray {
+        if (perdida) throw ClavePerdidaException()
+        if (!identificado) throw HayQueIdentificarseException()
+        val texto = cerrado.toString(Charsets.ISO_8859_1)
+        if (!texto.startsWith("$nombre|")) throw AEADBadTagException()
+        val desde = texto.indexOf('|', nombre.length + 1) + 1
+        return cerrado.copyOfRange(desde, cerrado.size).map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
+    }
+
+    override fun destruir() {
+        perdida = true
+    }
+}
+
+class IdentificadorDePrueba(var respuesta: Identificacion = Identificacion.Correcta, var bloqueo: Boolean = true) : Identificador {
+    var preguntas = 0
+
+    override fun hayBloqueoDePantalla() = bloqueo
+
+    override suspend fun identificar(actividad: FragmentActivity, titulo: String): Identificacion {
+        preguntas++
+        return respuesta
+    }
+}
+
+class SegundoPlanoDePrueba : SegundoPlano {
+    val pedidos = mutableListOf<String>()
+
+    override fun enviar() {
+        pedidos += "enviar"
+    }
+
+    override fun cadaRato() {
+        pedidos += "cada rato"
+    }
+
+    override fun parar() {
+        pedidos += "parar"
+    }
+}
+
+/** Fuera de Android no se pueden dibujar los PDF: se comprueba que llega el de verdad y se devuelve una hoja en blanco. */
+class DibujanteDePrueba : DibujantePdf {
+    var recibido: ByteArray? = null
+
+    override suspend fun paginas(pdf: ByteArray, ancho: Int): List<Bitmap> {
+        recibido = pdf
+        return listOf(Bitmap.createBitmap(ancho, ancho * 297 / 210, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) })
+    }
+}
+
+/** La app entera con el teléfono imitado. */
+class Piezas(val carpeta: File = Files.createTempDirectory("app").toFile(), contexto: Context = ApplicationProvider.getApplicationContext()) : Contenedor {
+    override val ajustes = Ajustes(contexto)
+    override val identificador = IdentificadorDePrueba()
+    override val dibujante = DibujanteDePrueba()
+    val datos = CofreDePrueba("datos")
+    val conexion = CofreDePrueba("conexion")
+    val segundoPlano = SegundoPlanoDePrueba()
+    var transcurrido: Duration = Duration.ZERO
+    override val sesion = Sesion(
+        carpeta, ajustes, datos, conexion, CoroutineScope(SupervisorJob() + Dispatchers.Main), Dispatchers.Main, nombreDelMovil = "Samsung de prueba", esperaEjemplo = Duration.ofMillis(1),
+        transcurrido = {
+            transcurrido += Duration.ofSeconds(1)
+            transcurrido
+        },
+        segundoPlano = segundoPlano,
+    )
+}
+
+typealias Regla = AndroidComposeTestRule<ActivityScenarioRule<FragmentActivity>, FragmentActivity>
+
+/** Las pruebas necesitan una ventana cualquiera, y Android solo abre las que constan en el manifiesto. */
+class VentanaDePrueba : TestRule {
+    override fun apply(base: Statement, description: Description) = object : Statement() {
+        override fun evaluate() {
+            val app = ApplicationProvider.getApplicationContext<Application>()
+            Shadows.shadowOf(app.packageManager).addOrUpdateActivity(
+                ActivityInfo().apply {
+                    packageName = app.packageName
+                    name = FragmentActivity::class.java.name
+                    theme = R.style.Theme_FactuDesk
+                },
+            )
+            base.evaluate()
+        }
+    }
+}
+
+fun regla(): Regla = createAndroidComposeRule<FragmentActivity>()
+
+/** La ventana, la app y, si algo falla, una foto de lo que se veía. */
+fun reglas(app: Regla): RuleChain = RuleChain.outerRule(VentanaDePrueba()).around(app).around(object : TestWatcher() {
+    override fun failed(e: Throwable, description: Description) = app.capturar("fallos/${description.methodName}")
+})
+
+fun Regla.abrir(piezas: Piezas) {
+    setContent { Raiz(piezas) }
+    waitForIdle()
+}
+
+/** Abre la app con los datos de ejemplo, como quien la prueba por primera vez. */
+fun Regla.abrirEjemplo(piezas: Piezas = Piezas()): Piezas {
+    abrir(piezas)
+    tocar("Probar con datos de ejemplo")
+    esperar("Pendiente de cobro")
+    return piezas
+}
+
+fun Regla.esperar(texto: String, parte: Boolean = false) = hasta { onAllNodesWithText(texto, parte).fetchSemanticsNodes().isNotEmpty() }
+
+/** Espera a que ocurra algo, dejando que pase el tiempo en el teléfono imitado. */
+fun Regla.hasta(ocurre: () -> Boolean) {
+    waitUntil(10_000) {
+        ShadowLooper.idleMainLooper(50, TimeUnit.MILLISECONDS)
+        waitForIdle()
+        ocurre()
+    }
+}
+
+/** Espera a que se vaya el aviso de abajo, que tapa lo que tiene detrás. */
+fun Regla.sinAviso() {
+    mainClock.advanceTimeBy(11_000)
+    waitForIdle()
+}
+
+fun Regla.tocar(texto: String, parte: Boolean = false) {
+    buscar(texto, parte)
+    val n = onAllNodesWithText(texto, parte).onLast()
+    if (n.fetchSemanticsNode().ancestros().any { SemanticsActions.ScrollBy in it.config }) n.performScrollTo()
+    n.performClick()
+    waitForIdle()
+}
+
+/** Baja por la lista hasta encontrarlo, como quien la recorre con el dedo. */
+fun Regla.buscar(texto: String, parte: Boolean = false) {
+    waitForIdle()
+    if (onAllNodesWithText(texto, parte).fetchSemanticsNodes().isEmpty()) {
+        val listas = onAllNodes(hasScrollToNodeAction())
+        if (listas.fetchSemanticsNodes().isNotEmpty()) listas.onLast().performScrollToNode(hasText(texto, parte))
+    }
+    esperar(texto, parte)
+}
+
+fun Regla.atras() {
+    Espresso.pressBack()
+    waitForIdle()
+}
+
+fun Regla.onAllNodesPorTexto(texto: String) = onAllNodesWithText(texto)
+
+fun Regla.tocarUltimo(texto: String) {
+    onAllNodesWithText(texto).onLast().performClick()
+    waitForIdle()
+}
+
+fun Regla.noEsta(texto: String, parte: Boolean = false) {
+    waitForIdle()
+    onAllNodesWithText(texto, parte).assertCountEquals(0)
+}
+
+fun suma(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+fun CoroutineScope.lanzar(que: suspend () -> Unit) = launch { que() }
+
+fun Regla.tocarIcono(descripcion: String) {
+    onNodeWithContentDescription(descripcion).performClick()
+    waitForIdle()
+}
+
+private fun SemanticsNode.ancestros(): Sequence<SemanticsNode> = generateSequence(parent) { it.parent }
+
+/** Guarda lo que se ve en build/capturas. */
+fun Regla.capturar(nombre: String, conTexto: String? = null) {
+    waitForIdle()
+    val archivo = File(System.getProperty("capturas")!!, "$nombre.png").apply { parentFile!!.mkdirs() }
+    // Los menús y las preguntas son otra ventana: se elige por algo que solo esté en ella
+    val raiz = onAllNodes(if (conTexto == null) isRoot() else isRoot() and hasAnyDescendant(hasText(conTexto, substring = true))).onLast()
+    val vista = (raiz.fetchSemanticsNode().root as ViewRootForTest).view.rootView
+    FileOutputStream(archivo).use { vista.drawToBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+}

@@ -112,11 +112,13 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
             var f = buscar(o) ?: return Motivo.FACTURA_NO_COBRABLE
             if (f.numero == LA_QUE_YA_ESTABA_COBRADA && f.cobros.isEmpty()) f = anadir(f, PaqueteFacturas.CobroPublicado(UUID.randomUUID().toString(), ClaseCobro.COBRO, hoy, f.aPagar, "Transferencia", null, false, null, false))
             val (importe, fecha) = o.importe!! to o.fecha!!
+            // Si ya constaba cobrada del todo, lo que se preguntó fue precisamente si era el mismo cobro
+            val yaSeSabe = aceptada == Motivo.POSIBLE_REPETIDO || (f.aPagar <= f.cobrado && aceptada == Motivo.SUPERA_LO_PENDIENTE)
             when {
                 f.estado == PaqueteFacturas.Estado.ANULADA -> return Motivo.FACTURA_NO_COBRABLE
                 fecha > hoy -> return Motivo.FECHA_FUTURA
                 importe > max(f.aPagar - f.cobrado, 0) && aceptada != Motivo.SUPERA_LO_PENDIENTE -> return Motivo.SUPERA_LO_PENDIENTE
-                aceptada != Motivo.POSIBLE_REPETIDO && f.cobros.any { !it.anulado && !it.delMovil && it.importe == importe && abs(it.fecha.toEpochDay() - fecha.toEpochDay()) <= 3 } -> return Motivo.POSIBLE_REPETIDO
+                !yaSeSabe && f.cobros.any { !it.anulado && !it.delMovil && it.importe == importe && abs(it.fecha.toEpochDay() - fecha.toEpochDay()) <= 3 } -> return Motivo.POSIBLE_REPETIDO
             }
             anadir(f, PaqueteFacturas.CobroPublicado(o.uid, ClaseCobro.COBRO, fecha, importe, resumen.formasPago.firstOrNull { it.id == o.formaPago }?.nombre, o.nota, false, null, true))
             return null

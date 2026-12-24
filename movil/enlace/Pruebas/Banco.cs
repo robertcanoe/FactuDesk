@@ -212,9 +212,9 @@ internal sealed class MovilDePrueba(CodigoConexion codigo) : IDisposable
 internal static class Escenarios
 {
     /// <summary>El juego de datos completo de §2, el 30/04/2027: diez facturas, dos correcciones, una anulada y cinco cobros.</summary>
-    public static Entorno JuegoDeDatos()
+    public static Entorno JuegoDeDatos(IGeneradorPdf? pdf = null)
     {
-        var e = new Entorno();
+        var e = new Entorno(pdf: pdf);
         var f1 = e.Emitir("2027-01-12", e.Norte, [e.Linea("1", "600")], "2026-12-20");
         var f2 = e.Emitir("2027-01-20", e.Marta, [e.Linea("1", "250")]);
         e.Cobrar(f2.Id, "2027-01-20", "302.50");

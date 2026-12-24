@@ -19,7 +19,7 @@ value class Importe(val centimos: Long) : Comparable<Importe> {
     val esNegativo get() = centimos < 0
 
     /** «1.234,56 €», siempre con el punto de los miles y sin partirse entre dos líneas. */
-    val texto: String get() = "$cifras €"
+    val texto: String get() = "$cifras\u00A0€"
 
     /** «1.234,56». */
     val cifras: String
@@ -29,7 +29,7 @@ value class Importe(val centimos: Long) : Comparable<Importe> {
         }
 
     /** «1.235 €», para gráficos y cifras grandes. */
-    val redondeado: String get() = "${euros()} €"
+    val redondeado: String get() = "${euros()}\u00A0€"
 
     private fun euros(): String {
         val enteros = (absoluto.centimos + 50) / 100
@@ -47,7 +47,7 @@ value class Importe(val centimos: Long) : Comparable<Importe> {
          * El último separador, si le siguen una o dos cifras, son los decimales.
          */
         fun leer(texto: String): Importe? {
-            val limpio = texto.replace("€", "").replace(" ", "").replace(" ", "")
+            val limpio = texto.filterNot { it == '€' || it.isWhitespace() || it == '\u00A0' }
             val conMiles = Regex("""\d{1,3}(\.\d{3})+(,\d{0,2})?""").matches(limpio)
             val (euros, decimales) = ESCRITO.matchEntire(if (conMiles) limpio.replace(".", "") else limpio)?.destructured ?: return null
             return Importe(euros.toLong() * 100 + decimales.padEnd(2, '0').toLong())

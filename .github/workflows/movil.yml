@@ -80,6 +80,14 @@ jobs:
         run: dotnet test --solution movil/enlace/Enlace.slnx -c Release --no-build
         env:
           SEMILLAS: 40
+      - uses: actions/setup-java@v5
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 'La cadena entera, sin teléfono: FactuDesk 1.0, el Enlace, el servidor y la app'
+        if: runner.os == 'Linux'
+        run: movil/punta-a-punta.sh
       - name: El programa de verdad, con el cifrado y el programador de tareas de Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -87,3 +95,96 @@ jobs:
           dotnet build src/FactuDesk.Escritorio -c Release
           if ($LASTEXITCODE) { exit 1 }
           movil/enlace/comprobar-en-windows.ps1 -Enlace (Resolve-Path movil/enlace/Enlace/bin/Release/net10.0/FactuDeskEnlace.exe) -Trabajo "$env:RUNNER_TEMP/enlace"
+
+  android:
+    name: App
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil/android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Reglas, datos y pantallas, contra el servidor de verdad
+        run: ./gradlew --console=plain :dominio:test :datos:test :app:testDebugUnitTest
+        env:
+          SEMILLAS: 60
+      - name: Lint, y nada de Java que no exista en Android 9
+        run: |
+          ./gradlew --console=plain :app:lintDebug
+          python3 comprobar_api.py "$ANDROID_HOME/platforms/android-37.2/data/api-versions.xml" 28 dominio/build/classes/kotlin/main datos/build/classes/kotlin/main
+      # Se compila para saber que se puede. No se publica: ni aquí ni en ningún sitio, porque el repositorio es público
+      - name: La versión final, reducida y sin firmar
+        run: |
+          ./gradlew --console=plain :app:assembleRelease
+          ls -l app/build/outputs/apk/release
+      # Solo imágenes, con datos inventados
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: capturas-app
+          path: movil/android/app/build/capturas
+          retention-days: 5
+
+  emulador:
+    name: App instalada en Android ${{ matrix.nombre }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 28, nombre: 9, imagen: google_apis }
+          - { api: 36, nombre: 16, imagen: google_apis }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+      - name: Permitir la virtualización
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Preparar la app y FactuDesk mientras arranca el teléfono
+        run: |
+          movil/android/emulador.sh ${{ matrix.api }} ${{ matrix.imagen }} &
+          dotnet build movil/enlace/Enlace.slnx -c Release
+          (cd movil/android && ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest)
+          wait %1
+      - name: Instalarla y usarla
+        run: cd movil/android && ./gradlew --console=plain :app:connectedDebugAndroidTest
+      - name: 'La cadena entera: FactuDesk 1.0, el Enlace, el servidor y la app instalada'
+        run: movil/punta-a-punta.sh emulador
+      - name: Guardar las fotos
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/fotos"
+          adb pull /sdcard/Android/data/app.factudesk.movil.pruebas/cache/fotos "$RUNNER_TEMP/fotos" || true
+          adb logcat -d -t 3000 "*:W" > "$RUNNER_TEMP/fotos/logcat.txt" || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: fotos-android-${{ matrix.nombre }}
+          path: ${{ runner.temp }}/fotos
+          retention-days: 5

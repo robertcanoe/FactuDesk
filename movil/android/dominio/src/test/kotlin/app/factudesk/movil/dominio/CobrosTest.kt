@@ -101,7 +101,7 @@ class CobrosTest {
         fun no(importe: String?, fecha: String = "2027-04-30", de: Factura = f) = ReglasCobro.impedimento(de, importe?.let(::euros), dia(fecha), HOY)
         assertNull(no("407"))
         assertNull(no("0,01"))
-        assertEquals("Es más de lo que se debe: quedan 407,00 €. Si te han pagado de más, apúntalo en el ordenador.", no("407,01"))
+        assertEquals("Es más de lo que se debe: quedan 407,00\u00A0€. Si te han pagado de más, apúntalo en el ordenador.", no("407,01"))
         assertEquals("Escribe el importe.", no(null))
         assertEquals("Escribe el importe.", no("0"))
         assertNotNull(no("10", "2027-05-01"))
@@ -111,7 +111,7 @@ class CobrosTest {
         val conOtro = Cartera(foto(f), listOf(cobrar("x", f, "400"))).factura(f.uid)!!
         assertNotNull(no("8", de = conOtro))
         assertNull(no("7", de = conOtro))
-        assertEquals("Quedarán pendientes 3,00 €.", ReglasCobro.efecto(conOtro, euros("4")))
+        assertEquals("Quedarán pendientes 3,00\u00A0€.", ReglasCobro.efecto(conOtro, euros("4")))
         assertEquals("Quedará cobrada del todo.", ReglasCobro.efecto(conOtro, euros("7")))
     }
 

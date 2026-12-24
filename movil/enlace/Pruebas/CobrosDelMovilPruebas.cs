@@ -91,6 +91,30 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
     });
 
     [Fact]
+    public Task Si_dice_que_le_han_pagado_dos_veces_no_se_le_pregunta_otra_cosa() => ConAsync(async (pc, m) =>
+    {
+        pc.F.Cobrar(pc.F.Factura("F-2027-0007").Id, "2027-04-30", "407");
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30"));
+        await pc.PasarAsync();
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar));
+        await ComprobarAsync(pc, m, "786", ("F-2027-0007", "-407", SituacionCobro.ADevolver));
+        Responde(m, o, EstadoOperacion.Aplicada);
+    });
+
+    [Fact]
+    public Task Si_aun_se_debe_algo_son_dos_preguntas_distintas() => ConAsync(async (pc, m) =>
+    {
+        pc.F.Cobrar(pc.F.Factura("F-2027-0007").Id, "2027-04-30", "300");
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "300", "2027-04-30"));
+        await pc.PasarAsync();
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar)); // «Sí, son más de los 107 que quedan»
+        await ComprobarAsync(pc, m, "893");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido); // Pero ya hay otro igual, y eso aún no se le ha dicho
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar));
+        await ComprobarAsync(pc, m, "786", ("F-2027-0007", "-193", SituacionCobro.ADevolver));
+    });
+
+    [Fact]
     public Task M05_y_M06_Posible_repetido_y_el_usuario_dice_que_es_otro() => ConAsync(async (pc, m) =>
     {
         pc.F.Cobrar(pc.F.Factura("F-2027-0008").Id, "2027-04-29", "100");

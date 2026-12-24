@@ -78,7 +78,9 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
         if (fecha > reloj.Hoy) return Duda(MotivoOperacion.FechaFutura);
         var importe = Serializacion.Euros(centimos);
         if (importe > Math.Max(f.Pendiente, 0) && !a.Aceptadas.Contains(MotivoOperacion.SuperaLoPendiente)) return Duda(MotivoOperacion.SuperaLoPendiente);
-        if (!a.Aceptadas.Contains(MotivoOperacion.PosibleRepetido) && s.Cobros.DeFactura(f.Id).Any(c => EsElMismo(c, importe, fecha, a.Dispositivo))) return Duda(MotivoOperacion.PosibleRepetido);
+        // Si ya constaba cobrada del todo, lo que se preguntó fue precisamente si era el mismo cobro
+        var yaSeSabe = a.Aceptadas.Contains(MotivoOperacion.PosibleRepetido) || (f.Pendiente <= 0 && a.Aceptadas.Contains(MotivoOperacion.SuperaLoPendiente));
+        if (!yaSeSabe && s.Cobros.DeFactura(f.Id).Any(c => EsElMismo(c, importe, fecha, a.Dispositivo))) return Duda(MotivoOperacion.PosibleRepetido);
 
         try
         {

@@ -24,7 +24,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /** Habla con el servidor de verdad. */
-class BuzonHttp(servidor: String, private val credencial: Credencial, private val http: OkHttpClient = cliente()) : Buzon {
+class BuzonHttp(servidor: String, private val credencial: Credencial) : Buzon {
     private val base = servidor.toHttpUrl()
 
     override suspend fun paquetes(): List<PaqueteEnBuzon> = leer<Lista>(pedir("GET", "v1/paquetes").cuerpo).paquetes.map { PaqueteEnBuzon(it.nombre, it.version, it.suma) }
@@ -46,7 +46,7 @@ class BuzonHttp(servidor: String, private val credencial: Credencial, private va
     private suspend fun pedir(metodo: String, ruta: String, cuerpo: RequestBody? = null, suma: String? = null): Respuesta {
         val peticion = Request.Builder().url(base.resolve(ruta)!!).method(metodo, cuerpo).header("Authorization", "Bearer ${credencial.id}.${credencial.secreto}")
         suma?.let { peticion.header("X-Suma", it) }
-        return http.pedir(peticion.build())
+        return CLIENTE.pedir(peticion.build())
     }
 
     @Serializable
@@ -59,7 +59,7 @@ class BuzonHttp(servidor: String, private val credencial: Credencial, private va
         private val BYTES = "application/octet-stream".toMediaType()
 
         /** Sin redirecciones, para que la credencial no acabe en otro sitio. Los sitios sin cifrar solo valen si son este mismo aparato. */
-        fun cliente(): OkHttpClient = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT))
+        private val CLIENTE: OkHttpClient = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT))
             .connectTimeout(Duration.ofSeconds(15)).readTimeout(Duration.ofSeconds(30)).callTimeout(Duration.ofSeconds(90))
             .addInterceptor { c ->
                 val url = c.request().url
@@ -68,9 +68,9 @@ class BuzonHttp(servidor: String, private val credencial: Credencial, private va
             }.build()
 
         /** Registra este móvil con el código del QR. Repetirlo con la misma credencial vale, por si se cortó la conexión. */
-        suspend fun registrar(codigo: CodigoConexion, credencial: Credencial, nombreCifrado: ByteArray, http: OkHttpClient = cliente()) {
+        suspend fun registrar(codigo: CodigoConexion, credencial: Credencial, nombreCifrado: ByteArray) {
             val cuerpo = Json.encodeToString(Alta(codigo.codigo, credencial.id, credencial.huella, Base64.getEncoder().encodeToString(nombreCifrado)))
-            http.pedir(Request.Builder().url(codigo.servidor.toHttpUrl().resolve("v1/dispositivos")!!).post(cuerpo.toRequestBody("application/json".toMediaType())).build())
+            CLIENTE.pedir(Request.Builder().url(codigo.servidor.toHttpUrl().resolve("v1/dispositivos")!!).post(cuerpo.toRequestBody("application/json".toMediaType())).build())
         }
     }
 }

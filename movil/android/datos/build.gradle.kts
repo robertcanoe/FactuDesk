@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.android.lint) // Avisa si se usa algo de Java que no existe en Android 9
     alias(libs.plugins.kotlin.serialization)
+    `java-test-fixtures` // El servidor de verdad para las pruebas, que también usa la app
 }
 
 // Tampoco usa Android: así se prueba entero en un ordenador, y contra el servidor de verdad
@@ -14,6 +16,7 @@ dependencies {
     api(libs.coroutines.core)
     implementation(libs.serialization.json)
     implementation(libs.okhttp)
+    testFixturesImplementation(libs.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
 }

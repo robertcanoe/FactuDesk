@@ -18,7 +18,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ### M2 · Estructura
 
-- [ ] Proyecto de Android con sus tres capas, servidor y Enlace: compilan y se prueban
+- [x] Proyecto de Android con sus tres capas, servidor y Enlace: compilan y se prueban
 - [ ] Integración continua para los tres
 
 ### M3 · Contrato y cifrado

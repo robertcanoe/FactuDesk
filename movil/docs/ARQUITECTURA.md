@@ -127,7 +127,7 @@ Solo los cobros se escriben en dos sitios, así que solo ahí puede haber confli
 | 5 | ¿Hay un cobro apuntado en el ordenador o desde otro móvil en esa factura, del mismo importe y con tres días o menos de diferencia? | **Por revisar**: quizá es el mismo |
 | 6 | Si no | Se apunta |
 
-**«Por revisar» no cambia ningún importe.** La duda **se resuelve en el móvil**: «Esta factura ya consta cobrada. ¿Es el mismo cobro?». Es un cambio sobre el diseño anterior, que lo preguntaba en el ordenador; así el Enlace no necesita ventanas y se contesta donde se sabe la respuesta.
+**«Por revisar» no cambia ningún importe.** Se pregunta una cosa cada vez, y no se vuelve a preguntar lo ya contestado. La duda **se resuelve en el móvil**: «Esta factura ya consta cobrada. ¿Es el mismo cobro?». Es un cambio sobre el diseño anterior, que lo preguntaba en el ordenador; así el Enlace no necesita ventanas y se contesta donde se sabe la respuesta.
 
 Mirar lo que se debe y apuntar el cobro ocurre en la misma transacción: entre una cosa y otra no se puede colar un cobro hecho en el ordenador.
 

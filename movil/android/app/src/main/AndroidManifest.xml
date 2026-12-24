@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Solo para leer el código que enseña el ordenador. Se pide en ese momento, y también se puede pegar -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <application
+        android:name=".FactuDeskApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/sin_copias"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/idiomas"
+        android:networkSecurityConfig="@xml/red"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.FactuDesk.Arranque"
+        tools:targetApi="33">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Entrega el PDF solo a la app que se elige al compartir, sin escribirlo en claro en el teléfono -->
+        <provider
+            android:name=".pdf.ProveedorPdf"
+            android:authorities="${applicationId}.pdf"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

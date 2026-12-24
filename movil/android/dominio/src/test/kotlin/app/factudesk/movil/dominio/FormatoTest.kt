@@ -22,6 +22,7 @@ class FormatoTest {
             assertEquals("hoy, 0:30", Formato.cuando(noche, LocalDate.of(2027, 6, 15)))
             assertEquals("ayer, 0:30", Formato.cuando(noche, LocalDate.of(2027, 6, 16)))
             assertEquals("el 15/06/2027, 0:30", Formato.cuando(noche, LocalDate.of(2027, 6, 20)))
+            assertEquals(listOf("del 15/06/2027, 0:30", "de ayer, 0:30"), listOf(20, 16).map { Formato.deCuando(noche, LocalDate.of(2027, 6, it)) })
             val reloj = object : Reloj {
                 override fun ahora() = noche
             }
@@ -40,8 +41,8 @@ class FormatoTest {
 
     @Test
     fun `Compara sin dividir entre cero`() {
-        assertEquals("+50 %", Formato.variacion(euros("150"), euros("100")))
-        assertEquals("−25 %", Formato.variacion(euros("75"), euros("100")))
+        assertEquals("+50\u00A0%", Formato.variacion(euros("150"), euros("100")))
+        assertEquals("−25\u00A0%", Formato.variacion(euros("75"), euros("100")))
         assertEquals("igual", Formato.variacion(euros("100"), euros("100")))
         assertNull(Formato.variacion(euros("100"), Importe.CERO))
         assertNull(Formato.variacion(euros("100"), euros("-20")))

@@ -1,0 +1,33 @@
+package app.factudesk.movil.sesion
+
+import android.os.SystemClock
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Cierra los datos cuando la app lleva un rato sin verse, y los pone al día cuando vuelve. */
+class Cerrojo(private val sesion: Sesion, private val ajustes: Ajustes, private val milisegundos: () -> Long = SystemClock::elapsedRealtime) : DefaultLifecycleObserver {
+    private var cuentaAtras: Job? = null
+    private var salio: Long? = null
+
+    override fun onStop(owner: LifecycleOwner) {
+        salio = milisegundos()
+        val espera = ajustes.preferencias.value.bloqueo.segundos * 1_000
+        cuentaAtras = owner.lifecycleScope.launch {
+            delay(espera)
+            sesion.bloquear()
+        }
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        cuentaAtras?.cancel()
+        // Con el teléfono dormido la cuenta atrás se para: se mira también cuánto ha pasado de verdad
+        val fuera = salio?.let { milisegundos() - it } ?: return
+        salio = null
+        if (fuera >= ajustes.preferencias.value.bloqueo.segundos * 1_000) sesion.bloquear()
+        owner.lifecycleScope.launch { sesion.sincronizar() }
+    }
+}

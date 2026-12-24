@@ -48,6 +48,9 @@ object Formato {
         } + ", ${hora(t)}"
     }
 
+    /** «de ayer, 20:30» o «del 12/06/2027, 9:05». */
+    fun deCuando(t: Instant, hoy: LocalDate) = "de ${cuando(t, hoy)}".replace("de el ", "del ")
+
     /** «vence hoy», «venció hace 11 días», «vence en 3 días». */
     fun vencimiento(vence: LocalDate, hoy: LocalDate): String {
         val dias = ChronoUnit.DAYS.between(hoy, vence).toInt()
@@ -66,13 +69,13 @@ object Formato {
     fun plural(n: Int, uno: String, varios: String) = "$n ${if (n == 1) uno else varios}"
 
     /** «12,5 %» a partir de «12.5». */
-    fun porcentaje(texto: String) = texto.replace('.', ',') + " %"
+    fun porcentaje(texto: String) = texto.replace('.', ',') + "\u00A0%"
 
     /** «+12 %», «−3 %» o nulo si no hay con qué comparar. */
     fun variacion(ahora: Importe, antes: Importe): String? {
         if (!antes.esPositivo) return null
         val p = Math.round((ahora - antes).centimos * 100.0 / antes.centimos)
-        return if (p > 0) "+$p %" else if (p < 0) "−${-p} %" else "igual"
+        return if (p > 0) "+$p\u00A0%" else if (p < 0) "−${-p}\u00A0%" else "igual"
     }
 
     /** Sin acentos ni mayúsculas, para buscar «cordoba» y encontrar «Córdoba». */

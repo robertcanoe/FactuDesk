@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lo único que hay antes de que Compose dibuje: el fondo y el icono al abrir -->
+    <style name="Theme.FactuDesk" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+    <style name="Theme.FactuDesk.Arranque" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fondo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_marca</item>
+        <item name="postSplashScreenTheme">@style/Theme.FactuDesk</item>
+    </style>
+</resources>

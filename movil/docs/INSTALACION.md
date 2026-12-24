@@ -50,26 +50,15 @@ Ya está [montado en tu cuenta de Cloudflare](ALOJAMIENTO.md), gratis y vacío d
 
 ### 2.2 El Enlace, en el ordenador de FactuDesk
 
-Con la misma cuenta de Windows con la que usas FactuDesk. Para compilarlo hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download):
+Con la misma cuenta de Windows con la que usas FactuDesk, doble clic en `FactuDeskEnlace-win-Setup.exe`. No pide permisos de administrador ni hay que instalar nada más. Como tampoco lleva una firma comprada, Windows avisa igual que con [FactuDesk](../../docs/INSTALACION.md#instalar).
 
-```text
-git clone https://github.com/robertcanoe/FactuDesk.git
-cd FactuDesk
-dotnet publish movil\enlace\Enlace -c Release -o %LOCALAPPDATA%\FactuDeskEnlace\programa
-cd %LOCALAPPDATA%\FactuDeskEnlace\programa
-```
+Al terminar se abre solo y lleva de la mano, en cuatro pasos: la dirección del servidor, la clave de instalación (la crea él y la deja copiada para pegarla en Cloudflare), que se ponga al día solo cada 15 minutos, y el QR para el móvil. Se puede cerrar en cualquiera y volver a abrirlo desde el menú Inicio, donde se llama **FactuDesk Enlace**. Después de la primera vez es un menú.
 
-Después, una sola vez:
-
-| Escribe | Qué hace |
-|---|---|
-| `FactuDeskEnlace activar https://tu-servidor` | Pide la clave de instalación, crea la clave de cifrado y publica tus datos, cifrados |
-| `FactuDeskEnlace emparejar` | Enseña el QR para el móvil |
-| `FactuDeskEnlace programar` | Desde ahora se pone al día solo cada 15 minutos |
+Si no tienes el instalador, lo crea `dotnet run movil/enlace/publicar.cs`, con el [SDK de .NET 10](https://dotnet.microsoft.com/download). Como el de FactuDesk, no se publica en ningún sitio.
 
 **Haz antes una copia de seguridad en FactuDesk**, y empieza con la [edición de pruebas](../../docs/INSTALACION.md#dos-ediciones). Si tienes las dos ediciones, añade `--edicion pruebas` o `--edicion real`.
 
-Otras órdenes: `sincronizar`, `estado`, `desconectar`, `borrar-nube` y `desprogramar`. `FactuDeskEnlace ayuda` las explica.
+Todo lo del menú se puede hacer también escribiendo órdenes: `FactuDeskEnlace ayuda` las explica. El programa está en `%LOCALAPPDATA%\FactuDeskEnlace\current`.
 
 ### 2.3 Antes de usarla con clientes de verdad
 
@@ -82,7 +71,7 @@ Otras órdenes: `sincronizar`, `estado`, `desconectar`, `borrar-nube` y `desprog
 ## 3. Quitarla
 
 - **Del móvil:** Ajustes de la app → «Borrar los datos de este móvil», y desinstálala.
-- **Del ordenador:** `FactuDeskEnlace borrar-nube` borra lo publicado y desconecta los móviles. Después `FactuDeskEnlace desprogramar`, y borra su carpeta. **FactuDesk no nota nada:** los cobros que apuntaste desde el móvil siguen en él.
+- **Del ordenador:** en FactuDesk Enlace, «Borrar lo publicado y desactivar el Enlace». Después, *Configuración → Aplicaciones → Aplicaciones instaladas → FactuDesk Enlace → Desinstalar*, y borra la carpeta `%LOCALAPPDATA%\FactuDeskEnlaceDatos`. **FactuDesk no nota nada:** los cobros que apuntaste desde el móvil siguen en él.
 
 ## 4. Compilar y firmar la app
 

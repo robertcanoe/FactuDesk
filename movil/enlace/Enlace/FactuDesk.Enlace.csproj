@@ -4,10 +4,26 @@
     <AssemblyName>FactuDeskEnlace</AssemblyName>
     <RootNamespace>FactuDesk.Enlace</RootNamespace>
     <AssemblyTitle>FactuDesk Enlace</AssemblyTitle>
+    <ApplicationIcon>../../../src/FactuDesk.Escritorio/Recursos/factudesk.ico</ApplicationIcon>
+    <!-- Lleva .NET dentro, como el escritorio: no hay que instalar nada más -->
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- El mismo instalador que usa el escritorio, y en la misma versión -->
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
   <ItemGroup>
     <!-- El código congelado de FactuDesk 1.0, tal cual: aquí se usa, no se cambia -->
     <ProjectReference Include="../../../src/FactuDesk.Infraestructura/FactuDesk.Infraestructura.csproj" />
     <InternalsVisibleTo Include="FactuDesk.Enlace.Pruebas" />
+    <None Include="../../../LICENCIAS.txt" Link="LICENCIAS.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NetCoreRoot)ThirdPartyNotices.txt" Link="LICENCIAS-dotnet.txt" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(NetCoreRoot)ThirdPartyNotices.txt')" />
   </ItemGroup>
+
+  <Target Name="QuitarSimbolos" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>

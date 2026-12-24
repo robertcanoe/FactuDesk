@@ -226,7 +226,8 @@
       "FactuDeskEnlace": {
         "type": "Project",
         "dependencies": {
-          "FactuDesk.Infraestructura": "[1.0.0, )"
+          "FactuDesk.Infraestructura": "[1.0.0, )",
+          "Velopack": "[1.2.161, )"
         }
       },
       "bblanchon.PDFium.Linux": {
@@ -311,6 +312,12 @@
         "requested": "[10.0.16, )",
         "resolved": "10.0.16",
         "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      },
+      "Velopack": {
+        "type": "CentralTransitive",
+        "requested": "[1.2.161, )",
+        "resolved": "1.2.161",
+        "contentHash": "OpHNacIumnkhaaX3ZlQ/TCR4YPOJvud2/PAOoWb6o+mIrLwIVA275I5wAgt4q/1O2VrJeDwR1qFQyqzG4lUArg=="
       }
     },
     "net10.0/win-x64": {

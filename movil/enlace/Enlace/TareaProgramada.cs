@@ -2,13 +2,17 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security;
 using System.Text;
+using Velopack;
 
 namespace FactuDesk.Enlace;
 
 /// <summary>Que se sincronice solo, sin tener que acordarse.</summary>
 public interface ITareaProgramada
 {
+    bool Esta(string edicion);
     void Poner(string edicion);
+
+    /// <summary>Si no estaba, no hace nada.</summary>
     void Quitar(string edicion);
 }
 
@@ -35,9 +39,30 @@ public sealed class TareaDeWindows(string programa) : ITareaProgramada
         }
     }
 
+    /// <summary>
+    /// Si es el instalador quien ha abierto el programa, le atiende y sale. Quitarlo no puede dejar una tarea que llame a lo que ya no está, y al
+    /// poner una versión nueva hay que volver a escribirla, por si ha cambiado.
+    /// </summary>
+    public void AtenderAlInstalador()
+    {
+        VelopackApp.Build().OnAfterInstallFastCallback(_ => Reponer()).OnAfterUpdateFastCallback(_ => Reponer()).OnBeforeUninstallFastCallback(_ => QuitarTodas()).Run();
+
+        void Reponer()
+        {
+            foreach (var edicion in Ordenes.NombresDeEdicion.Where(Esta)) Poner(edicion);
+        }
+
+        void QuitarTodas()
+        {
+            foreach (var edicion in Ordenes.NombresDeEdicion) Quitar(edicion);
+        }
+    }
+
+    public bool Esta(string edicion) => Lanzar("/Query", "/TN", Nombre(edicion)) == 0;
+
     public void Quitar(string edicion)
     {
-        if (Lanzar("/Query", "/TN", Nombre(edicion)) == 0) Ejecutar("/Delete", "/TN", Nombre(edicion), "/F");
+        if (Esta(edicion)) Ejecutar("/Delete", "/TN", Nombre(edicion), "/F");
     }
 
     // «conhost --headless» lo ejecuta sin que aparezca una ventana negra cada cuarto de hora

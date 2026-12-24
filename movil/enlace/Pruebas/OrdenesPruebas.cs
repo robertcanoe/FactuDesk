@@ -15,6 +15,12 @@ internal sealed class ConsolaDePrueba : IConsola
     public bool Responde { get; set; } = true;
     public string? Qr { get; private set; }
 
+    /// <summary>Lo que escribe quien está delante, pregunta a pregunta. Cuando se acaba, es que ha cerrado la ventana.</summary>
+    public Queue<Func<string>> Respuestas { get; } = new();
+    public string? Copiado { get; private set; }
+    public Uri? Abierta { get; private set; }
+    public bool EsInteractiva => Respuestas.Count > 0;
+
     /// <summary>Lo que hace alguien con un móvil al ver el código.</summary>
     public Func<string, Task>? AlVerElQr { get; set; }
     public Task? Escaneo { get; private set; }
@@ -28,7 +34,17 @@ internal sealed class ConsolaDePrueba : IConsola
 
     public void Escribir(string texto = "") => _texto.AppendLine(texto);
 
+    public string? Leer(string pregunta)
+    {
+        Escribir(pregunta);
+        return Respuestas.TryDequeue(out var r) ? r() : null;
+    }
+
     public string LeerSecreto(string pregunta) => Clave;
+
+    public void Copiar(string texto) => Copiado = texto;
+
+    public void Abrir(Uri pagina) => Abierta = pagina;
 
     public bool Confirmar(string pregunta)
     {
@@ -41,42 +57,55 @@ internal sealed class ConsolaDePrueba : IConsola
     public void QuitarQr() => Qr = null;
 }
 
+internal sealed class TareaDePrueba : ITareaProgramada
+{
+    public HashSet<string> Puestas { get; } = [];
+
+    public bool Esta(string edicion) => Puestas.Contains(edicion);
+
+    public void Poner(string edicion) => Puestas.Add(edicion);
+
+    public void Quitar(string edicion) => Puestas.Remove(edicion);
+}
+
+/// <summary>Un ordenador con Windows, visto desde el Enlace: sus carpetas, su ventana y su programador de tareas.</summary>
+internal sealed class Puesto : IDisposable
+{
+    public string Local { get; } = Path.Combine(Path.GetTempPath(), "enlace-" + Guid.NewGuid().ToString("N"));
+    public ConsolaDePrueba Consola { get; } = new();
+    public TareaDePrueba Tarea { get; } = new();
+    public Entorno F { get; } = Escenarios.JuegoDeDatos();
+
+    /// <summary>Deja los datos de FactuDesk donde los guarda el programa.</summary>
+    public Puesto Con(string carpeta)
+    {
+        var destino = Path.Combine(Local, carpeta);
+        Directory.CreateDirectory(destino);
+        var (ruta, clave) = F.Copiar();
+        File.Move(ruta, Path.Combine(destino, "facturacion.db"));
+        File.WriteAllBytes(Path.Combine(destino, "clave.dat"), Ordenador.Protector.Proteger(clave));
+        return this;
+    }
+
+    public async Task<(int Salida, string Texto)> OrdenAsync(params string[] args)
+    {
+        var salida = await new Ordenes(new EntornoEnlace { CarpetaLocal = Local, Protector = Ordenador.Protector, Consola = Consola, Tarea = Tarea, Reloj = F.Reloj, EntrePreguntas = TimeSpan.FromMilliseconds(20) })
+            .EjecutarAsync(args, TestContext.Current.CancellationToken);
+        return (salida, Consola.Tomar());
+    }
+
+    public Task<(int Salida, string Texto)> ActivarAsync(ServidorDePrueba s) => OrdenAsync("activar", s.Direccion.ToString(), "--sustituir");
+
+    public void Dispose()
+    {
+        F.Dispose();
+        if (Directory.Exists(Local)) Directory.Delete(Local, recursive: true);
+    }
+}
+
 /// <summary>Las órdenes del programa, como las escribiría el usuario, contra el servidor de verdad.</summary>
 public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorDePrueba>
 {
-    private sealed class Puesto : IDisposable
-    {
-        public string Local { get; } = Path.Combine(Path.GetTempPath(), "enlace-" + Guid.NewGuid().ToString("N"));
-        public ConsolaDePrueba Consola { get; } = new();
-        public Entorno F { get; } = Escenarios.JuegoDeDatos();
-
-        /// <summary>Deja los datos de FactuDesk donde los guarda el programa.</summary>
-        public Puesto Con(string carpeta)
-        {
-            var destino = Path.Combine(Local, carpeta);
-            Directory.CreateDirectory(destino);
-            var (ruta, clave) = F.Copiar();
-            File.Move(ruta, Path.Combine(destino, "facturacion.db"));
-            File.WriteAllBytes(Path.Combine(destino, "clave.dat"), Ordenador.Protector.Proteger(clave));
-            return this;
-        }
-
-        public async Task<(int Salida, string Texto)> OrdenAsync(params string[] args)
-        {
-            var salida = await new Ordenes(new EntornoEnlace { CarpetaLocal = Local, Protector = Ordenador.Protector, Consola = Consola, Reloj = F.Reloj, EntrePreguntas = TimeSpan.FromMilliseconds(20) })
-                .EjecutarAsync(args, TestContext.Current.CancellationToken);
-            return (salida, Consola.Tomar());
-        }
-
-        public Task<(int Salida, string Texto)> ActivarAsync(ServidorDePrueba s) => OrdenAsync("activar", s.Direccion.ToString(), "--sustituir");
-
-        public void Dispose()
-        {
-            F.Dispose();
-            Directory.Delete(Local, recursive: true);
-        }
-    }
-
     [Fact]
     public async Task De_no_tener_nada_a_ver_las_facturas_en_el_movil()
     {
@@ -198,7 +227,7 @@ public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
             (c.Response.StatusCode, c.Response.ContentType) = (429, "application/problem+json; charset=utf-8");
             c.Response.Close(Encoding.UTF8.GetBytes(LimitesPruebas.SinPeticionesHoy), willBlock: true);
         }, TestContext.Current.CancellationToken);
-        var almacen = new AlmacenEstado(Path.Combine(p.Local, "FactuDeskEnlace", "pruebas"), Ordenador.Protector);
+        var almacen = new AlmacenEstado(Path.Combine(p.Local, "FactuDeskEnlaceDatos", "pruebas"), Ordenador.Protector);
         var e = almacen.Leer()!;
         almacen.Guardar(new Estado { Servidor = new Uri("http://127.0.0.1:18127"), Credencial = e.Credencial, Clave = e.Clave });
 
@@ -214,7 +243,7 @@ public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
     {
         using var p = new Puesto().Con("FactuDeskPruebasDatos");
         await p.ActivarAsync(servidor);
-        using (new AlmacenEstado(Path.Combine(p.Local, "FactuDeskEnlace", "pruebas"), Ordenador.Protector).Reservar())
+        using (new AlmacenEstado(Path.Combine(p.Local, "FactuDeskEnlaceDatos", "pruebas"), Ordenador.Protector).Reservar())
             Assert.Equal((0, "El Enlace ya está trabajando en otra ventana." + Environment.NewLine), await p.OrdenAsync("sincronizar"));
         Assert.Contains("Todo al día", (await p.OrdenAsync("sincronizar")).Texto, StringComparison.Ordinal);
     }

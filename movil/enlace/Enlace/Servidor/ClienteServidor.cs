@@ -49,9 +49,11 @@ public sealed record PaginaOperaciones(IReadOnlyList<OperacionRecibida> Operacio
 /// <summary>Habla con la API. Repite lo que falla por la red: todo lo que hace se puede repetir sin que pase dos veces.</summary>
 public sealed class ClienteServidor : IDisposable
 {
+    private const int VersionApi = 1;
     private const int Intentos = 4;
     private const int SinPeticionesHoy = 1027; // https://developers.cloudflare.com/workers/observability/errors/
     private const string TextoDeCloudflare = "error code: ";
+    private const string OtraCosa = "Lo que hay en esa dirección no es el servidor de FactuDesk Mobile.";
     private readonly HttpClient _http;
     private readonly TimeSpan _espera;
 
@@ -78,6 +80,14 @@ public sealed class ClienteServidor : IDisposable
             throw new EnlaceException("La dirección del servidor tiene que empezar por «https://».");
         if (servidor.UserInfo.Length > 0 || servidor.Query.Length > 0 || servidor.Fragment.Length > 0 || servidor.AbsolutePath != "/") throw new EnlaceException("Escribe solo la dirección del servidor, sin nada detrás.");
         return servidor;
+    }
+
+    /// <exception cref="EnlaceException">En esa dirección hay otra cosa, o una versión que este Enlace no entiende.</exception>
+    public async Task ComprobarQueEsAsync(CancellationToken ct)
+    {
+        var e = await LeerAsync<EstadoServidor>("v1/estado", ct).ConfigureAwait(false);
+        if (e.Servicio != "factudesk-movil") throw new EnlaceException(OtraCosa);
+        if (e.Api != VersionApi) throw new EnlaceException("Ese servidor es de otra versión. Hay que actualizar el Enlace o el servidor.");
     }
 
     public async Task AltaAsync(string claveInstalacion, Credencial nueva, bool sustituir, CancellationToken ct)
@@ -159,7 +169,7 @@ public sealed class ClienteServidor : IDisposable
         }
         catch (JsonException e)
         {
-            throw new EnlaceException("Lo que hay en esa dirección no es el servidor de FactuDesk Mobile.", e);
+            throw new EnlaceException(OtraCosa, e);
         }
     }
 
@@ -213,6 +223,8 @@ public sealed class ClienteServidor : IDisposable
     }
 
     private sealed record Problema(string? Codigo, string? Title, int? Version, [property: JsonPropertyName("error_code")] int? ErrorDeCloudflare);
+
+    private sealed record EstadoServidor(string? Servicio, int Api);
 
     private sealed record ListaAparatos(IReadOnlyList<Aparato> Dispositivos);
 

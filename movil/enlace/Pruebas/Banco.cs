@@ -30,8 +30,20 @@ public sealed class ServidorDePrueba : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         Directory.CreateDirectory(_carpeta);
+        await ArrancarAsync(ClaveInstalacion, 0);
+    }
+
+    /// <summary>Lo que hace el usuario en el panel de Cloudflare: el mismo servidor, con otra clave.</summary>
+    public async Task CambiarClaveAsync(string clave)
+    {
+        Parar();
+        await ArrancarAsync(clave, Direccion.Port);
+    }
+
+    private async Task ArrancarAsync(string clave, int en)
+    {
         var inicio = new ProcessStartInfo("node", [Path.Combine(Movil, "servidor", "src", "node.ts")]) { RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var (k, v) in new[] { ("CLAVE_INSTALACION", ClaveInstalacion), ("DATOS", BaseDatos), ("PUERTO", "0"), ("TRAS_PROXY", "si") }) inicio.Environment[k] = v;
+        foreach (var (k, v) in new[] { ("CLAVE_INSTALACION", clave), ("DATOS", BaseDatos), ("PUERTO", $"{en}"), ("TRAS_PROXY", "si") }) inicio.Environment[k] = v;
         _proceso = Process.Start(inicio)!;
         while (await _proceso.StandardOutput.ReadLineAsync() is { } linea)
             if (linea.LastIndexOf(':') is var i and > 0 && int.TryParse(linea[(i + 1)..], out var puerto))
@@ -45,11 +57,16 @@ public sealed class ServidorDePrueba : IAsyncLifetime
 
     public ValueTask DisposeAsync()
     {
+        Parar();
+        Directory.Delete(_carpeta, recursive: true);
+        return default;
+    }
+
+    private void Parar()
+    {
         _proceso?.Kill();
         _proceso?.WaitForExit();
         _proceso?.Dispose();
-        Directory.Delete(_carpeta, recursive: true);
-        return default;
     }
 
     private static string Buscar()

@@ -2,7 +2,7 @@
   <!-- Las mismas reglas de compilación que el escritorio, sin tocar su archivo. Lo que cambia, aquí. -->
   <Import Project="../../Directory.Build.props" />
   <PropertyGroup>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>FactuDesk Enlace</Product>
   </PropertyGroup>
 </Project>

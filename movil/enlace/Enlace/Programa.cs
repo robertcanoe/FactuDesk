@@ -5,13 +5,15 @@ using FactuDesk.Infraestructura.Seguridad;
 
 // Todo en español, tenga el idioma que tenga Windows
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es-ES");
-Console.OutputEncoding = Encoding.UTF8;
 if (!OperatingSystem.IsWindows())
 {
     Console.WriteLine("El Enlace funciona en Windows, donde está FactuDesk.");
     return 1;
 }
 
+var tarea = new TareaDeWindows(Environment.ProcessPath!);
+tarea.AtenderAlInstalador();
+Console.OutputEncoding = Encoding.UTF8;
 using var parar = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -22,7 +24,7 @@ try
 {
     return await new Ordenes(new EntornoEnlace
     {
-        CarpetaLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Protector = new ProtectorWindows(), Consola = new ConsolaDelSistema(), Tarea = new TareaDeWindows(Environment.ProcessPath!),
+        CarpetaLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Protector = new ProtectorWindows(), Consola = new ConsolaDelSistema(), Tarea = tarea,
     }).EjecutarAsync(args, parar.Token);
 }
 catch (OperationCanceledException)

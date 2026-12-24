@@ -67,7 +67,7 @@ public sealed class AlmacenEstado(string carpeta, IProtectorLocal protector)
         }
         catch (Exception e) when (e is CryptographicException or JsonException)
         {
-            throw new EnlaceException("Windows no puede abrir los datos del Enlace: son de otro usuario o de otro ordenador. Vuelve a activarlo con «activar --sustituir».", e);
+            throw new EnlaceException("Windows no puede abrir los datos del Enlace: son de otro usuario o de otro ordenador. Hay que volver a activarlo: «activar --sustituir».", e);
         }
     }
 

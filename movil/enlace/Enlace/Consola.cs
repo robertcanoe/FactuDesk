@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using QRCoder;
 
@@ -6,7 +7,13 @@ namespace FactuDesk.Enlace;
 /// <summary>Lo que se escribe y se lee en la ventana de texto. Las pruebas ponen otra.</summary>
 public interface IConsola
 {
+    /// <summary>Hay alguien delante. Si no, lo ha llamado otro programa.</summary>
+    bool EsInteractiva { get; }
+
     void Escribir(string texto = "");
+
+    /// <returns>Lo escrito, o nulo si ya no hay quien conteste.</returns>
+    string? Leer(string pregunta);
 
     /// <summary>Pide un texto sin que se vea al escribirlo.</summary>
     string LeerSecreto(string pregunta);
@@ -16,11 +23,25 @@ public interface IConsola
     /// <summary>Enseña un código QR que da acceso a todo, hasta que se llama a <see cref="QuitarQr"/>.</summary>
     void EnsenarQr(string contenido);
     void QuitarQr();
+
+    /// <summary>Deja un texto listo para pegarlo en otro programa.</summary>
+    void Copiar(string texto);
+
+    /// <summary>Abre una página en el navegador.</summary>
+    void Abrir(Uri pagina);
 }
 
 public sealed class ConsolaDelSistema : IConsola
 {
+    public bool EsInteractiva => !Console.IsInputRedirected && !Console.IsOutputRedirected;
+
     public void Escribir(string texto = "") => Console.WriteLine(texto);
+
+    public string? Leer(string pregunta)
+    {
+        Console.Write(pregunta + " ");
+        return Console.ReadLine();
+    }
 
     public string LeerSecreto(string pregunta)
     {
@@ -59,6 +80,16 @@ public sealed class ConsolaDelSistema : IConsola
     {
         if (!Console.IsOutputRedirected) Console.Clear();
     }
+
+    public void Copiar(string texto)
+    {
+        using var clip = Process.Start(new ProcessStartInfo("clip.exe") { UseShellExecute = false, RedirectStandardInput = true })!;
+        clip.StandardInput.Write(texto);
+        clip.StandardInput.Close();
+        clip.WaitForExit();
+    }
+
+    public void Abrir(Uri pagina) => Process.Start(new ProcessStartInfo(pagina.AbsoluteUri) { UseShellExecute = true })?.Dispose();
 
     /// <summary>Cada letra son dos cuadros, uno encima de otro, para que salga cuadrado.</summary>
     internal static IEnumerable<string> DibujarQr(string contenido)

@@ -98,6 +98,50 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           movil/enlace/comprobar-en-windows.ps1 -Enlace (Resolve-Path movil/enlace/Enlace/bin/Release/net10.0/FactuDeskEnlace.exe) -Trabajo "$env:RUNNER_TEMP/enlace"
 
+  instalador:
+    name: Instalar, conectar, actualizar y quitar el Enlace en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: FactuDesk 1.0, para hacer los datos, y las pruebas, para hacer de móvil
+        shell: pwsh
+        run: |
+          dotnet build src/FactuDesk.Escritorio -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet build movil/enlace/Pruebas -c Release
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Crear el instalador de dos versiones
+        shell: pwsh
+        run: |
+          dotnet run movil/enlace/publicar.cs -- --destino "$env:RUNNER_TEMP/uno"
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet run movil/enlace/publicar.cs -- --version 99.0.0 --destino "$env:RUNNER_TEMP/dos"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: El día del ordenador nuevo, de principio a fin
+        shell: pwsh
+        run: |
+          movil/enlace/comprobar-instalador.ps1 -Uno "$env:RUNNER_TEMP/uno" -Dos "$env:RUNNER_TEMP/dos" -Trabajo "$env:RUNNER_TEMP/trabajo" `
+            -FactuDesk (Get-ChildItem src/FactuDesk.Escritorio/bin/Release -Recurse -Filter FactuDesk.exe | Select-Object -First 1).FullName `
+            -Movil (Get-ChildItem movil/enlace/Pruebas/bin/Release -Recurse -Filter FactuDesk.Enlace.Pruebas.exe | Select-Object -First 1).FullName
+      # Solo las capturas, con datos inventados. El instalador no se publica nunca: el repositorio es público
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: capturas-enlace-${{ matrix.sistema }}
+          path: ${{ runner.temp }}/trabajo/capturas
+          retention-days: 5
+
   android:
     name: App
     runs-on: ubuntu-latest

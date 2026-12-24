@@ -4,7 +4,7 @@ param([Parameter(Mandatory)] [string] $Enlace, [Parameter(Mandatory)] [string] $
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $datos = Join-Path $env:LOCALAPPDATA 'FactuDeskPruebasDatos'
-$tarea = 'FactuDesk Enlace (pruebas)'
+$tarea = "FactuDesk Enlace (pruebas) de $env:USERNAME"
 if ((Test-Path $datos) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'FactuDeskEnlaceDatos'))) { throw 'En este ordenador ya hay datos de FactuDesk o del Enlace: no se van a tocar.' }
 New-Item -ItemType Directory -Force $Trabajo | Out-Null
 

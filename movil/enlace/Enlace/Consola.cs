@@ -35,17 +35,17 @@ public sealed class ConsolaDelSistema : IConsola
 {
     public bool EsInteractiva => !Console.IsInputRedirected && !Console.IsOutputRedirected;
 
-    public void Escribir(string texto = "") => Console.WriteLine(texto);
+    public void Escribir(string texto = "") => Console.WriteLine(AlAncho(texto));
 
     public string? Leer(string pregunta)
     {
-        Console.Write(pregunta + " ");
+        Console.Write(AlAncho(pregunta) + " ");
         return Console.ReadLine();
     }
 
     public string LeerSecreto(string pregunta)
     {
-        Console.Write(pregunta + " ");
+        Console.Write(AlAncho(pregunta) + " ");
         if (Console.IsInputRedirected) return Console.ReadLine() ?? "";
         var leido = new StringBuilder();
         while (Console.ReadKey(intercept: true) is { Key: not ConsoleKey.Enter } tecla)
@@ -60,8 +60,31 @@ public sealed class ConsolaDelSistema : IConsola
 
     public bool Confirmar(string pregunta)
     {
-        Console.Write(pregunta + " (sí/no) ");
-        return (Console.ReadLine() ?? "").Trim().StartsWith("s", StringComparison.OrdinalIgnoreCase);
+        Console.Write(AlAncho(pregunta + " (sí/no)") + " ");
+        return EsSi(Console.ReadLine());
+    }
+
+    internal static bool EsSi(string? respuesta) => respuesta?.Trim().ToLowerInvariant() is "s" or "si" or "sí";
+
+    private static string AlAncho(string texto) => Console.IsOutputRedirected ? texto : string.Join(Environment.NewLine, Partir(texto, Math.Max(Console.WindowWidth - 2, 40)));
+
+    /// <summary>En varias líneas, sin cortar palabras y con la sangría de la primera.</summary>
+    internal static IEnumerable<string> Partir(string texto, int ancho)
+    {
+        var sangria = new string(' ', texto.Length - texto.TrimStart().Length);
+        var linea = new StringBuilder(sangria);
+        foreach (var palabra in texto.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (linea.Length > sangria.Length && linea.Length + palabra.Length + 1 > ancho)
+            {
+                yield return linea.ToString();
+                linea.Clear().Append(sangria);
+            }
+
+            linea.Append(linea.Length > sangria.Length ? " " : "").Append(palabra);
+        }
+
+        yield return linea.ToString();
     }
 
     public void EnsenarQr(string contenido)

@@ -210,7 +210,8 @@ public sealed record PaqueteCobrosMovil(int Formato, IReadOnlyList<OperacionResu
     public const string Paquete = "cobros-movil";
 }
 
-public sealed record OperacionResuelta(Guid Uid, EstadoOperacion Estado, DateTimeOffset En, MotivoOperacion? Motivo = null);
+/// <param name="Cobro">Solo en las que esperan respuesta: el cobro entero. Así se puede contestar desde otro móvil, si el que lo apuntó se ha perdido.</param>
+public sealed record OperacionResuelta(Guid Uid, EstadoOperacion Estado, DateTimeOffset En, MotivoOperacion? Motivo = null, Operacion? Cobro = null);
 
 public enum EstadoOperacion
 {
@@ -242,6 +243,9 @@ public sealed record Operacion
     public required TipoOperacion Tipo { get; init; }
     public required Guid Uid { get; init; }
     public required DateTimeOffset CreadaEn { get; init; }
+
+    /// <summary>De qué edición de FactuDesk eran los datos que veía. Un cobro de prueba no llega nunca a los datos reales.</summary>
+    public EdicionDatos? Edicion { get; init; }
 
     /// <summary>La factura, por su identificador y por su número. Tienen que coincidir los dos: tras restaurar una copia, un número podría ser de otra.</summary>
     public Guid? Factura { get; init; }

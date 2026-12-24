@@ -33,7 +33,8 @@ public sealed class DatosFactuDesk(CarpetaDatos carpeta, IProtectorLocal protect
 
         try
         {
-            ComprobarVersion(clave);
+            // La segunda apertura podría crear el archivo. Se hace sin soltar la primera: si FactuDesk está restaurando una copia, no lo puede apartar entre las dos
+            using var sujeta = AbrirSiEsConocida(clave);
             using var bd = new BaseDatosSqlite(carpeta.BaseDatos, clave, reloj);
             return trabajo(bd);
         }
@@ -43,14 +44,14 @@ public sealed class DatosFactuDesk(CarpetaDatos carpeta, IProtectorLocal protect
         }
     }
 
-    private void ComprobarVersion(byte[] clave)
+    private SqliteConnection AbrirSiEsConocida(byte[] clave)
     {
         SQLitePCL.Batteries_V2.Init();
         var cadena = new SqliteConnectionStringBuilder { DataSource = carpeta.BaseDatos, Mode = SqliteOpenMode.ReadOnly, Password = "raw:" + Convert.ToHexStringLower(clave), Pooling = false }.ToString();
         var hechas = new List<(int, string)>();
+        var conexion = new SqliteConnection(cadena);
         try
         {
-            using var conexion = new SqliteConnection(cadena);
             conexion.Open();
             using var orden = conexion.CreateCommand();
             orden.CommandText = "SELECT version, sha256 FROM migracion ORDER BY version";
@@ -59,10 +60,13 @@ public sealed class DatosFactuDesk(CarpetaDatos carpeta, IProtectorLocal protect
         }
         catch (SqliteException e) when (e.SqliteErrorCode is 26 or 1) // No es una base de datos con esa clave, o está a medio crear
         {
+            conexion.Dispose();
             throw new EnlaceException("No se pueden abrir los datos de FactuDesk. Ábrelo: él te dirá qué hacer.", e);
         }
 
-        if (!hechas.SequenceEqual(Conocidas)) throw new EnlaceException("Tus datos son de una versión de FactuDesk distinta de la que conoce este Enlace. No se ha tocado nada. Necesitas el Enlace que corresponde a tu versión.");
+        if (hechas.SequenceEqual(Conocidas)) return conexion;
+        conexion.Dispose();
+        throw new EnlaceException("Tus datos son de una versión de FactuDesk distinta de la que conoce este Enlace. No se ha tocado nada. Necesitas el Enlace que corresponde a tu versión.");
     }
 
     /// <summary>Las del código con el que se ha compilado, que es el congelado.</summary>

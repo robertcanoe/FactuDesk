@@ -40,6 +40,8 @@ public sealed class ServidorDePrueba : IAsyncLifetime
         await ArrancarAsync(clave, Direccion.Port);
     }
 
+    public Task VolverAsync() => ArrancarAsync(ClaveInstalacion, Direccion.Port);
+
     private async Task ArrancarAsync(string clave, int en)
     {
         var inicio = new ProcessStartInfo("node", [Path.Combine(Movil, "servidor", "src", "node.ts")]) { RedirectStandardOutput = true, UseShellExecute = false };
@@ -62,11 +64,13 @@ public sealed class ServidorDePrueba : IAsyncLifetime
         return default;
     }
 
-    private void Parar()
+    /// <summary>Deja de contestar, como cuando se corta internet. <see cref="VolverAsync"/> lo pone otra vez en marcha.</summary>
+    public void Parar()
     {
         _proceso?.Kill();
         _proceso?.WaitForExit();
         _proceso?.Dispose();
+        _proceso = null;
     }
 
     private static string Buscar()

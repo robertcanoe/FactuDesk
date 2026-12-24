@@ -23,7 +23,8 @@ public interface ITareaProgramada
 [SupportedOSPlatform("windows")]
 public sealed class TareaDeWindows(string programa) : ITareaProgramada
 {
-    public static string Nombre(string edicion) => $"FactuDesk Enlace ({edicion})";
+    /// <summary>Las tareas son de todo el ordenador: cada cuenta de Windows tiene la suya.</summary>
+    public static string Nombre(string edicion) => $"FactuDesk Enlace ({edicion}) de {Environment.UserName}";
 
     public void Poner(string edicion)
     {
@@ -58,7 +59,7 @@ public sealed class TareaDeWindows(string programa) : ITareaProgramada
         }
     }
 
-    public bool Esta(string edicion) => Lanzar("/Query", "/TN", Nombre(edicion)) == 0;
+    public bool Esta(string edicion) => Lanzar("/Query", "/TN", Nombre(edicion)).Codigo == 0;
 
     public void Quitar(string edicion)
     {
@@ -84,24 +85,25 @@ public sealed class TareaDeWindows(string programa) : ITareaProgramada
             <ExecutionTimeLimit>PT10M</ExecutionTimeLimit>
           </Settings>
           <Actions Context="Usuario">
-            <Exec><Command>%SystemRoot%\System32\conhost.exe</Command><Arguments>--headless "{SecurityElement.Escape(programa)}" sincronizar --edicion {edicion}</Arguments></Exec>
+            <Exec><Command>%SystemRoot%\System32\conhost.exe</Command><Arguments>--headless "{SecurityElement.Escape(programa)}" sincronizar --edicion {edicion} --solo</Arguments></Exec>
           </Actions>
         </Task>
         """;
 
     private static void Ejecutar(params string[] argumentos)
     {
-        if (Lanzar(argumentos) != 0) throw new EnlaceException("Windows no ha dejado cambiar la tarea programada.");
+        if (Lanzar(argumentos) is { Codigo: not 0 } r) throw new EnlaceException($"Windows no ha dejado cambiar la tarea programada. Ha dicho: {r.Texto}");
     }
 
-    private static int Lanzar(params string[] argumentos)
+    private static (int Codigo, string Texto) Lanzar(params string[] argumentos)
     {
         using var p = Process.Start(new ProcessStartInfo("schtasks.exe", argumentos) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true })!;
+        var texto = new StringBuilder();
         p.OutputDataReceived += (_, _) => { };
-        p.ErrorDataReceived += (_, _) => { };
+        p.ErrorDataReceived += (_, e) => texto.Append(e.Data);
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
         p.WaitForExit();
-        return p.ExitCode;
+        return (p.ExitCode, texto.ToString().Trim());
     }
 }

@@ -23,6 +23,9 @@ internal sealed class ConsolaDePrueba : IConsola
 
     /// <summary>Lo que hace alguien con un móvil al ver el código.</summary>
     public Func<string, Task>? AlVerElQr { get; set; }
+
+    /// <summary>Para contestar que no a una pregunta concreta. A las demás, lo que diga <see cref="Responde"/>.</summary>
+    public string? NoA { get; set; }
     public Task? Escaneo { get; private set; }
 
     public string Tomar()
@@ -49,7 +52,7 @@ internal sealed class ConsolaDePrueba : IConsola
     public bool Confirmar(string pregunta)
     {
         Escribir(pregunta);
-        return Responde;
+        return Responde && !(NoA is { } no && pregunta.Contains(no, StringComparison.Ordinal));
     }
 
     public void EnsenarQr(string contenido) => (Qr, Escaneo) = (contenido, AlVerElQr?.Invoke(contenido));
@@ -85,6 +88,19 @@ internal sealed class Puesto : IDisposable
         File.Move(ruta, Path.Combine(destino, "facturacion.db"));
         File.WriteAllBytes(Path.Combine(destino, "clave.dat"), Ordenador.Protector.Proteger(clave));
         return this;
+    }
+
+    public AlmacenEstado Almacen => new(Path.Combine(Local, "FactuDeskEnlaceDatos", "pruebas"), Ordenador.Protector);
+
+    /// <summary>Conecta un móvil, como si alguien apuntara con él al código.</summary>
+    public async Task<MovilDePrueba> ConectarAsync()
+    {
+        MovilDePrueba? movil = null;
+        Consola.AlVerElQr = async qr => await (movil = new MovilDePrueba(CodigoConexion.Leer(qr))).RegistrarAsync();
+        Assert.Equal(0, (await OrdenAsync("emparejar")).Salida);
+        await Consola.Escaneo!;
+        await movil!.DescargarAsync();
+        return movil;
     }
 
     public async Task<(int Salida, string Texto)> OrdenAsync(params string[] args)

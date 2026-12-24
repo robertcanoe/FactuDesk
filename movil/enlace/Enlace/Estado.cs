@@ -37,7 +37,16 @@ public sealed class Estado
 
     /// <summary>La clave que solo conocen este ordenador y el móvil.</summary>
     public required byte[] Clave { get; set; }
+
+    /// <summary>
+    /// Se ha pedido echar a los móviles y estrenar clave, y aún no se ha terminado. Si se corta la luz o la conexión, lo termina la orden siguiente:
+    /// mientras tanto no se publica nada ni se conecta a nadie.
+    /// </summary>
+    public bool ClavePorCambiar { get; set; }
     public Dictionary<string, PaquetePublicado> Paquetes { get; init; } = [];
+
+    /// <summary>Las facturas que se publicaron la última vez, con su número. FactuDesk nunca borra una: si falta alguna, es que se ha restaurado una copia.</summary>
+    public Dictionary<Guid, string> Facturas { get; set; } = [];
 
     /// <summary>Los PDF ya leídos: su nombre, su tamaño y su suma. No cambian nunca, así que no hace falta volver a abrirlos.</summary>
     public Dictionary<string, DocumentoLeido> Documentos { get; init; } = [];
@@ -58,9 +67,11 @@ public sealed class AlmacenEstado(string carpeta, IProtectorLocal protector)
 {
     private string Archivo => Path.Combine(carpeta, "estado.dat");
 
+    public bool Existe => File.Exists(Archivo);
+
     public Estado? Leer()
     {
-        if (!File.Exists(Archivo)) return null;
+        if (!Existe) return null;
         try
         {
             return JsonSerializer.Deserialize<Estado>(protector.Desproteger(File.ReadAllBytes(Archivo)), Serializacion.Opciones);

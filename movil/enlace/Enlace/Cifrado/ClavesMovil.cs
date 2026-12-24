@@ -106,7 +106,7 @@ public sealed record CodigoConexion(Uri Servidor, string Codigo, byte[] Clave)
     // No es una dirección web a propósito: si lo fuera, la cámara del móvil la ofrecería a otras aplicaciones
     private const string Marca = "FACTUDESK1";
 
-    public string Texto => string.Join(';', Marca, Servidor.GetLeftPart(UriPartial.Path).TrimEnd('/'), Codigo, Base64Url.EncodeToString(Clave));
+    public string Texto => string.Join(';', Marca, new UriBuilder(Servidor) { Host = Servidor.IdnHost }.Uri.GetLeftPart(UriPartial.Path).TrimEnd('/'), Codigo, Base64Url.EncodeToString(Clave));
 
     public static CodigoConexion Leer(string texto) => texto.Trim().Split(';') is [Marca, var servidor, { Length: 22 } codigo, { Length: 43 } clave] && Uri.TryCreate(servidor, UriKind.Absolute, out var u)
         ? new(u, codigo, Base64Url.DecodeFromChars(clave)) : throw new FormatException("No es un código de conexión de FactuDesk.");

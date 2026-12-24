@@ -12,7 +12,7 @@ $programa = Join-Path $env:LOCALAPPDATA 'FactuDeskEnlace'
 $exe = Join-Path $programa 'current\FactuDeskEnlace.exe'
 $recuerdo = Join-Path $env:LOCALAPPDATA 'FactuDeskEnlaceDatos'
 $datos = Join-Path $env:LOCALAPPDATA 'FactuDeskPruebasDatos'
-$tarea = 'FactuDesk Enlace (pruebas)'
+$tarea = "FactuDesk Enlace (pruebas) de $env:USERNAME"
 $direccion = 'http://127.0.0.1:18080'
 foreach ($c in $programa, $recuerdo, $datos) { if (Test-Path $c) { throw "En este ordenador ya existe ${c}: no se va a tocar." } }
 New-Item -ItemType Directory -Force $Trabajo, (Join-Path $Trabajo 'capturas') | Out-Null
@@ -80,7 +80,7 @@ function ConSuTarea { $null -ne (Get-ScheduledTask -TaskName $tarea -ErrorAction
 function ComprobarTarea {
     $t = Get-ScheduledTask -TaskName $tarea
     Comprobar 'la tarea es del usuario y sin privilegios' ("$($t.Principal.RunLevel)" -eq 'Limited' -and "$($t.Principal.LogonType)" -eq 'Interactive')
-    Comprobar 'y llama a lo instalado' ($t.Actions[0].Arguments -like "*`"$exe`" sincronizar --edicion pruebas")
+    Comprobar 'y llama a lo instalado' ($t.Actions[0].Arguments -like "*`"$exe`" sincronizar --edicion pruebas --solo")
     EnServidor "DELETE FROM paquete WHERE nombre = 'clientes'" | Out-Null
     Start-ScheduledTask -TaskName $tarea
     Esperar 'la tarea vuelve a publicar sola lo que falta' { (EnServidor "SELECT count(*) AS n FROM paquete WHERE nombre = 'clientes'") -match '"n":1' } 60
@@ -242,7 +242,7 @@ if ($q -notmatch '^"(.+?)"\s*(.*)$') { throw "MAL: $q" }
 Start-Process $Matches[1] $Matches[2] -PassThru -Wait | Out-Null
 Start-Sleep -Seconds 5
 Comprobar 'se desinstala' (-not (Test-Path $exe))
-schtasks.exe /Query /TN 'FactuDesk Enlace (pruebas)' 2>&1 | Out-Null
+cmd.exe /c "schtasks /Query /TN `"FactuDesk Enlace (pruebas) de $env:USERNAME`" >nul 2>&1" # Sin cmd, PowerShell 5 toma por un fallo suyo que schtasks diga que no está
 Comprobar 'y se lleva su tarea' ($LASTEXITCODE -ne 0)
 'CORRECTO'
 '@

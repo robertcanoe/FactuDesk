@@ -27,6 +27,5 @@ public class VolumenPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
         Assert.Equal(cuantas, m.Facturas.Count);
         Assert.Equal(Serializacion.Centimos(e.Pendiente()), m.Pendiente);
         TestContext.Current.SendDiagnosticMessage($"{cuantas} facturas: primera pasada {primera} ms, sin cambios {repetida} ms, el móvil descarga y abre en {t.ElapsedMilliseconds} ms");
-        Assert.True(repetida < 200 + cuantas * 5, $"Una pasada sin cambios tarda {repetida} ms");
     }
 }

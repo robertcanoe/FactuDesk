@@ -345,20 +345,36 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
     });
 
     [Fact]
-    public Task Lo_que_no_se_puede_leer_se_descarta_y_se_dice() => ConAsync(async (pc, m) =>
+    public Task Lo_que_no_se_puede_leer_no_se_da_por_contestado() => ConAsync(async (pc, m) =>
     {
         var antes = PublicarPruebas.Volcar(pc.F);
         var bueno = m.Cobro("F-2027-0007", "407", "2027-04-30");
-        // Cambiado un byte por el camino, el sobre de otro cobro, con un identificador que no es el suyo, y con datos imposibles
+        // Cambiado un byte por el camino, el sobre de otro cobro con otro nombre, y el de una app más nueva que este Enlace
         var tocado = m.Cerrar(bueno);
         tocado[^1] ^= 1;
         await m.EnviarAsync(bueno.Uid, tocado);
-        var malos = new List<Guid> { bueno.Uid, Guid.NewGuid() };
-        await m.EnviarAsync(malos[1], m.Cerrar(bueno));
+        await m.EnviarAsync(Guid.NewGuid(), m.Cerrar(bueno));
+        await m.EnviarAsync(bueno with { Uid = Guid.NewGuid(), Formato = 9 });
+        Assert.Equal((0, 3), (await pc.PasarAsync()) switch { var r => (r.Recogidos, r.Ilegibles) });
+        await m.DescargarAsync();
+        Assert.Empty(m.Respuestas);
+        Assert.Equal(antes, PublicarPruebas.Volcar(pc.F));
+        // Como nadie le ha contestado, el móvil lo repite. Llega entero, y se apunta
+        await m.EnviarAsync(bueno);
+        await ComprobarAsync(pc, m, "786", ("F-2027-0007", "0", SituacionCobro.Cobrada));
+        Responde(m, bueno, EstadoOperacion.Aplicada);
+    });
+
+    [Fact]
+    public Task Lo_que_pide_algo_imposible_se_descarta_y_se_dice() => ConAsync(async (pc, m) =>
+    {
+        var antes = PublicarPruebas.Volcar(pc.F);
+        var bueno = m.Cobro("F-2027-0007", "407", "2027-04-30");
+        var malos = new List<Guid>();
         foreach (var malo in new[]
         {
-            bueno with { Importe = 0 }, bueno with { Importe = -40_700 }, bueno with { Importe = null }, bueno with { Fecha = null }, bueno with { Numero = null }, bueno with { Factura = null },
-            bueno with { Fecha = F("1999-01-01") }, bueno with { Tipo = TipoOperacion.Resolver }, bueno with { Formato = 9 },
+            bueno with { Importe = 0 }, bueno with { Importe = -40_700 }, bueno with { Importe = long.MaxValue }, bueno with { Importe = 100_000_000_001 }, bueno with { Importe = null }, bueno with { Fecha = null }, bueno with { Numero = null }, bueno with { Factura = null },
+            bueno with { Fecha = F("1999-01-01") }, bueno with { Tipo = TipoOperacion.Resolver },
         })
             malos.Add((await m.EnviarAsync(malo with { Uid = Guid.NewGuid() })).Uid);
         // El número es de esta factura, pero el identificador no: podría ser otra, de antes de restaurar una copia
@@ -368,6 +384,17 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
         Assert.Equal(antes, PublicarPruebas.Volcar(pc.F));
         foreach (var uid in malos) Assert.Equal((EstadoOperacion.Descartada, MotivoOperacion.NoValida), (m.Respuestas[uid].Estado, m.Respuestas[uid].Motivo!.Value));
         Responde(m, otra, EstadoOperacion.PorRevisar, MotivoOperacion.FacturaNoCobrable);
+    });
+
+    [Fact]
+    public Task Un_cobro_de_hace_mas_de_un_ano_se_pregunta() => ConAsync(async (pc, m) =>
+    {
+        // Quien controle el servidor podría guardarse un cobro que se deshizo, y soltarlo cuando ya nadie lo recuerda
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30") with { CreadaEn = pc.F.Reloj.Ahora.AddDays(-367) });
+        await ComprobarAsync(pc, m, "1193");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido);
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar));
+        await ComprobarAsync(pc, m, "786", ("F-2027-0007", "0", SituacionCobro.Cobrada));
     });
 
     [Fact]

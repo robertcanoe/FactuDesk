@@ -15,6 +15,7 @@ var tarea = new TareaDeWindows(Environment.ProcessPath!);
 tarea.AtenderAlInstalador();
 Console.OutputEncoding = Encoding.UTF8;
 using var parar = new CancellationTokenSource();
+if (args.Contains("--solo")) parar.CancelAfter(TimeSpan.FromMinutes(9)); // Windows la da por colgada a los diez, y podría dejar este programa detrás, ocupando el turno
 Console.CancelKeyPress += (_, e) =>
 {
     e.Cancel = true;

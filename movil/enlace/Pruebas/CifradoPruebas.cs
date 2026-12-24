@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using System.Text.Json.Serialization.Metadata;
 using FactuDesk.Enlace.Cifrado;
 using FactuDesk.Enlace.Contrato;
 
@@ -13,7 +14,7 @@ namespace FactuDesk.Enlace.Pruebas;
 public class CifradoPruebas
 {
     private static readonly bool Rehacer = Environment.GetEnvironmentVariable("REHACER_CONTRATO") == "1";
-    private static readonly JsonSerializerOptions Legible = new(Serializacion.Opciones) { WriteIndented = true, IndentSize = 2, NewLine = "\n" };
+    private static readonly JsonSerializerOptions Legible = new(Serializacion.Opciones) { WriteIndented = true, IndentSize = 2, NewLine = "\n", TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
     private sealed record Vector(string Uso, string Contexto, string Contenido, string Nonce, string Sobre);
 

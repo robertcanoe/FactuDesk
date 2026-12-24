@@ -796,6 +796,104 @@
                   null
                 ],
                 "default": null
+              },
+              "cobro": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "formato": {
+                    "type": "integer"
+                  },
+                  "tipo": {
+                    "enum": [
+                      "COBRO",
+                      "ANULAR_COBRO",
+                      "RESOLVER"
+                    ]
+                  },
+                  "uid": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "creadaEn": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "edicion": {
+                    "enum": [
+                      "PRUEBAS",
+                      "REAL",
+                      null
+                    ]
+                  },
+                  "factura": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "numero": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "fechaFactura": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "importe": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "fecha": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "formaPago": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "nota": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sobre": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "decision": {
+                    "enum": [
+                      "APLICAR",
+                      "DESCARTAR",
+                      null
+                    ]
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "uid",
+                  "creadaEn"
+                ],
+                "default": null
               }
             },
             "required": [
@@ -831,6 +929,13 @@
         "creadaEn": {
           "type": "string",
           "format": "date-time"
+        },
+        "edicion": {
+          "enum": [
+            "PRUEBAS",
+            "REAL",
+            null
+          ]
         },
         "factura": {
           "type": [

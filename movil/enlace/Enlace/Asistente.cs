@@ -27,7 +27,7 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
 
     private string? Elegir(string? pedida)
     {
-        var hay = ordenes.ConDatos.Where(n => pedida is null || n == pedida).ToList();
+        var hay = ordenes.Conocidas.Where(n => pedida is null || n == pedida).ToList();
         if (hay.Count == 1) return hay[0];
         if (hay.Count == 0)
         {
@@ -160,6 +160,7 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
 
     private async Task<int> MenuAsync(string edicion, CancellationToken ct)
     {
+        await HacerAsync("sincronizar", edicion, ct).ConfigureAwait(false); // Si la tarea programada lleva días sin poder, aquí se ve por qué
         while (true)
         {
             _consola.Escribir();

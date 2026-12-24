@@ -12,9 +12,10 @@ namespace FactuDesk.Enlace.Cobros;
 /// Apunta en FactuDesk los cobros del móvil, con el mismo caso de uso que la ventana de cobro. Ante la duda no cambia ningún importe: lo
 /// deja por revisar y se pregunta en el móvil. Las reglas y sus catorce casos están en movil/docs/ARQUITECTURA.md §4.
 /// </summary>
-internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
+internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, EdicionDatos edicion)
 {
     private const int DiasRepetido = 3;
+    private const long MaximoCentimos = 100_000_000_000; // Mil millones de euros. FactuDesk suma céntimos de 64 bits: un cobro mayor los desbordaría
 
     /// <summary>Se guarda como referencia del cobro en FactuDesk: así se sabe de dónde vino aunque se cambie de ordenador.</summary>
     public const string Procedencia = "Apuntado en el móvil";
@@ -27,6 +28,9 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
         var nueva = new Apuntada { Operacion = o, Dispositivo = dispositivo, Estado = EstadoOperacion.Aplicada, En = reloj.Ahora };
         switch (o.Tipo)
         {
+            case var _ when o.Edicion is { } suya && suya != edicion:
+                estado.Operaciones.Add(nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.NoValida });
+                break;
             case TipoOperacion.Cobro:
                 // Si la orden de deshacerlo llegó antes que él, no se llega a apuntar
                 var retirado = estado.Operaciones.Any(a => a.Operacion is { Tipo: TipoOperacion.AnularCobro } x && x.Sobre == o.Uid);
@@ -50,16 +54,29 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
     }
 
     /// <summary>
-    /// Si se ha restaurado una copia antigua de FactuDesk, faltarán cobros que ya se habían apuntado. Se vuelven a apuntar, con las mismas reglas.
+    /// Si se ha restaurado una copia antigua de FactuDesk, faltarán cobros que ya se habían apuntado. Se vuelven a apuntar, con las mismas reglas. Lo
+    /// que se contestó entonces era sobre otros datos: si hay duda, se pregunta otra vez.
     /// </summary>
     /// <returns>Cuántos faltaban.</returns>
     public int Reponer()
     {
-        var faltan = estado.Operaciones.Where(a => a is { Estado: EstadoOperacion.Aplicada, Operacion.Tipo: TipoOperacion.Cobro } && !bd.Leer(s => s.Cobros.Existe(a.Operacion.Uid))).ToList();
-        foreach (var a in faltan) estado.Cambiar(Cobrar(a));
+        var cobros = estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.Cobro).ToList();
+        var (anulados, faltan, yaSePueden) = bd.Leer(s => (
+            // Alguien lo ha anulado en FactuDesk. Hay que recordarlo: si después se restaura una copia, no puede volver
+            cobros.Where(a => a.Estado == EstadoOperacion.Aplicada && EnFactuDesk(s, a.Operacion) is { Anulado: true }).ToList(),
+            cobros.Where(a => a.Estado == EstadoOperacion.Aplicada && !s.Cobros.Existe(a.Operacion.Uid)).ToList(),
+            // Su factura no estaba, y ahora sí: se restauró una copia que no era, y después la buena
+            cobros.Where(a => a is { Estado: EstadoOperacion.PorRevisar, Motivo: MotivoOperacion.FacturaNoCobrable } && Cobrable(s, a.Operacion) is not null).ToList()));
+        foreach (var a in anulados) Retirar(a);
+        foreach (var a in faltan.Concat(yaSePueden)) estado.Cambiar(Cobrar(a with { Aceptadas = [] }));
         foreach (var a in estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.AnularCobro)) Deshacer(a.Operacion);
         return faltan.Count;
     }
+
+    private static FacturaResumen? Cobrable(ISesion s, Operacion o) =>
+        o is { Factura: { } uid, Numero: { } numero, FechaFactura: { } emitida } && s.Facturas.PorNumero(numero, emitida.Year) is { Estado: EstadoFactura.Emitida } f && s.Facturas.Obtener(f.Id)!.Uid == uid ? f : null;
+
+    private static Cobro? EnFactuDesk(ISesion s, Operacion o) => o is { Numero: { } numero, FechaFactura: { } emitida } && s.Facturas.PorNumero(numero, emitida.Year) is { } f ? s.Cobros.DeFactura(f.Id).FirstOrDefault(c => c.Uid == o.Uid) : null;
 
     private Apuntada Cobrar(Apuntada a)
     {
@@ -72,14 +89,16 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
     {
         var o = a.Operacion;
         if (s.Cobros.Existe(o.Uid)) return (EstadoOperacion.Aplicada, null);
-        if (o is not { Factura: { } uid, Numero: { } numero, FechaFactura: { } emitida, Importe: > 0 and var centimos, Fecha: { } fecha }) return (EstadoOperacion.Descartada, MotivoOperacion.NoValida);
+        if (o is not { Factura: not null, Numero: not null, FechaFactura: not null, Importe: > 0 and <= MaximoCentimos and var centimos, Fecha: { } fecha }) return (EstadoOperacion.Descartada, MotivoOperacion.NoValida);
 
-        if (s.Facturas.PorNumero(numero, emitida.Year) is not { Estado: EstadoFactura.Emitida } f || s.Facturas.Obtener(f.Id)!.Uid != uid) return Duda(MotivoOperacion.FacturaNoCobrable);
+        if (Cobrable(s, o) is not { } f) return Duda(MotivoOperacion.FacturaNoCobrable);
         if (fecha > reloj.Hoy) return Duda(MotivoOperacion.FechaFutura);
         var importe = Serializacion.Euros(centimos);
         if (importe > Math.Max(f.Pendiente, 0) && !a.Aceptadas.Contains(MotivoOperacion.SuperaLoPendiente)) return Duda(MotivoOperacion.SuperaLoPendiente);
         // Si ya constaba cobrada del todo, lo que se preguntó fue precisamente si era el mismo cobro
         var yaSeSabe = a.Aceptadas.Contains(MotivoOperacion.PosibleRepetido) || (f.Pendiente <= 0 && a.Aceptadas.Contains(MotivoOperacion.SuperaLoPendiente));
+        // Nadie tarda un año en enviar un cobro. Podría ser uno que se deshizo y del que ya no queda recuerdo
+        if (!yaSeSabe && reloj.Ahora - o.CreadaEn > Sincronizador.SeRecuerda) return Duda(MotivoOperacion.PosibleRepetido);
         if (!yaSeSabe && s.Cobros.DeFactura(f.Id).Any(c => EsElMismo(c, importe, fecha, a.Dispositivo))) return Duda(MotivoOperacion.PosibleRepetido);
 
         try

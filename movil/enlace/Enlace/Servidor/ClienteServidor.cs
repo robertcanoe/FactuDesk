@@ -126,6 +126,7 @@ public sealed class ClienteServidor : IDisposable
             var pagina = await LeerAsync<ListaDocumentos>($"v1/documentos?limite=1000&despues={despues}", ct).ConfigureAwait(false);
             todos.UnionWith(pagina.Documentos.Select(d => d.Id));
             if (!pagina.HayMas) return todos;
+            if (pagina.Documentos.Count == 0 || string.CompareOrdinal(pagina.Documentos[^1].Id, despues) <= 0) throw new EnlaceException("El servidor no contesta como debe.");
             despues = pagina.Documentos[^1].Id;
         }
     }
@@ -193,7 +194,8 @@ public sealed class ClienteServidor : IDisposable
             }
             catch (HttpRequestException e)
             {
-                fallo = new EnlaceException("No se puede conectar con el servidor. Comprueba la conexión a internet.", e);
+                // Su mensaje lleva la dirección del servidor, y esto se anota en el registro: basta con el tipo de fallo
+                fallo = new EnlaceException("No se puede conectar con el servidor. Comprueba la conexión a internet.", new InvalidOperationException(e.HttpRequestError.ToString()));
             }
             catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
             {
@@ -217,7 +219,8 @@ public sealed class ClienteServidor : IDisposable
         {
         }
 
-        if (p is { Codigo: { } codigo }) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
+        // Del servidor solo se cree el código. Su texto no se enseña: si alguien lo controlara, escribiría en esta ventana lo que quisiera
+        if (p is { Codigo: { Length: <= 40 } codigo } && codigo.All(c => char.IsAsciiLetterUpper(c) || c == '_')) return new ServidorException(codigo, $"El servidor no ha podido hacerlo ({codigo}).", p.Version);
         // Cloudflare no siempre hace caso del formato que se le pide: a veces contesta solo «error code: 1027»
         var n = p?.ErrorDeCloudflare ?? (texto.StartsWith(TextoDeCloudflare, StringComparison.Ordinal) && int.TryParse(texto.AsSpan(TextoDeCloudflare.Length), out var suelto) ? suelto : null);
         if (n == SinPeticionesHoy) return new ServidorException(ServidorException.LimiteDiario, "El servidor ha llegado a su límite gratuito de hoy.");
@@ -225,7 +228,7 @@ public sealed class ClienteServidor : IDisposable
         return new EnlaceException($"Lo que hay en esa dirección no es el servidor de FactuDesk Mobile (ha contestado {(int)r.StatusCode}).");
     }
 
-    private sealed record Problema(string? Codigo, string? Title, int? Version, [property: JsonPropertyName("error_code")] int? ErrorDeCloudflare);
+    private sealed record Problema(string? Codigo, int? Version, [property: JsonPropertyName("error_code")] int? ErrorDeCloudflare);
 
     private sealed record EstadoServidor(string? Servicio, int Api);
 

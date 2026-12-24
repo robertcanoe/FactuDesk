@@ -12,7 +12,7 @@ Para resolver de pie, delante de un cliente, lo que hoy obliga a volver a casa: 
 2. **Siempre dice de cuándo son los datos:** «Datos del ordenador: hoy, 18:40».
 3. **Funciona sin conexión** con lo último que descargó.
 4. Se abre con la huella, la cara o el PIN del móvil.
-5. Respeta el tamaño de letra, el tema oscuro y TalkBack. Nada que pulsar mide menos de 48 dp ni queda debajo de los botones del teléfono. Ninguna situación se distingue solo por el color.
+5. Respeta el tamaño de letra, el tema oscuro y TalkBack. Nada que pulsar mide menos de 48 dp ni queda debajo de los botones del teléfono o de la cámara. Con el móvil tumbado, las secciones pasan de abajo a la izquierda, para que quepa la lista. Ninguna situación se distingue solo por el color.
 
 ## 2. Recorrido
 
@@ -56,6 +56,7 @@ Son capturas de las pruebas, con datos inventados. Las demás, también en oscur
 | Cobros sin recoger | «1 cobro por llegar al ordenador» |
 | El ordenador tiene una duda | «Esta factura ya consta cobrada. ¿Es el mismo cobro?» |
 | Sin conexión | «Sin conexión. Estos datos son de ayer, 20:30» |
+| El servidor gratuito ha gastado lo de hoy | «El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las 2:00. Lo que apuntes se guarda y se enviará entonces» |
 | El ordenador lleva días apagado | «El ordenador lleva 8 días sin conectarse. Puede faltar lo último» |
 | Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos». Si algo no había salido, lo dice |
 | No cabe en el teléfono | «No se ha podido guardar: el teléfono no tiene espacio libre» |

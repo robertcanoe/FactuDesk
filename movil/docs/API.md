@@ -62,7 +62,7 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 | `LIMITE_DIARIO` | 503 | Se ha gastado lo gratuito de hoy. No insiste: espera lo que diga `Retry-After`, que es hasta las 00:00 UTC, y dice a qué hora vuelve |
 | `SIN_SITIO` | 507 | No caben más PDF. Las listas y los cobros, que ocupan poquísimo, siguen adelante |
 
-Cuando se agotan las peticiones del día no llega a contestar el servidor, sino Cloudflare: 429 con `error_code: 1027`. La app y el Enlace piden los errores en ese formato (`Accept: application/problem+json`) y lo tratan igual que `LIMITE_DIARIO`.
+Cuando se agotan las peticiones del día no llega a contestar el servidor, sino Cloudflare: 429 con `error_code: 1027`, si se le piden los errores con `Accept: application/problem+json`, o solo con el texto `error code: 1027`. La app y el Enlace entienden las dos formas y las tratan igual que `LIMITE_DIARIO`.
 
 ## 4. Límites
 

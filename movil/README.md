@@ -19,6 +19,8 @@ App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos,
 | [API](docs/API.md) | Las operaciones, sus reglas y sus errores |
 | [SEGURIDAD](docs/SEGURIDAD.md) | Riesgos, permisos, cifrado y protección de datos |
 | [ALOJAMIENTO](docs/ALOJAMIENTO.md) | Dónde puede vivir el servidor y cuánto cuesta. **Falta decidirlo** |
+| [MANUAL](docs/MANUAL.md) | Cómo se usa la app |
+| [INSTALACION](docs/INSTALACION.md) | Instalarla en el Samsung, ponerla en marcha, quitarla y firmarla |
 | [PANTALLAS](docs/PANTALLAS.md) | Qué se ve en cada una |
 | [PLAN](docs/PLAN.md) | Fases, criterios de aceptación, pruebas y qué falta |
 

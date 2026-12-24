@@ -89,11 +89,11 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 | Nivel | Qué | Con qué | Dónde |
 |---|---|---|---|
-| Unitarias | Reglas, importes, estadísticas, cifrado, sincronización y modelos de pantalla | JUnit, `node:test`, xUnit | En cada cambio |
+| Unitarias | Reglas, importes, estadísticas, cifrado, sincronización y sesión | JUnit, `node:test`, xUnit | En cada cambio |
 | Integración | La app contra el servidor de verdad. El Enlace contra bases de datos hechas por FactuDesk 1.0 | Los mismos, con el servidor en marcha | En cada cambio |
 | Interfaz | Cada pantalla: se pulsa, se escribe y se lee, como una persona | Compose, sin emulador | En cada cambio |
-| En Android | Instalar, abrir, Keystore, segundo plano, compartir | Emulador | En cada cambio de la app |
-| De punta a punta | La cadena entera | Los tres programas | En cada cambio |
+| En Android 9 y 16 | Las claves, los PDF y los archivos, por dentro. La versión final, instalada y usada desde fuera, como una persona | Emulador | En cada cambio |
+| De punta a punta | FactuDesk 1.0 → Enlace → servidor → app, y vuelta. Un cobro sin conexión, con la app cerrada | Los programas de verdad, y el emulador | En cada cambio |
 | Seguridad | Permisos, datos en claro, secretos y dependencias | Pruebas propias y auditorías | En cada cambio |
 | Al azar | Cobros y cortes de red sin orden | Semillas que se pueden repetir | En cada cambio, pocas; muchas, a mano |
 

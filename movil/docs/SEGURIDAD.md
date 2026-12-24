@@ -17,7 +17,8 @@ Qué se protege, de quién y cómo. El formato exacto del cifrado (§3) lo cumpl
 | La copia automática de Android los sube a Google | Desactivada en esta app, también al cambiar de teléfono |
 | Alguien lee la red | Solo HTTPS. La versión que se instala no admite conexiones sin cifrar |
 | Se ve la pantalla en «Recientes» | La app se oculta en esa vista |
-| Se cuela un secreto en el repositorio, que es público | Ni claves, ni credenciales, ni la firma de la app están en él. Una comprobación automática lo vigila |
+| Otra app se hace pasar por esta | Android solo instala encima una versión con la misma firma. Quién tiene esa firma, en [INSTALACION](INSTALACION.md#4-compilar-y-firmar-la-app) |
+| Se cuela un secreto en el repositorio, que es público | Ni claves, ni credenciales, ni la firma de la app están en él. `comprobar_secretos.py` mira en cada cambio todos los archivos y la historia entera; también busca NIF y cuentas que no sean los inventados |
 
 **Lo que no cubre:** un teléfono ya infectado o desbloqueado en manos de otro, y que el proveedor deje de dar servicio. En lo segundo no se pierde nada: se publica en otro sitio.
 
@@ -93,7 +94,7 @@ Dos claves en el *Android Keystore*, que no salen del aparato (en su chip de seg
 
 - Lo descargado se queda en el disco **tal como llega, cifrado**. Se abre en memoria y se olvida al bloquear.
 - El trabajo en segundo plano solo lleva y trae sobres cerrados. No puede leerlos.
-- Hace falta que el móvil tenga bloqueo de pantalla. Si se quita, Android destruye la clave de los datos y hay que volver a conectar.
+- Hace falta que el móvil tenga bloqueo de pantalla. Si se quita, Android destruye la clave de los datos y hay que volver a conectar. Lo apuntado que no hubiera salido se intenta entregar antes, cerrado; si no se puede, la app dice cuánto se ha perdido.
 - La app no lleva estadísticas de uso, anuncios ni avisos de fallos a terceros. Lo único que pide a la persona es la cámara, para leer el QR, y se puede pegar el código en su lugar. Lo demás se concede al instalar: internet, saber si hay conexión, la huella y poder trabajar en segundo plano.
 - El PDF se comparte desde la memoria, con una dirección que cambia cada vez y solo para la app que se elige. Deja de poder leerse cuando la app se cierra.
 

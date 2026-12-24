@@ -159,7 +159,7 @@ Mirar lo que se debe y apuntar el cobro ocurre en la misma transacción: entre u
 ```mermaid
 flowchart TB
     subgraph app[":app · Android"]
-        UI["Pantallas en Compose"] --> VM["Modelos de pantalla"]
+        UI["Pantallas en Compose"] --> SES["Sesión: qué hay abierto<br/>y cómo va la red"]
         PLAT["Keystore, huella, cámara,<br/>WorkManager, compartir"]
     end
     subgraph datos[":datos · Kotlin sin Android"]
@@ -170,14 +170,15 @@ flowchart TB
     subgraph dominio[":dominio · Kotlin sin nada"]
         REG["Facturas, cobros, importes,<br/>reglas y estadísticas"]
     end
-    VM --> dominio
-    VM --> datos
-    PLAT --> datos
+    UI --> dominio
+    SES --> datos
+    SES --> PLAT
     datos --> dominio
 ```
 
 - **`:dominio`** no depende de nada, ni de Android. **`:datos`** tampoco usa Android: se prueba entero en un ordenador, también contra el servidor de verdad. **`:app`** es lo único que solo corre en un móvil.
 - Los módulos hacen cumplir el orden: si el dominio intentara usar la red, no compilaría.
+- **`Sesion` es el único estado de la app:** sin conectar, bloqueada o abierta con sus datos. Las pantallas lo dibujan y le piden cosas; no guardan copias de nada.
 - Las piezas se unen a mano en un solo sitio (`Contenedor`), como en el escritorio. Una biblioteca de inyección no aporta nada en una app de este tamaño.
 
 ### 6.2 Decisiones

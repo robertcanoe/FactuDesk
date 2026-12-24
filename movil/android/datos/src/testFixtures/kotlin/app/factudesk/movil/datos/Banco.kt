@@ -149,11 +149,13 @@ class ServidorDePrueba : AutoCloseable {
     companion object {
         const val INSTALACION = "clave-de-instalacion-inventada-para-pruebas"
 
-        suspend fun conectar(codigo: CodigoConexion, reloj: RelojDePrueba = RelojDePrueba(), nombre: String = "Samsung de Ana"): Pair<Telefono, BuzonHttp> {
+        suspend fun registrar(codigo: CodigoConexion, credencial: Credencial, nombre: String = "Samsung de Ana") =
+            BuzonHttp.registrar(codigo, credencial, Claves(codigo.clave).cerrar(Uso.NOMBRES, Claves.deNombre(credencial.id), nombre.encodeToByteArray()))
+
+        suspend fun conectar(codigo: CodigoConexion, reloj: RelojDePrueba = RelojDePrueba()): Pair<Telefono, BuzonHttp> {
             val credencial = Credencial.nueva()
-            val claves = Claves(codigo.clave)
-            BuzonHttp.registrar(codigo, credencial, claves.cerrar(Uso.NOMBRES, Claves.deNombre(credencial.id), nombre.encodeToByteArray()))
-            return Telefono(reloj, dispositivo = credencial.id, claves = claves) to BuzonHttp(codigo.servidor, credencial)
+            registrar(codigo, credencial)
+            return Telefono(reloj, dispositivo = credencial.id, claves = Claves(codigo.clave)) to BuzonHttp(codigo.servidor, credencial)
         }
     }
 }

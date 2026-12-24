@@ -1,5 +1,7 @@
 package app.factudesk.movil
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.view.View
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -7,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.getSystemService
 import app.factudesk.movil.datos.CLAVE_EJEMPLO
 import app.factudesk.movil.datos.RelojDePrueba
 import app.factudesk.movil.datos.ServidorDePrueba
@@ -244,8 +247,11 @@ class ConexionTest {
         app.tocarIcono("Volver")
         piezas.identificador.respuesta = Identificacion.Cancelada
         piezas.identificador.tarda = 1_500 // Lo pegado sigue ahí después de la pregunta
+        val portapapeles = app.activity.getSystemService<ClipboardManager>()!!
+        portapapeles.setPrimaryClip(ClipData.newPlainText("", texto(codigo)))
         escribirCodigo(texto(codigo))
         app.esperar("Para conectar hace falta que confirmes que eres tú", parte = true)
+        assertFalse("El código lleva la clave: no puede quedarse en el portapapeles", portapapeles.hasPrimaryClip())
         piezas.identificador.respuesta = Identificacion.Correcta
         app.tocar("Conectar") // Cancelar no había gastado el código
         app.esperar("Pendiente de cobro")

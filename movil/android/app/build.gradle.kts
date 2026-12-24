@@ -101,7 +101,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.test.junit4)
     testImplementation(libs.coroutines.test)
-    testImplementation(libs.work.testing)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.espresso.core)
 

@@ -2,6 +2,7 @@ package app.factudesk.movil.ui.pantallas
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.factudesk.movil.Contenedor
 import app.factudesk.movil.datos.cifrado.CodigoConexion
@@ -99,6 +101,8 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit, camara: @Composable
         }
         conectando = true
         problema = null
+        // Si se ha pegado, sigue en el portapapeles, y lleva la clave de todos los datos
+        if (escribiendo) contexto.getSystemService<ClipboardManager>()?.clearPrimaryClip()
         ambito.launch {
             problema = when (val r = piezas.identificador.identificar(ventana, "Proteger tus datos")) {
                 Identificacion.Correcta -> try {

@@ -1,3 +1,4 @@
+using FactuDesk.Aplicacion.Cobros;
 using FactuDesk.Dominio.Cobros;
 using FactuDesk.Enlace.Cifrado;
 using FactuDesk.Infraestructura.BaseDatos;
@@ -59,13 +60,19 @@ public class PuntaAPunta
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => emparejar);
     }
 
+    /// <summary>FactuDesk, con los datos que dejó el paso anterior.</summary>
+    private Entorno Abrir()
+    {
+        var bd = new BaseDatosSqlite(Path.Combine(Datos, "facturacion.db"), Ordenador.Protector.Desproteger(File.ReadAllBytes(Path.Combine(Datos, "clave.dat"))), _reloj);
+        return new Entorno(conDatos: false, bd: bd, reloj: _reloj);
+    }
+
     [Fact(Explicit = true)]
     public async Task Dos_FactuDesk_tiene_los_cobros_que_se_apuntaron_en_el_movil()
     {
         Assert.Contains("2 órdenes nuevas del móvil", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
         Assert.Contains("Móviles conectados", await OrdenAsync("estado"), StringComparison.Ordinal);
-        using var bd = new BaseDatosSqlite(Path.Combine(Datos, "facturacion.db"), Ordenador.Protector.Desproteger(File.ReadAllBytes(Path.Combine(Datos, "clave.dat"))), _reloj);
-        using var e = new Entorno(conDatos: false, bd: bd, reloj: _reloj);
+        using var e = Abrir();
         foreach (var (numero, importe, queda) in new[] { ("F-2027-0008", 100m, 430m), ("F-2027-0003", 256m, 0m) })
         {
             var f = e.Factura(numero);
@@ -74,6 +81,31 @@ public class PuntaAPunta
         }
 
         Assert.Equal(837m, e.Pendiente()); // Los 1.193,00 de antes, menos los dos cobros
+        Assert.True(e.Integridad.Comprobar().Correcto);
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Tres_Quita_el_cobro_deshecho_y_pregunta_por_el_que_ya_constaba()
+    {
+        // Mientras el móvil lo apuntaba, alguien lo ha cobrado también en la ventana de FactuDesk
+        using (var e = Abrir()) e.Cobros.Registrar(new PeticionCobro(Guid.NewGuid(), e.Factura("F-2027-0007").Id, 407, new(2027, 4, 30), 1), confirmado: true);
+        var salida = await OrdenAsync("sincronizar");
+        Assert.Contains("2 órdenes nuevas del móvil", salida, StringComparison.Ordinal);
+        Assert.Contains("1 cobro espera una respuesta en el móvil", salida, StringComparison.Ordinal);
+        using var despues = Abrir();
+        Assert.Equal((530m, 0m, 530m), (despues.Factura("F-2027-0008").Pendiente, despues.Factura("F-2027-0007").Pendiente, despues.Pendiente()));
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Cuatro_Con_la_respuesta_no_cambia_ningun_importe()
+    {
+        Assert.Contains("1 orden nueva del móvil", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
+        Assert.DoesNotContain("respuesta", await OrdenAsync("estado"), StringComparison.Ordinal);
+        Assert.Contains("Todo al día", await OrdenAsync("sincronizar"), StringComparison.Ordinal);
+        using var e = Abrir();
+        Assert.Equal(407m, Assert.Single(e.Cobros.De(e.Factura("F-2027-0007").Id)).Importe);
+        Assert.True(Assert.Single(e.Cobros.De(e.Factura("F-2027-0008").Id)).Anulado);
+        Assert.Equal(530m, e.Pendiente());
         Assert.True(e.Integridad.Comprobar().Correcto);
     }
 }

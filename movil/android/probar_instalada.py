@@ -62,7 +62,8 @@ class Pantalla:
         limite = time.monotonic() + segundos
         while True:
             vistos = self.leer()
-            for clase, t, donde in vistos:
+            # Mejor el que lo dice tal cual: «Conectar» es el botón, y «Conectar con el ordenador», el título
+            for clase, t, donde in sorted(vistos, key=lambda v: v[1] != texto):
                 if t.startswith(texto) and clase.endswith(nodo) and donde[2] > donde[0] and donde[3] > donde[1]:
                     return donde
             if time.monotonic() > limite:
@@ -91,16 +92,21 @@ class Pantalla:
         ancho, alto = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
         shell(f"input swipe {ancho // 2} {alto * 6 // 10} {ancho // 2} {alto * 3 // 10} 400")
 
-    def escribir(self, texto: str):
-        x1, y1, x2, y2 = self.esperar("", nodo="EditText")
-        shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
-        time.sleep(1)
+    def escribir(self, texto: str, ya_esta: bool = False):
+        """:param ya_esta: si la pantalla pone sola el cursor en el campo."""
+        if not ya_esta:
+            x1, y1, x2, y2 = self.esperar("", nodo="EditText")
+            shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+        time.sleep(2)
         shell(f"input text '{texto}'")
 
-    def quitar_teclado(self):
+    def salir_del_campo(self):
+        """Quita el teclado y pasa a lo siguiente. En Android 9, mientras parpadea el cursor no se puede leer la pantalla."""
         if "mInputShown=true" in shell("dumpsys input_method"):
-            shell("input keyevent 4")
+            shell("input keyevent KEYCODE_BACK")
             time.sleep(1)
+        shell("input keyevent KEYCODE_TAB")
+        time.sleep(1)
 
     def poner_pin(self):
         """A la pregunta de Android, que es suya y no de la app."""
@@ -174,8 +180,7 @@ def conectada(p: Pantalla, codigo: str):
     p.tocar("Conectar con el ordenador")
     p.tocar("Pegar el código")
     p.escribir(codigo)
-    p.quitar_teclado()
-    p.tocar("Conectar")
+    shell("input keyevent KEYCODE_ENTER")
     p.poner_pin()
     p.esperar("Pendiente de cobro")
     p.esperar("1.193,00 €")  # Calculado a mano en docs/TEST_CASES.md §2
@@ -184,8 +189,9 @@ def conectada(p: Pantalla, codigo: str):
     p.tocar("Facturas")
     p.tocar("Hotel Mar SA")
     p.tocar("Cobro parcial")
-    p.escribir("100")
-    p.quitar_teclado()
+    p.escribir("100", ya_esta=True)
+    p.salir_del_campo()
+    p.esperar("Quedarán pendientes 430,00 €")
     p.tocar("Apuntar cobro")
     p.esperar("Apuntado. Llegará al ordenador cuando se encienda")
     paso("apunta un cobro parcial")
@@ -230,7 +236,7 @@ def pendientes_de_enviar() -> int:
 
 def sin_nada_legible():
     """Como quien copia el almacenamiento del teléfono: en ningún archivo de la app hay nada que se pueda leer."""
-    copia = subprocess.run([ADB, "exec-out", f"tar -c -C /data/data/{APP} . 2>/dev/null"], capture_output=True, timeout=120).stdout
+    copia = subprocess.run([ADB, "exec-out", f"tar -c -f - -C /data/data/{APP} . 2>/dev/null"], capture_output=True, timeout=120).stdout
     if len(copia) < 50_000:
         raise SystemExit(f"La copia de la app tendría que traer los paquetes y los PDF: {len(copia)} bytes")
     for no in ("Hotel Mar", "Comunidad Sol", "H12345674", "F-2027-0008", "%PDF-", "Ana Ejemplo", "10.0.2.2"):

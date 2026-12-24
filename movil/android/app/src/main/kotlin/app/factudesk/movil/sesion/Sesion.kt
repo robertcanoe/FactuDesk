@@ -253,15 +253,22 @@ class Sesion(
 
     private fun enlace(): Enlace? = real.leer(ENLACE)?.let { Json.decodeFromString<Enlace>(conexion.abrir(it).decodeToString()) }
 
+    /** Lo que se ha apuntado aquí y no ha llegado a salir. Se sabe también con los datos cerrados. */
+    fun sinEnviar(): Int = real.sinEnviar()
+
     /** Este móvil se desconecta solo y borra sus datos. Si no hay conexión los borra igual. */
     suspend fun borrarEsteMovil() = sinCortes {
         val a = abierto
         abierto = null
         withContext(fondo) {
             try {
-                a?.buzon?.despedirse()
+                (a?.buzon ?: enlace()?.let { nuevoBuzon(it.servidor, Credencial(it.id, it.secreto)) })?.despedirse()
             } catch (_: FalloBuzon) {
                 // El ordenador lo seguirá viendo en su lista hasta que lo desconecte él
+            } catch (_: ClavePerdidaException) {
+                // Lo mismo
+            } catch (_: CofreAveriadoException) {
+                // Lo mismo
             }
             if (a?.esEjemplo == true) ejemplo.deleteRecursively() else borrarReal()
         }

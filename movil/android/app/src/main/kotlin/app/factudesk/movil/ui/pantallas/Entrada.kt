@@ -105,5 +105,7 @@ fun PantallaBloqueo(piezas: Contenedor) {
         Text("FactuDesk está bloqueado", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         problema?.let { Recuadro(it, Iconos.Aviso, Tema.colores.ojo, Modifier.widthIn(max = ANCHO_MAXIMO)) }
         BotonGrande("Desbloquear", { ambito.launch { desbloquear() } }, Modifier.widthIn(max = 320.dp), Iconos.Candado, activo = !preguntando)
+        // Si no se arregla, que no haga falta desinstalar la app para salir de aquí
+        if (problema == COFRE_AVERIADO) BorrarDatos(esEjemplo = false, piezas.sesion.sinEnviar()) { ambito.launch { piezas.sesion.borrarEsteMovil() } }
     }
 }

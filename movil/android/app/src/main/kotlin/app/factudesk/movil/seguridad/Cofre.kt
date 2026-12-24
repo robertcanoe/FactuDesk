@@ -6,7 +6,6 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.security.keystore.UserNotAuthenticatedException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -44,9 +43,33 @@ class CofreDelTelefono(private val contexto: Context, private val alias: String,
     private val almacen = KeyStore.getInstance(PROVEEDOR).apply { load(null) }
 
     override fun cerrar(contenido: ByteArray): ByteArray = traducir {
-        val cifrador = Cipher.getInstance(TRANSFORMACION)
-        cifrador.init(Cipher.ENCRYPT_MODE, clave() ?: crear())
-        cifrador.iv + cifrador.doFinal(contenido)
+        try {
+            clave()?.let { cifrar(it, contenido) }
+        } catch (_: KeyPermanentlyInvalidatedException) { // La de antes ya no vale para nada
+            almacen.deleteEntry(alias)
+            null
+        } ?: estrenar(contenido)
+    }
+
+    /** La primera vez. En un chip aparte, si lo hay; si no, en el almacén seguro del procesador, que tienen todos. */
+    private fun estrenar(contenido: ByteArray): ByteArray {
+        if (contexto.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
+            try {
+                return cifrar(generar(chipAparte = true), contenido)
+            } catch (e: UserNotAuthenticatedException) {
+                throw e
+            } catch (_: GeneralSecurityException) {
+                almacen.deleteEntry(alias) // Lo anuncia, pero no puede con esta clave
+            } catch (_: ProviderException) {
+                almacen.deleteEntry(alias) // Cada fabricante falla a su manera
+            }
+        }
+        return cifrar(generar(chipAparte = false), contenido)
+    }
+
+    private fun cifrar(clave: SecretKey, contenido: ByteArray): ByteArray = Cipher.getInstance(TRANSFORMACION).run {
+        init(Cipher.ENCRYPT_MODE, clave)
+        iv + doFinal(contenido)
     }
 
     override fun abrir(cerrado: ByteArray): ByteArray = traducir {
@@ -77,22 +100,6 @@ class CofreDelTelefono(private val contexto: Context, private val alias: String,
     }
 
     private fun clave() = almacen.getKey(alias, null) as SecretKey?
-
-    private fun crear(): SecretKey {
-        // Un chip aparte, si lo hay. Si no, el almacén seguro del procesador, que tienen todos
-        if (contexto.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
-            try {
-                return generar(chipAparte = true)
-            } catch (_: StrongBoxUnavailableException) {
-                // Lo anuncia, pero no puede con este tipo de clave
-            } catch (_: GeneralSecurityException) {
-                // Algunos fabricantes fallan de otra manera
-            } catch (_: ProviderException) {
-                // O de otra
-            }
-        }
-        return generar(chipAparte = false)
-    }
 
     private fun generar(chipAparte: Boolean): SecretKey {
         val forma = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM)

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.getSystemService
 import app.factudesk.movil.datos.CLAVE_EJEMPLO
@@ -264,6 +265,17 @@ class ConexionTest {
     }
 
     @Test
+    fun `Un codigo copiado de una consola vale aunque venga partido en lineas, y se envia desde el teclado`() {
+        app.abrir(piezas)
+        app.tocar("Conectar con el ordenador")
+        app.tocar("Pegar el código")
+        val campo = app.onNode(hasSetTextAction())
+        campo.performTextInput(texto(servidor.codigo(CLAVE_EJEMPLO)).chunked(40).joinToString("\r\n", prefix = "  "))
+        campo.performImeAction()
+        app.esperar("Pendiente de cobro")
+    }
+
+    @Test
     fun `Sin bloqueo de pantalla no se conecta`() {
         piezas.identificador.bloqueo = false
         conectar()
@@ -326,6 +338,24 @@ class ConexionTest {
         piezas.conexion.averiado = false
         app.tocar("Desbloquear")
         app.esperar("Pendiente de cobro")
+    }
+
+    @Test
+    fun `Si no se arregla, se puede empezar de nuevo sin desinstalarla`() {
+        conectar()
+        app.esperar("Pendiente de cobro")
+        piezas.identificador.respuesta = Identificacion.Cancelada
+        app.runOnUiThread { piezas.sesion.bloquear() }
+        app.esperar("FactuDesk está bloqueado")
+        app.noEsta("Borrar los datos de este móvil")
+        piezas.identificador.respuesta = Identificacion.Correcta
+        piezas.datos.averiado = true
+        app.tocar("Desbloquear")
+        app.tocar("Borrar los datos de este móvil")
+        app.tocar("Borrar")
+        app.esperar("Probar con datos de ejemplo")
+        assertTrue(piezas.carpeta.walk().none { it.isFile })
+        assertTrue("También se ha despedido del servidor", servidor.nombres(OrdenadorDeEjemplo.claves()).isEmpty())
     }
 
     @Test

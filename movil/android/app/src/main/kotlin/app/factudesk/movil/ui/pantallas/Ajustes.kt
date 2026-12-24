@@ -100,7 +100,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                 for ((pregunta, respuesta) in PREGUNTAS) Pregunta(pregunta, respuesta)
                 Pregunta("Privacidad", PRIVACIDAD)
             }
-            BorrarDatos(e.esEjemplo, e.cartera?.porLlegar ?: 0, mando)
+            BorrarDatos(e.esEjemplo, e.cartera?.porLlegar ?: 0) { mando.ambito.launch { mando.sesion.borrarEsteMovil() } }
             TextButton({ licencias = true }, Modifier.fillMaxWidth()) { Text("FactuDesk Mobile ${BuildConfig.VERSION_NAME} · Licencias") }
         }
     }
@@ -109,7 +109,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
 
 /** El botón para dejarlo todo como antes de conectar, con su pregunta. */
 @Composable
-fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, mando: Mando) {
+fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, borrar: () -> Unit) {
     var preguntando by rememberSaveable { mutableStateOf(false) }
     BotonSecundario(if (esEjemplo) "Salir de los datos de ejemplo" else "Borrar los datos de este móvil", { preguntando = true }, icono = Iconos.Borrar)
     if (preguntando) AlertDialog(
@@ -117,7 +117,7 @@ fun BorrarDatos(esEjemplo: Boolean, porLlegar: Int, mando: Mando) {
         {
             TextButton({
                 preguntando = false
-                mando.ambito.launch { mando.sesion.borrarEsteMovil() }
+                borrar()
             }) { Text(if (esEjemplo) "Salir" else "Borrar") }
         },
         dismissButton = { TextButton({ preguntando = false }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,

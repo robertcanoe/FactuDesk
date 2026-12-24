@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -168,8 +172,13 @@ fun PantallaConectar(piezas: Contenedor, volver: () -> Unit, camara: @Composable
 @Composable
 private fun EscribirCodigo(texto: String, alCambiar: (String) -> Unit, alTerminar: (String) -> Unit) {
     Text("Con «emparejar --texto», el Enlace escribe el código en vez de dibujarlo.", style = MaterialTheme.typography.bodyLarge)
-    OutlinedTextField(texto, { alCambiar(it.take(400)) }, Modifier.fillMaxWidth(), label = { Text("Código de conexión") }, minLines = 3)
-    BotonGrande("Conectar", { alTerminar(texto) }, activo = texto.isNotBlank())
+    val conectar = { alTerminar(texto.filterNot(Char::isWhitespace)) } // Copiado de una consola puede venir partido en varias líneas
+    OutlinedTextField(
+        texto, { alCambiar(it.take(400)) }, Modifier.fillMaxWidth(), label = { Text("Código de conexión") }, singleLine = true,
+        // Como una contraseña, para que el teclado ni lo corrija ni se lo aprenda
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { conectar() }),
+    )
+    BotonGrande("Conectar", conectar, activo = texto.isNotBlank())
 }
 
 @Composable

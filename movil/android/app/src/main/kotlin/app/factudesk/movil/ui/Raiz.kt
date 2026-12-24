@@ -249,7 +249,7 @@ private fun Esperando(texto: String?, girando: Boolean = true, mando: Mando? = n
         if (texto != null) Text(texto, textAlign = TextAlign.Center, color = Tema.colores.suave)
         if (!girando && mando != null) {
             BotonSecundario("Volver a mirar", { mando.ambito.launch { mando.sesion.sincronizar() } }, icono = Iconos.Actualizar)
-            BorrarDatos(esEjemplo = false, porLlegar = 0, mando)
+            BorrarDatos(esEjemplo = false, mando.sesion.sinEnviar()) { mando.ambito.launch { mando.sesion.borrarEsteMovil() } }
         }
     }
 }

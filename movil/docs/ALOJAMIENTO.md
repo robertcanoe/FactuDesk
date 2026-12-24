@@ -1,59 +1,91 @@
-# Dónde alojar el servidor
+# Dónde vive el servidor
 
-**Decisión pendiente del usuario (D-18). No se ha contratado nada ni se ha creado ninguna cuenta.** La app se puede probar entera sin servidor, con los datos de ejemplo.
+**Decidido por el usuario el 24-12-2026 (D-18): Cloudflare Workers y D1, en el plan gratuito y con una cuenta a su nombre.** Ese mismo día quedó montado y probado, **solo con datos de ejemplo**. Los datos reales esperan a que haya un ordenador con Windows y se pueda validar todo.
 
-Hace falta un servidor porque el móvil tiene que funcionar **con el ordenador apagado**. El uso previsto es muy pequeño: un ordenador, un móvil, menos de 5.000 peticiones al mes y unos 50 MB de PDF al año.
+Su dirección no se escribe aquí, porque el repositorio es público. No es un secreto, pero así nadie tiene por qué encontrarla.
 
-## 1. Alternativas
+## 1. Por qué no puede costar dinero
 
-| Alternativa | Coste | A favor | En contra |
-|---|---|---|---|
-| **Cloudflare Workers y D1**, plan gratuito | **0 €** | Si se pasa del límite, **da error en lugar de cobrar**. Siempre despierto. Nada que mantener. Permite guardar los datos en la UE. Se puede montar **sin ordenador**, desde el navegador del móvil | Es una empresa de EE. UU.: hace falta su contrato de encargado. Las condiciones del plan gratuito pueden cambiar |
-| Un servidor alquilado (VPS), con Node | Desde 4,61 € al mes, IVA incluido, y un dominio | Precio fijo. Control total | Hay que mantener el sistema, los certificados y la seguridad mientras dure |
-| Un mini PC o una Raspberry Pi en casa, con Node | Unos 100–150 € una vez, más la luz ⚠ | Los datos no salen de casa | Hay que hacerlo accesible desde fuera y mantenerlo. Si falla estando de viaje, no hay arreglo |
-| Azure Container Apps | 0 € con el uso previsto, más céntimos de almacenamiento ⚠ | Una región en España | Pide tarjeta y **no tiene tope de gasto automático**. Tarda unos segundos en despertar. Más piezas que montar |
-| Supabase o Firebase | 0 € al principio; sin pausas, desde 25 $ al mes | Cuentas y base de datos listas | El móvil hablaría con una base de datos, que es lo que se quiere evitar. Cuesta irse |
+El usuario prefiere que el servicio **se pare** antes que pagar. Lo garantizan, por orden:
 
-## 2. Recomendación: Cloudflare Workers y D1
+| Barrera | Cómo funciona |
+|---|---|
+| **La cuenta no tiene tarjeta** | Sin forma de pago no se puede contratar nada: Cloudflare la [exige](https://developers.cloudflare.com/billing/get-started/create-billing-profile/) para cualquier compra |
+| **El plan gratuito se para solo** | Al llegar a un límite da error hasta las 00:00 UTC. No pasa a otro plan: [el de pago](https://developers.cloudflare.com/workers/platform/pricing/) hay que comprarlo a mano |
+| **La configuración es una lista cerrada** | Una prueba automática falla si alguien añade a [`wrangler.jsonc`](../servidor/wrangler.jsonc) cualquier otro servicio, aunque sea sin querer |
+| **Publicar comprueba antes la cuenta** | Pide un ajuste que Cloudflare solo admite en el plan de pago. Si lo admite, si R2 está activado o si hay cualquier suscripción de pago, **no sube nada** |
+| **La app y el Enlace no insisten** | Al llegar al límite esperan y dicen a qué hora vuelve. Lo apuntado queda guardado |
 
-El diseño anterior recomendaba Azure por poder escribir la API en C#. Con lo que se sabe hoy pesa más otra cosa: **no puede costar dinero por sorpresa y no hace falta ordenador para montarlo**.
+**Qué no hay que tocar en el panel de Cloudflare:** ni añadir una tarjeta, ni «Workers Paid», ni «Enable» o «Upgrade», ni R2, ni comprar un dominio. Nada de eso hace falta. Si algún día se quisiera, primero se decide.
 
-| Límite del plan gratuito | Valor | Uso previsto |
+## 2. Los límites, y lo que se gasta
+
+Leídos en la documentación de Cloudflare el 24-12-2026: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [precios de D1](https://developers.cloudflare.com/d1/platform/pricing/) y [límites de D1](https://developers.cloudflare.com/d1/platform/limits/). Lo gastado está medido, y
+[una prueba](../servidor/pruebas/gratis.prueba.ts) lo repite en cada cambio con dos mil facturas en dos años, que es mucho más de lo previsto.
+
+| Límite al día | Plan gratuito | Un día normal | El primero, publicándolo todo | Un día imposible |
+|---|---|---|---|---|
+| Peticiones | 100.000 | 0,4 % | 2,7 % | 17,7 % |
+| Filas leídas | 5.000.000 | 1,6 % | 3,9 % | 6,4 % |
+| Filas escritas | 100.000 | 0,2 % | 4,1 % | 11,1 % |
+
+*Un día normal:* el ordenador encendido diez horas y la app abierta una. *Un día imposible:* todo encendido 24 horas, cinco móviles y cambios cada cuarto de hora.
+
+| Otros límites | Plan gratuito | Uso |
 |---|---|---|
-| Peticiones al día | 100.000 | Menos de 200 |
-| Tiempo de cálculo por petición | 10 ms | El servidor no cifra ni descifra: solo compara huellas |
-| Tamaño de la base de datos | 500 MB | Unos 50 MB al año; se publican los PDF de los dos últimos años |
-| Tamaño de cada fila | 2 MB | Un PDF ocupa unos 60 KB; una lista anual, unos 100 KB. El servidor no admite más de 1,4 MB |
-| Escrituras al día | 100.000 filas | Unas pocas; la primera publicación, unas mil |
+| Tamaño de la base de datos | 500 MB | 157 MB con dos mil PDF. El Enlace no pasa de la mitad: si no caben todos, deja los más recientes |
+| Cálculo por petición | 10 ms, con [algo de margen](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) de vez en cuando | Medido por Cloudflare en el servidor de verdad: 2 ms lo normal, 2,4 al guardar un PDF de 60 KB y 7,2 al guardar 500 KB, que es el máximo que se admite |
 
-Fuentes: [límites](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/workers/platform/limits.mdx) y [precios](https://developers.cloudflare.com/workers/about/pricing) de Workers, y [datos en la UE con D1](https://developers.cloudflare.com/changelog/post/2025-11-05-d1-jurisdiction/). ⚠ Los límites de D1 están tomados de fuentes que citan su documentación, porque la página oficial no se ha podido leer desde el entorno de desarrollo. **Se
-comprueba todo otra vez el día que se decida**, junto con el contrato de encargado y si pide tarjeta.
+Una factura en PDF ocupa unos 60 KB; con el logotipo más pesado que admite FactuDesk, 335. Las facturas de un año, con mil de cinco líneas, 170.
 
-**Equivocarse sale barato.** El servidor no guarda nada único: cambiar de sitio es montar otro, publicar de nuevo y volver a conectar el móvil.
+### Qué pasa al llegar a uno
 
-## 3. Lo que hay que decidir
+| Límite | Qué contesta | Qué ve el usuario |
+|---|---|---|
+| Peticiones de hoy | Cloudflare, con su error 1027, antes de llegar al servidor | «El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las 1:00». En verano, a las 2:00 |
+| Lecturas de hoy | El servidor, con `LIMITE_DIARIO` | Lo mismo |
+| Escrituras de hoy | Igual, pero **lo publicado se sigue leyendo** | Lo mismo, al enviar un cobro |
+| Espacio | El servidor, con `SIN_SITIO` | Algún PDF no está en el móvil. Las cifras y los cobros, sí |
 
-1. ¿Se aloja en Cloudflare, en un servidor alquilado o en casa?
-2. ¿A nombre de quién va la cuenta? Lo natural es que sea del autónomo, que es el responsable de los datos.
-3. ¿Se acepta su contrato de encargado del tratamiento?
+Un desconocido que encontrara la dirección podría agotar las peticiones de un día llamando cien mil veces. No vería nada ni costaría nada: el servicio volvería a medianoche.
 
-## 4. Cómo se montará
+## 3. Los datos
 
-Cuando esté decidido. Ninguno de estos pasos se ha hecho.
+- **Se guardan y se procesan en la Unión Europea.** La base de datos se creó con [esa condición](https://developers.cloudflare.com/d1/configuration/data-location/), que no se puede cambiar después. El programa que contesta corre en el centro de Cloudflare más cercano a quien llama.
+- **Llegan cifrados y Cloudflare no los puede leer** ([SEGURIDAD](SEGURIDAD.md)). Se ha mirado en la base de datos de verdad.
+- **El contrato de encargado** que exige el RGPD va incluido en las [condiciones](https://www.cloudflare.com/terms/) que se aceptan al crear la cuenta, también en la gratuita: es su [anexo de tratamiento de datos](https://www.cloudflare.com/cloudflare-customer-dpa/), versión 6.4, de 3-4-2026.
+- **Lo que se borra sigue siete días** en el [historial](https://developers.cloudflare.com/d1/reference/time-travel/) con el que Cloudflare permite volver atrás. También cifrado.
+- Cloudflare dice que las direcciones gratuitas `workers.dev` son para [proyectos personales que no sean críticos](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Este no lo es: si faltara, FactuDesk seguiría facturando y la app, enseñando lo último que bajó.
 
-**En Cloudflare**, desde un navegador:
+## 4. Cómo está montado y cómo se maneja
 
-1. Crear la cuenta y activar la verificación en dos pasos.
-2. Crear la base de datos D1 **con jurisdicción de la UE**. Solo se puede elegir al crearla.
-3. Conectar el repositorio, con `movil/servidor` como carpeta, y publicar.
-4. Escribir la clave de instalación como secreto (`CLAVE_INSTALACION`): al menos 32 caracteres al azar. No va nunca en el repositorio.
-5. Abrir `https://…/v1/estado` y comprobar que contesta.
+Un programa, una base de datos y una dirección. Sin tareas programadas, sin registros de uso y sin direcciones de prueba.
 
-**En un servidor con Node**, propio o alquilado:
+| Para… | Se hace así |
+|---|---|
+| Publicar una versión nueva | `npm run -s preparar-despliegue`, en `servidor/`, escribe lo que hay que darle al conector de Cloudflare. Comprueba la cuenta, y conserva los datos, la clave y la dirección |
+| Poner la clave de instalación | En el panel: *Workers & Pages → factudesk-movil → Settings → Variables and Secrets → `CLAVE_INSTALACION`*. Al menos 32 caracteres al azar. **La que hay puesta no la conoce nadie**, a propósito: hasta que se cambie, ningún ordenador se puede dar de alta |
+| Parar el servicio | En el panel: *Workers & Pages → factudesk-movil → Settings → Domains & Routes*, y desactivar `workers.dev`. Se vuelve a activar igual |
+| Borrarlo todo | `FactuDeskEnlace borrar-nube` en el ordenador, o borrar la base de datos en el panel |
+| Ver lo gastado | En el panel: *Workers & Pages → factudesk-movil → Metrics*, y lo mismo en *D1*. Cloudflare avisa por correo si D1 llega a su límite |
+| Quitarle el acceso a Claude | En el panel, en las [autorizaciones](https://dash.cloudflare.com/?to=/profile/access-management/authorization) del perfil: *Revoke* |
+
+La cuenta tiene la verificación en dos pasos. El acceso de Claude sirve para el programa y la base de datos, **no para la facturación**.
+
+## 5. Las otras opciones
+
+Se compararon el 23-12-2026. El servidor también funciona en cualquier ordenador con Node 24, así que cambiar de sitio sigue siendo barato: es montar otro, publicar de nuevo y volver a conectar el móvil.
+
+| Alternativa | Coste | Por qué no |
+|---|---|---|
+| Un servidor alquilado (VPS), con Node | Desde 4,61 € al mes, IVA incluido, y un dominio | Cuesta dinero, y hay que mantener el sistema, los certificados y la seguridad |
+| Un mini PC o una Raspberry Pi en casa, con Node | Unos 100–150 € una vez, más la luz ⚠ | Hay que hacerlo accesible desde fuera y mantenerlo. Si falla estando de viaje, no hay arreglo |
+| Azure Container Apps | 0 € con el uso previsto, más céntimos de almacenamiento ⚠ | Pide tarjeta y **no tiene tope de gasto automático** |
+| Supabase o Firebase | 0 € al principio; sin pausas, desde 25 $ al mes | El móvil hablaría con una base de datos, que es lo que se quiere evitar |
 
 ```text
 cd movil/servidor
 CLAVE_INSTALACION=… DATOS=/ruta/privada/buzon.db PUERTO=8080 TRAS_PROXY=si npm start
 ```
 
-Necesita Node 24 o posterior, y nada más: el servidor no usa ninguna biblioteca. Delante hace falta algo que ponga el HTTPS, como Caddy.
+Con Node no usa ninguna biblioteca. Delante hace falta algo que ponga el HTTPS, como Caddy.

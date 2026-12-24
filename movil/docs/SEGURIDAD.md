@@ -106,9 +106,9 @@ El **responsable del tratamiento es el autónomo**. Quien aloje el servidor es *
 |---|---|---|
 | Seguridad adecuada (RGPD, art. 32) | Lo de este documento | |
 | Solo lo necesario (art. 5.1.c) | No se publican notas, borradores, cuentas bancarias ni registros de Hacienda. Los clientes bloqueados salen sin nombre | |
-| Contrato con el encargado (art. 28) | | **Al elegir alojamiento** ([D-18](ALOJAMIENTO.md)) |
-| Datos en la UE, o con garantías (arts. 44 a 46) | Se elige región europea | **Al elegir alojamiento** |
-| Conservar el tiempo justo (art. 5.1.e) | Los cobros se borran del servidor en cuanto el ordenador los recoge, y un PDF, cuando deja de hacer falta. Lo demás se puede borrar entero con una orden: los originales están en el ordenador | |
+| Contrato con el encargado (art. 28) | El de Cloudflare va incluido en las condiciones de la cuenta ([enlace](ALOJAMIENTO.md#3-los-datos)) | |
+| Datos en la UE, o con garantías (arts. 44 a 46) | La base de datos se creó para guardar y procesar solo en la UE, y no se puede cambiar. Cloudflare es de EE. UU.: para lo demás, su contrato se apoya en el Marco de Privacidad de Datos y en las cláusulas tipo | |
+| Conservar el tiempo justo (art. 5.1.e) | Los cobros se borran del servidor en cuanto el ordenador los recoge, y un PDF, cuando deja de hacer falta. Lo demás se puede borrar entero con una orden: los originales están en el ordenador. Lo borrado sigue siete días, cifrado, en el historial de la base de datos de Cloudflare | |
 | Informar a los clientes (art. 13.1.e) | | Citar al encargado en la información completa ([modelo](../../docs/PROTECCION_DE_DATOS.md)) |
 | Registro de actividades (art. 30) | | Añadir el tratamiento cuando empiece |
 | Compartir la factura en formato electrónico | La app avisa si no consta que el cliente lo acepte (Reglamento de facturación, art. 9.2) | |
@@ -120,7 +120,7 @@ El **responsable del tratamiento es el autónomo**. Quien aloje el servidor es *
 ## 7. Si pierdes el móvil
 
 1. **Desde el ordenador**, desconéctalo con el Enlace. Deja de poder entrar en ese momento, se cambia la clave y se publica todo de nuevo. Si el teléfono perdido se conecta, borra sus datos.
-2. **Sin el ordenador a mano**, para el servicio desde el panel del alojamiento. El móvil perdido no podrá bajar nada nuevo.
+2. **Sin el ordenador a mano**, [para el servicio](ALOJAMIENTO.md#4-cómo-está-montado-y-cómo-se-maneja) desde el panel de Cloudflare. El móvil perdido no podrá bajar nada nuevo.
 3. Bórralo a distancia con *SmartThings Find* de Samsung o *Encontrar mi dispositivo* de Google.
 
 Lo que ya tuviera descargado sigue cifrado, y solo se abre con tu huella, tu cara o tu PIN. Si alguien conociera el PIN, sería una brecha de datos: [qué hacer](../../docs/PROTECCION_DE_DATOS.md#si-se-pierden-o-se-filtran-datos).

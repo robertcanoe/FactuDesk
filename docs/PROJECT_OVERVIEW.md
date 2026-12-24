@@ -153,6 +153,13 @@ No estaba pedido y hace falta:
 | **D-16** | La versión 1 es **exclusivamente local**: SQLite cifrada y copias de seguridad en discos propios. **Sin servidores, almacenamiento en la nube ni costes recurrentes.** La app nunca accederá a la base de datos, solo a una API |
 | **D-17** | Cuatro etapas: escritorio, consolidación, API y Android. Las del móvil son independientes y no retrasan la primera versión |
 
+### Tomadas por el usuario el 24 de diciembre de 2026
+
+| ID | Decisión |
+|---|---|
+| **D-18** | La API se aloja en **Cloudflare Workers, plan gratuito**, en una cuenta suya. **Gasto máximo: cero.** Si se llega a un límite, el servicio se para ([cómo se garantiza](../movil/docs/ALOJAMIENTO.md)) |
+| **D-19** | El móvil es un **Samsung Galaxy S23**. La app se [instala con el archivo](../movil/docs/INSTALACION.md) mientras Google lo permita: en 2027 habrá que volver a mirarlo |
+
 ### Pendientes
 
 Ninguna ha impedido programar la versión 1.0, que se ha hecho con la propuesta de cada fila. La última columna dice para qué hace falta ya la respuesta.
@@ -167,8 +174,6 @@ Ninguna ha impedido programar la versión 1.0, que se ha hecho con la propuesta 
 | D-05 | ¿Necesita hacer tiques a clientes que no dan su NIF? | No | Si hace falta, hay que programarlo |
 | D-13 | ¿Qué asesor fiscal revisará la parte legal? | Imprescindible antes de la primera factura real | La puerta de producción |
 | D-08 | ¿Qué correo usa? | Gmail o dominio propio. Con Outlook.com, a través de su programa de correo | Configurarlo |
-| D-18 | ¿Dónde se aloja la API? ¿Qué gasto máximo al mes se acepta? ¿A nombre de quién va la cuenta? | Servicio gestionado en la UE que se apaga cuando no se usa ([comparación](ARCHITECTURE.md#167-dónde-vivirá-la-api-alternativas-y-costes)) | Fase 16 |
-| D-19 | ¿Qué modelo de Samsung es y qué versión de Android tiene? ¿Lo usa solo el autónomo? ¿Cómo se instala la app? | Prueba interna de Google Play, privada: 25 $ una sola vez ([opciones](ARCHITECTURE.md#168-la-app-en-el-samsung)) | Fase 19 |
 
 ## 8. Riesgos principales
 

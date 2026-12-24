@@ -17,8 +17,8 @@ android {
         applicationId = "app.factudesk.movil"
         minSdk = 28 // Android 9: cubre los Samsung desde el Galaxy S8
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.9.0"
+        versionCode = 2
+        versionName = "0.9.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // La app solo está en español
         androidResources { localeFilters += "es" }

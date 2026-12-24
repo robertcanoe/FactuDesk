@@ -762,7 +762,7 @@ Lo que decide es que debe funcionar **con el ordenador apagado**. Uso previsto: 
 **Cuentas de la recomendada.** El contenedor más pequeño (0,25 vCPU y 0,5 GB), encendido 8 horas durante 22 días, gasta 158.400 vCPU-segundos y 316.800 GB-segundos al mes. La cuota gratuita es de 180.000 y 360.000, y de 2 millones de
 peticiones. El uso real será bastante menor, porque se apaga cuando nadie llama.
 
-**Nada de esto se contrata ahora.** Son precios del 23-12-2026 y sirven para elegir la dirección, no el proveedor. En la fase 16 se vuelven a mirar, se mide el gasto real y decide el usuario (D-18). Como la API no guarda nada único,
+**Decidido el 24-12-2026 (D-18): Cloudflare Workers, plan gratuito.** Pesó más que no pueda costar dinero por sorpresa que escribir la API en C#. Está medido y montado: [ALOJAMIENTO](../movil/docs/ALOJAMIENTO.md). La tabla de arriba es el análisis anterior, con precios del 23-12-2026. Como la API no guarda nada único,
 equivocarse de proveedor se arregla publicando en otro.
 
 ### 16.8 La app en el Samsung
@@ -787,7 +787,7 @@ Kotlin y Jetpack Compose, en su propia carpeta (`android/`), con sus pruebas y s
 | Archivo sin registrar | 0 € | Activar en el móvil el «flujo avanzado», con una espera de 24 horas la primera vez | Último recurso |
 
 **Samsung añade su propio bloqueo, el «Bloqueador automático».** Si está activado, impide instalar y actualizar lo que no venga de Google Play o de la Galaxy Store, y también las órdenes por cable: con las tres últimas vías habría que
-desactivarlo cada vez. Por eso, a priori, **la primera es la más cómoda y segura para el autónomo**. Se decide en la fase 19 (D-19).
+desactivarlo cada vez. Por eso, a priori, **la primera es la más cómoda y segura para el autónomo**. De momento se instala con el archivo, que es gratis (D-19).
 
 ## 17. Estrategia de pruebas
 

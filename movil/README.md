@@ -2,7 +2,7 @@
 
 App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. **También con el ordenador apagado y sin conexión.** No hace facturas.
 
-> **Versión 0.9.0: hecha y probada, sin estrenar.** Se instala y se usa con datos de ejemplo. No está unida a ningún ordenador ni servidor de verdad: falta [decidir dónde se aloja](docs/ALOJAMIENTO.md), y FactuDesk 1.0 está [pendiente de validar](../docs/TODO.md#ahora) en el ordenador del usuario. Es para uso propio de su autor y no se publica en ninguna tienda.
+> **Versión 0.9.1: hecha y probada, sin estrenar.** Se instala y se usa con datos de ejemplo. El [servidor](docs/ALOJAMIENTO.md) está montado en Cloudflare, gratis, y también con datos de ejemplo. No está unida a ningún ordenador: FactuDesk 1.0 está [pendiente de validar](../docs/TODO.md#ahora) en el ordenador del usuario. Es para uso propio de su autor y no se publica en ninguna tienda.
 
 ## Qué hay aquí
 
@@ -18,7 +18,7 @@ App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos,
 | [ARQUITECTURA](docs/ARQUITECTURA.md) | Las piezas, cómo se sincronizan, los conflictos y la compatibilidad con la 1.0 |
 | [API](docs/API.md) | Las operaciones, sus reglas y sus errores |
 | [SEGURIDAD](docs/SEGURIDAD.md) | Riesgos, permisos, cifrado y protección de datos |
-| [ALOJAMIENTO](docs/ALOJAMIENTO.md) | Dónde puede vivir el servidor y cuánto cuesta. **Falta decidirlo** |
+| [ALOJAMIENTO](docs/ALOJAMIENTO.md) | Dónde vive el servidor, por qué no puede costar dinero y cómo se maneja |
 | [MANUAL](docs/MANUAL.md) | Cómo se usa la app |
 | [INSTALACION](docs/INSTALACION.md) | Instalarla en el Samsung, ponerla en marcha, quitarla y firmarla |
 | [PANTALLAS](docs/PANTALLAS.md) | Qué se ve en cada una |
@@ -28,6 +28,6 @@ App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos,
 
 - **El escritorio está congelado.** Desde aquí no se cambia nada fuera de `movil/`, salvo su propio flujo de integración continua y los enlaces de la documentación.
 - **El móvil no emite, numera, corrige ni fabrica facturas, PDF o QR**, ni accede a ninguna base de datos.
-- **No se contrata nada ni se crea ninguna cuenta** sin que lo decida el usuario.
+- **No se contrata nada ni se activa nada de pago** sin que lo decida el usuario. Si el servidor gratuito llega a un límite, se para.
 - El repositorio es público: ni datos reales, ni credenciales, ni la clave con la que se firma la app. **El APK no se publica.**
 - Todo en español, como en el resto del proyecto. Los importes, en céntimos enteros.

@@ -1,25 +1,26 @@
 # Instalar la app y ponerla en marcha
 
-La primera parte se puede hacer hoy, solo con el móvil. La segunda necesita un ordenador con Windows, FactuDesk 1.0 [validado](../../docs/TODO.md#ahora) y un servidor, que [aún no está decidido](ALOJAMIENTO.md).
+La primera parte se puede hacer hoy, solo con el móvil. La segunda necesita un ordenador con Windows, FactuDesk 1.0 [validado](../../docs/TODO.md#ahora) y la clave del [servidor](ALOJAMIENTO.md), que ya está montado.
 
-## 1. Instalarla en el Samsung
+## 1. Instalarla en el Galaxy S23
 
-Necesitas el archivo `FactuDeskMobile-0.9.0.apk`. **No está en este repositorio**, que es público, ni en ninguna tienda. Android 9 o posterior.
+Necesitas el archivo `FactuDeskMobile-0.9.1.apk`. **No está en este repositorio**, que es público, ni en ninguna tienda. Vale para Android 9 o posterior; el S23 salió con Android 13 y ya tiene Android 17.
 
 1. **Guarda el archivo en el móvil** y ábrelo desde *Mis archivos* → *Descargas*.
-2. Android dirá que esa app no puede instalar otras. Toca **Ajustes**, activa el permiso para esa fuente, vuelve atrás y sigue.
-3. Si dice que lo impide el **Bloqueador automático** de Samsung: *Ajustes → Seguridad y privacidad → Bloqueador automático*, y desactívalo.
+2. Si dice que lo impide el **[Bloqueador automático](https://www.samsung.com/es/support/mobile-devices/protege-tu-dispositivo-galaxy-con-la-nueva-funcion-auto-blocker/)** de Samsung: *Ajustes → Seguridad y privacidad → Bloqueador automático*, y desactívalo. Solo deja instalar desde las tiendas.
+3. Android dirá que esa app no puede instalar otras. Toca **Ajustes**, activa el permiso para esa fuente, vuelve atrás y sigue.
 4. Si *Play Protect* avisa de que no conoce al desarrollador, es verdad: eres tú. **Más detalles → Instalar de todas formas**.
-5. **Al terminar, deja las protecciones como estaban:** vuelve a activar el Bloqueador y quita el permiso del paso 2.
+5. **Al terminar, deja las protecciones como estaban:** vuelve a activar el Bloqueador y quita el permiso del paso 3.
+6. **Para que los cobros salgan aunque no abras la app**, sácala de las que Samsung «duerme»: *Ajustes → Batería → Límites de uso en segundo plano*, y añade FactuDesk a la lista de las que [nunca se suspenden](https://ushl.samsung.com/co/support/mobile-devices/sleeping-apps-on-your-galaxy-phone).
 
-Los nombres exactos de los menús cambian según la versión. En emuladores de Android 9 y 16 se instala y funciona. ⚠ En un Samsung no se ha podido probar.
+Los nombres exactos de los menús cambian según la versión de One UI. En emuladores de Android 9, 14, 16 y 17 se instala y funciona; el de Android 17, con la pantalla del S23. ⚠ En un Samsung de verdad no se ha podido probar.
 
-Ábrela y toca **«Probar con datos de ejemplo»**. Eso es todo lo que se puede hacer hasta que haya servidor.
+Ábrela y toca **«Probar con datos de ejemplo»**.
 
 **Comprobar que el archivo es el bueno.** Cada entrega dice su suma SHA-256 y la de su firma. En el ordenador:
 
 ```text
-certutil -hashfile FactuDeskMobile-0.9.0.apk SHA256
+certutil -hashfile FactuDeskMobile-0.9.1.apk SHA256
 ```
 
 ### Qué mirar en tu móvil
@@ -30,12 +31,14 @@ Es lo que no se ha podido comprobar aquí:
 - [ ] Los datos de ejemplo se abren, y una factura se marca como cobrada en dos toques
 - [ ] El PDF se ve bien, y se comparte por WhatsApp y por correo
 - [ ] Las listas y los cambios de pantalla van fluidos
+- [ ] Con el móvil tumbado, el agujero de la cámara no tapa nada
+- [ ] Al conectarla, pide la huella, y la cámara lee el código
 
 ### Actualizarla
 
 Abre el archivo nuevo encima. Conserva los datos **solo si lleva la misma firma**. Con otra, Android no la deja instalar: habría que quitarla antes, y volver a conectarla.
 
-**Antes de que acabe 2027 esto cambiará.** Google va a exigir en todo el mundo que las apps de fuera de su tienda estén registradas. Las opciones están en [ARCHITECTURE §16.8](../../docs/ARCHITECTURE.md#168-la-app-en-el-samsung) y hay que elegir una (D-19).
+**De momento se instala así, con el archivo, que es gratis (D-19).** Antes de que acabe 2027 cambiará: Google va a exigir en todo el mundo que las apps de fuera de su tienda estén registradas. Las opciones están en [ARCHITECTURE §16.8](../../docs/ARCHITECTURE.md#168-la-app-en-el-samsung). Alguna cuesta dinero, así que se decidirá entonces.
 
 ## 2. Ponerla en marcha con tus datos
 
@@ -43,7 +46,7 @@ Abre el archivo nuevo encima. Conserva los datos **solo si lleva la misma firma*
 
 ### 2.1 El servidor
 
-Elige dónde y móntalo: [ALOJAMIENTO](ALOJAMIENTO.md#4-cómo-se-montará). Al acabar tienes una dirección (`https://…`) y una **clave de instalación** que has inventado tú. Guárdala donde guardas las hojas de recuperación.
+Ya está [montado en tu cuenta de Cloudflare](ALOJAMIENTO.md), gratis y vacío de datos reales. Falta ponerle una **clave de instalación** que solo conozcas tú: [cómo se hace](ALOJAMIENTO.md#4-cómo-está-montado-y-cómo-se-maneja). Guárdala donde guardas las hojas de recuperación. La dirección (`https://…workers.dev`) está en el panel de Cloudflare.
 
 ### 2.2 El Enlace, en el ordenador de FactuDesk
 
@@ -71,7 +74,7 @@ Otras órdenes: `sincronizar`, `estado`, `desconectar`, `borrar-nube` y `desprog
 ### 2.3 Antes de usarla con clientes de verdad
 
 - [ ] FactuDesk 1.0 validado por ti y con su [puerta de producción](../../docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción) superada
-- [ ] Contrato de encargado con quien aloja el servidor, y región en la UE
+- [x] Contrato de encargado con quien aloja el servidor, y región en la UE ([detalles](ALOJAMIENTO.md#3-los-datos))
 - [ ] El tratamiento, en tu registro de actividades, y el encargado, en la información a tus clientes ([qué falta](SEGURIDAD.md#6-protección-de-datos))
 - [ ] La duda 13 de la [lista para el asesor](../../docs/LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar)
 - [ ] Unos días con la edición de pruebas: cobros sin cobertura, con el ordenador apagado y desde los dos sitios a la vez
@@ -100,6 +103,6 @@ FACTUDESK_FIRMA=/ruta/firma.properties ./gradlew :app:assembleRelease
 
 `comprobar_apk.py` rechaza un APK que pida más permisos de los previstos, se deje depurar, admita conexiones sin cifrar o abra otra puerta que la de su icono.
 
-La firma con la que se ha entregado la 0.9.0 tiene esta huella SHA-256, que no es secreta: `1F5294BA799F3A2781F15FBD1F55D8F4F922AEF7D8CD94296970B22446115CFE`. `comprobar_apk.py` la enseña; si una versión nueva da otra, no se podrá instalar encima.
+La firma con la que se entrega tiene esta huella SHA-256, que no es secreta: `1F5294BA799F3A2781F15FBD1F55D8F4F922AEF7D8CD94296970B22446115CFE`. `comprobar_apk.py` la enseña; si una versión nueva da otra, no se podrá instalar encima.
 
 **En cada versión** hay que subir `versionCode` y `versionName` en `app/build.gradle.kts`. Android no instala una versión con un `versionCode` menor.

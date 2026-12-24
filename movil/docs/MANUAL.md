@@ -68,7 +68,8 @@ Lo que tuviera está cifrado y solo se abre con tu huella o tu PIN. Más en [Seg
 | Qué ves | Qué hacer |
 |---|---|
 | «Sin conexión» | Nada. Puedes seguir usándola: se pondrá al día sola |
-| Un cobro tarda en llegar | Abre la app con conexión. Samsung «duerme» las que se usan poco para ahorrar batería; en los ajustes de batería del teléfono puedes sacarla de esa lista |
+| «El servidor gratuito ha llegado a su límite de hoy» | Nada. Vuelve solo a la hora que dice, y lo que apuntes se guarda y se enviará entonces. No cuesta dinero |
+| Un cobro tarda en llegar | Abre la app con conexión. Samsung «duerme» las que se usan poco para ahorrar batería: [sácala de esa lista](INSTALACION.md#1-instalarla-en-el-galaxy-s23) |
 | «El ordenador lleva 8 días sin conectarse» | Enciéndelo un rato. Si ya lo está, escribe en él `FactuDeskEnlace estado` |
 | «El servidor no reconoce este móvil» | Ajustes → «Volver a conectar», con un código nuevo |
 | «Este móvil ya no está conectado» | Se desconectó desde el ordenador. Conéctalo otra vez |

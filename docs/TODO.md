@@ -42,8 +42,8 @@ Detalle en [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md#7-decisiones).
 - [ ] D-05 ¿Tiques? → no se han hecho
 - [ ] D-13 Asesor fiscal → puerta de producción
 - [ ] D-08 Proveedor de correo → configurarlo
-- [ ] D-18 Servicio de la API, gasto máximo y titular de la cuenta → fase 16
-- [ ] D-19 Modelo del Samsung, versión de Android y cómo se instala → fase 19
+- [x] D-18 Servicio de la API, gasto máximo y titular de la cuenta: [Cloudflare Workers, plan gratuito](../movil/docs/ALOJAMIENTO.md), a nombre del usuario y sin gasto (24-12-2026)
+- [x] D-19 Modelo del Samsung, versión de Android y cómo se instala: Galaxy S23, [con el archivo](../movil/docs/INSTALACION.md) mientras Google lo permita
 
 ## Comprobaciones pendientes
 

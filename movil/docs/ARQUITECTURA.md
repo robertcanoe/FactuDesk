@@ -192,7 +192,7 @@ flowchart TB
 | Segundo plano | WorkManager | Envía los cobros al volver la conexión, aunque la app esté cerrada. **No necesita la clave de los datos**: solo mueve sobres cerrados |
 | Red | OkHttp, solo HTTPS | |
 | Lector de QR | CameraX y ZXing, sin conexión | Sin servicios de Google ni enviar imágenes a nadie |
-| Android mínimo | 9 (API 28) | Cubre los Samsung desde el Galaxy S8. ⚠ Falta saber cuál es el del usuario |
+| Android mínimo | 9 (API 28) | El del usuario es un Galaxy S23, que salió con Android 13. Se mantiene el 9, que cubre desde el Galaxy S8, porque no cuesta nada: se prueba en cada cambio |
 
 ### 6.3 Datos de ejemplo
 
@@ -210,5 +210,5 @@ contesta a los cobros con las reglas de §4. Un aviso fijo dice que son datos de
 | DM-05 | Servidor en TypeScript, que vale para Cloudflare y para Node | Propuesta. Cambia el C# del diseño anterior |
 | DM-06 | Las dudas se resuelven en el móvil | Propuesta. Cambia el diseño anterior |
 | DM-07 | Todo en `movil/`, dentro del mismo repositorio | Se puede separar en otro cuando se quiera, con su historia |
-| **D-18** | **Dónde se aloja el servidor, y quién es el titular de la cuenta** | **Pendiente del usuario** |
-| **D-19** | **Modelo del Samsung, versión de Android y forma de instalar la app** | **Pendiente del usuario** |
+| **D-18** | Dónde se aloja el servidor, y quién es el titular de la cuenta | Decidida por el usuario el 24-12-2026: [Cloudflare Workers](ALOJAMIENTO.md), plan gratuito, a su nombre. Antes parado que pagar |
+| **D-19** | Modelo del Samsung, versión de Android y forma de instalar la app | Galaxy S23, dicho por el usuario. De momento se [instala con el archivo](INSTALACION.md), que es gratis; en 2027 habrá que volver a mirarlo |

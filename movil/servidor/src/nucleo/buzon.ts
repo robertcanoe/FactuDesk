@@ -5,6 +5,10 @@ import { type Contexto, json } from './tipos.ts';
 import { aBase64, deBase64 } from './utiles.ts';
 
 const MAXIMO_VERSION = 2_147_483_647;
+const MAXIMO_SIN_RECOGER = 1_000;
+
+/** Se mira al escribir, no solo al llegar: a un aparato desconectado no le vale haber empezado antes. */
+const SIGUE_CONECTADO = 'EXISTS (SELECT 1 FROM dispositivo WHERE id = ? AND revocado_en IS NULL)';
 
 const sobre = (contenido: unknown, cabeceras: Record<string, string>): Response =>
   new Response(deBase64(String(contenido)) as BodyInit, { headers: { 'Content-Type': 'application/octet-stream', ...cabeceras } });
@@ -23,16 +27,16 @@ export async function leerPaquete({ bd, parametros }: Contexto): Promise<Respons
 }
 
 /** Solo admite una versión mayor que la que hay: ni un ordenador restaurado ni un reenvío pueden hacer retroceder los datos. */
-export async function publicarPaquete({ bd, peticion, parametros, ahora }: Contexto): Promise<Response> {
+export async function publicarPaquete({ bd, peticion, parametros, quien, ahora }: Contexto): Promise<Response> {
   const nombre = parametro(parametros, 'nombre', NOMBRE_PAQUETE);
   const version = entero(peticion.headers.get('X-Version'), 0, 1, MAXIMO_VERSION);
   if (version === 0) throw new ErrorApi('PETICION_NO_VALIDA', { motivo: 'Falta la versión.' });
   const { contenido, suma } = await leerSobre(peticion);
   const [cambia] = await bd.escribir([
-    `INSERT INTO paquete (nombre, version, suma, tamano, contenido, publicado_en) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO paquete (nombre, version, suma, tamano, contenido, publicado_en) SELECT ?, ?, ?, ?, ?, ? WHERE ${SIGUE_CONECTADO}
        ON CONFLICT (nombre) DO UPDATE SET version = excluded.version, suma = excluded.suma, tamano = excluded.tamano, contenido = excluded.contenido, publicado_en = excluded.publicado_en
        WHERE excluded.version > paquete.version`,
-    nombre, version, suma, contenido.length, aBase64(contenido), ahora().toISOString(),
+    nombre, version, suma, contenido.length, aBase64(contenido), ahora().toISOString(), quien.id,
   ]);
   if (cambia === 1) return json({ nombre, version }, 201);
   const [hay] = await bd.filas('SELECT version, suma FROM paquete WHERE nombre = ?', nombre);
@@ -62,10 +66,10 @@ export async function leerDocumento({ bd, parametros }: Contexto): Promise<Respo
 }
 
 /** Un documento no cambia nunca. Para corregirlo hay que retirarlo antes. */
-export async function subirDocumento({ bd, peticion, parametros, ahora }: Contexto): Promise<Response> {
+export async function subirDocumento({ bd, peticion, parametros, quien, ahora }: Contexto): Promise<Response> {
   const id = parametro(parametros, 'id', ID_DOCUMENTO);
   const { contenido, suma } = await leerSobre(peticion);
-  const [nuevo] = await bd.escribir(['INSERT INTO documento (id, suma, tamano, contenido, publicado_en) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', id, suma, contenido.length, aBase64(contenido), ahora().toISOString()]);
+  const [nuevo] = await bd.escribir([`INSERT INTO documento (id, suma, tamano, contenido, publicado_en) SELECT ?, ?, ?, ?, ? WHERE ${SIGUE_CONECTADO} ON CONFLICT (id) DO NOTHING`, id, suma, contenido.length, aBase64(contenido), ahora().toISOString(), quien.id]);
   if (nuevo === 1) return json({ id }, 201);
   const [hay] = await bd.filas('SELECT suma FROM documento WHERE id = ?', id);
   if (hay?.['suma'] === suma) return json({ id });
@@ -79,13 +83,20 @@ export async function borrarDocumento({ bd, parametros }: Contexto): Promise<Res
 
 // ── Operaciones: los cobros que apunta el móvil ─────────────────────────────
 
-/** El móvil lo repite hasta estar seguro de que ha llegado. Cien veces la misma operación es una operación. */
+/**
+ * El móvil lo repite hasta estar seguro de que ha llegado. Cien veces la misma operación es una operación. Mientras el ordenador no recoja, cada móvil
+ * puede dejar mil: son meses de trabajo, y quien robe una credencial no llena la base de datos. Las demás esperan en el móvil.
+ */
 export async function dejarOperacion({ bd, peticion, parametros, quien, ahora }: Contexto): Promise<Response> {
   const uid = parametro(parametros, 'uid', UID);
   const { contenido, suma } = await leerSobre(peticion, MAXIMO_OPERACION);
-  const [nueva] = await bd.escribir(['INSERT INTO operacion (uid, dispositivo_id, suma, contenido, recibida_en) VALUES (?, ?, ?, ?, ?) ON CONFLICT (uid) DO NOTHING', uid, quien.id, suma, aBase64(contenido), ahora().toISOString()]);
+  const [nueva] = await bd.escribir([
+    `INSERT INTO operacion (uid, dispositivo_id, suma, contenido, recibida_en) SELECT ?, ?, ?, ?, ? WHERE ${SIGUE_CONECTADO} AND (SELECT count(*) FROM operacion WHERE dispositivo_id = ?) < ? ON CONFLICT (uid) DO NOTHING`,
+    uid, quien.id, suma, aBase64(contenido), ahora().toISOString(), quien.id, quien.id, MAXIMO_SIN_RECOGER,
+  ]);
   const [hay] = await bd.filas('SELECT numero, dispositivo_id, suma FROM operacion WHERE uid = ?', uid);
-  if (hay?.['suma'] !== suma || hay['dispositivo_id'] !== quien.id) throw new ErrorApi('CONTENIDO_DISTINTO');
+  if (!hay) throw new ErrorApi('SIN_SITIO');
+  if (hay['suma'] !== suma || hay['dispositivo_id'] !== quien.id) throw new ErrorApi('CONTENIDO_DISTINTO');
   return json({ uid, numero: hay['numero'] }, nueva === 1 ? 201 : 200);
 }
 

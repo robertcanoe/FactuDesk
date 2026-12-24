@@ -101,10 +101,11 @@ describe('El plan gratuito', () => {
   describe('Si se llega a un límite, se para y lo dice', () => {
     const yo = nuevaCredencial();
     /** Una base de datos que falla con las palabras exactas de D1. */
-    const pedir = async (metodo: string, ruta: string, falla: { leer?: string; escribir?: string }, cuerpo?: Uint8Array) => {
+    const pedir = async (metodo: string, ruta: string, falla: { leer?: string; escribir?: string }, cuerpo?: Uint8Array, momento = '2027-03-01T21:30:00Z') => {
       const bd: BaseDatos = {
         async filas(sql) {
           if (falla.leer) throw new Error(falla.leer);
+          if (sql.includes('FROM esquema')) return [{ v: 99 }];
           return sql.includes('FROM dispositivo') ? [{ papel: 'ORDENADOR', huella: await huella(yo.secreto), ultimo_acceso: null, revocado_en: null, sustituido: 0 }] : [];
         },
         async escribir(...ordenes) {
@@ -113,7 +114,7 @@ describe('El plan gratuito', () => {
         },
       };
       const peticion = new Request(`https://buzon.example${ruta}`, { method: metodo, headers: { Authorization: `Bearer ${yo.id}.${yo.secreto}` }, ...(cuerpo ? { body: cuerpo as BodyInit } : {}) });
-      const r = await atender({ bd, claveInstalacion: undefined, ahora: () => new Date('2027-03-01T21:30:00Z'), limitador: new Limitador() }, peticion, '10.0.0.1');
+      const r = await atender({ bd, claveInstalacion: undefined, ahora: () => new Date(momento), limitador: new Limitador() }, peticion, '10.0.0.1');
       return { estado: r.status, espera: r.headers.get('Retry-After'), ...((await r.json()) as { codigo?: string; espera?: number }) };
     };
     const diario = (que: 'read' | 'write') => `D1_ERROR: Your account has exceeded D1's free tier daily row ${que} limit. Upgrade to a paid plan or wait until tomorrow (midnight UTC) to continue. See https://developers.cloudflare.com/d1/platform/limits/ for more details.`;
@@ -121,6 +122,11 @@ describe('El plan gratuito', () => {
     it('El de lecturas de hoy, con lo que falta hasta medianoche', async () => {
       const r = await pedir('GET', '/v1/paquetes', { leer: diario('read') });
       assert.deepEqual([r.estado, r.codigo, r.espera], [503, 'LIMITE_DIARIO', 9_000]);
+    });
+
+    it('Recién pasada la medianoche, Cloudflare puede tardar en ponerlo a cero: no manda esperar un día entero', async () => {
+      assert.equal((await pedir('GET', '/v1/paquetes', { leer: diario('read') }, undefined, '2027-03-02T00:00:08Z')).espera, 300);
+      assert.equal((await pedir('GET', '/v1/paquetes', { leer: diario('read') }, undefined, '2027-03-02T00:15:00Z')).espera, 85_500);
     });
 
     it('El de escrituras de hoy, pero lo publicado se sigue pudiendo leer', async () => {

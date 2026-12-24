@@ -26,9 +26,11 @@ interface Ajustes {
   CLAVE_INSTALACION?: string;
 }
 
-const limitador = new Limitador(); // Dura lo que dure esta copia del programa. Es una ayuda, no la defensa
+// Duran lo que dure esta copia del programa. El freno es una ayuda, no la defensa
+const limitador = new Limitador();
+let bd: BaseDatosD1 | undefined;
 
 export default {
   fetch: (peticion, ajustes) =>
-    atender({ bd: new BaseDatosD1(ajustes.BD), claveInstalacion: ajustes.CLAVE_INSTALACION, ahora: () => new Date(), limitador }, peticion as unknown as Request, peticion.headers.get('CF-Connecting-IP') ?? 'desconocido') as never,
+    atender({ bd: (bd ??= new BaseDatosD1(ajustes.BD)), claveInstalacion: ajustes.CLAVE_INSTALACION, ahora: () => new Date(), limitador }, peticion as unknown as Request, peticion.headers.get('CF-Connecting-IP') ?? 'desconocido') as never,
 } satisfies ExportedHandler<Ajustes>;

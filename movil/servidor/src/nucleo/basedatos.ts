@@ -14,7 +14,7 @@ export interface BaseDatos {
  * Cambios del esquema, en orden. Uno ya publicado no se toca: se añade otro.
  * Todo lo que hay en «contenido» y en «nombre» va cifrado con una clave que el servidor no tiene.
  */
-const MIGRACIONES: readonly (readonly string[])[] = [
+export const MIGRACIONES: readonly (readonly string[])[] = [
   [
     `CREATE TABLE dispositivo (
        id            TEXT PRIMARY KEY,
@@ -60,12 +60,24 @@ const MIGRACIONES: readonly (readonly string[])[] = [
   ],
 ];
 
-/** Crea lo que falte. Así no hay que ejecutar nada a mano al montar el servidor. */
-export async function migrar(bd: BaseDatos): Promise<void> {
-  await bd.escribir(['CREATE TABLE IF NOT EXISTS esquema (version INTEGER PRIMARY KEY) STRICT']);
-  const hecha = Number((await bd.filas('SELECT coalesce(max(version), 0) AS v FROM esquema'))[0]?.['v'] ?? 0);
-  for (let v = hecha; v < MIGRACIONES.length; v++) {
-    // Si dos peticiones llegan a la vez, la segunda choca con la clave de «esquema» y no hace nada a medias
-    await bd.escribir(['INSERT INTO esquema (version) VALUES (?)', v + 1], ...MIGRACIONES[v]!.map((sql): Orden => [sql]));
+/** Crea o cambia lo que falte. Así no hay que ejecutar nada a mano, ni al montar el servidor ni al publicar una versión nueva. */
+export async function migrar(bd: BaseDatos, migraciones = MIGRACIONES): Promise<void> {
+  for (let v = await versionDe(bd); v < migraciones.length; v++) {
+    try {
+      await bd.escribir(['CREATE TABLE IF NOT EXISTS esquema (version INTEGER PRIMARY KEY) STRICT'], ['INSERT INTO esquema (version) VALUES (?)', v + 1], ...migraciones[v]!.map((sql): Orden => [sql]));
+    } catch (e) {
+      // Si dos peticiones llegan a la vez, la segunda choca con la clave de «esquema» y no hace nada a medias: ya lo ha hecho la otra
+      if ((await versionDe(bd)) <= v) throw e;
+    }
+  }
+}
+
+/** Solo lee: se mira a menudo, y si hoy ya no se puede escribir, lo publicado se tiene que poder seguir leyendo. */
+async function versionDe(bd: BaseDatos): Promise<number> {
+  try {
+    return Number((await bd.filas('SELECT coalesce(max(version), 0) AS v FROM esquema'))[0]?.['v'] ?? 0);
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return 0;
+    throw e;
   }
 }

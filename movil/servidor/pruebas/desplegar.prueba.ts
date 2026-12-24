@@ -6,11 +6,12 @@ import { configuracion, preparar } from '../despliegue/preparar.ts';
 const error = (estado: number, codigo: number, mensaje: string) => new Error(`Cloudflare API error: returned HTTP ${estado}.\n{ "success": false, "errors": [ { "code": ${codigo}, "message": "${mensaje}" } ] }`);
 
 /** Imita la API con las respuestas que da en una cuenta gratuita recién creada, y apunta todo lo que se le pide. */
-function cuenta(cambios: { suscripciones?: readonly object[]; r2?: boolean; dePago?: boolean; jurisdiccion?: string } = {}) {
+function cuenta(cambios: { suscripciones?: readonly object[]; r2?: boolean; dePago?: boolean; jurisdiccion?: string; deMas?: object; previas?: boolean; programadas?: readonly object[]; registros?: boolean } = {}) {
   const pedido: string[] = [];
   const subido: Record<string, { datos: Record<string, unknown>; programa: string }> = {};
   let base: object | undefined = cambios.jurisdiccion ? { uuid: 'b', name: 'factudesk-movil', jurisdiction: cambios.jurisdiccion } : undefined;
   let subdominio: string | undefined;
+  let entradas: object = { enabled: false, previews_enabled: true }; // Lo que hay si nadie dice nada
   const cloudflare: Cloudflare = {
     async request({ method, path, body }) {
       const que = `${method} ${path.replace('/accounts/c', '')}`;
@@ -39,9 +40,9 @@ function cuenta(cambios: { suscripciones?: readonly object[]; r2?: boolean; dePa
         if (subdominio) return { result: { subdomain: subdominio } };
         throw error(404, 10007, 'You do not have a workers.dev subdomain.');
       }
-      if (que.endsWith('/settings')) return { result: { bindings: subido[nombre]!.datos['bindings'], observability: subido[nombre]!.datos['observability'] } };
-      if (que.endsWith('/schedules')) return { result: { schedules: [] } };
-      if (que.endsWith('/subdomain')) return { result: method === 'POST' ? body : { enabled: true, previews_enabled: false } };
+      if (que.endsWith('/settings')) return { result: { bindings: [...(subido[nombre]!.datos['bindings'] as object[]), ...(cambios.deMas ? [cambios.deMas] : [])], observability: cambios.registros ? { enabled: true } : subido[nombre]!.datos['observability'] } };
+      if (que.endsWith('/schedules')) return { result: { schedules: cambios.programadas ?? [] } };
+      if (que.endsWith('/subdomain')) return { result: method === 'POST' ? (entradas = { ...(body as object), ...(cambios.previas ? { previews_enabled: true } : {}) }) : entradas };
       if (que === 'GET /workers/scripts') return { result: Object.keys(subido).map((id) => ({ id })) };
       throw new Error(`No se esperaba ${que}`);
     },
@@ -88,6 +89,14 @@ describe('Publicar en Cloudflare', () => {
       await assert.rejects(desplegar(c.cloudflare, encargo), mensaje);
       assert.deepEqual(c.subido, {});
     });
+
+  for (const [que, cambios] of [
+    ['algo más conectado', { deMas: { type: 'r2_bucket', name: 'OTRO' } }],
+    ['direcciones de prueba abiertas', { previas: true }],
+    ['una tarea programada', { programadas: [{ cron: '* * * * *' }] }],
+    ['los registros encendidos', { registros: true }],
+  ] as const)
+    it(`Si queda con ${que}, lo dice`, async () => assert.rejects(desplegar(cuenta(cambios).cloudflare, encargo), /no ha quedado como debía/));
 
   it('Si el programa llega cambiado, no toca la cuenta', async () => {
     const c = cuenta();

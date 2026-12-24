@@ -21,7 +21,7 @@ export class BaseDatosSqlite implements BaseDatos {
       this.#bd.exec('COMMIT');
       return cambios;
     } catch (e) {
-      this.#bd.exec('ROLLBACK');
+      if (this.#bd.isTransaction) this.#bd.exec('ROLLBACK'); // Con el disco lleno, SQLite ya la ha deshecho él
       throw e;
     }
   }

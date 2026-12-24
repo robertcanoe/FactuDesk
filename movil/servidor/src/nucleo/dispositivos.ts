@@ -27,8 +27,9 @@ export async function alta({ bd, peticion, ahora }: Contexto): Promise<Response>
   if (actual && actual['id'] === p.id && actual['huella'] === p.huella) return json({ id: p.id, papel: 'ORDENADOR' }); // Se repite porque no llegó la respuesta
   if (actual && !p.sustituir) throw new ErrorApi('YA_HAY_ORDENADOR');
   await insertar(bd.escribir(
-    // No se les echa: ha cambiado el ordenador. El móvil conserva los cobros que apuntó, para enviárselos al nuevo
-    ['UPDATE dispositivo SET revocado_en = ?, sustituido = 1 WHERE revocado_en IS NULL', momento],
+    // No se les echa: ha cambiado el ordenador. El móvil conserva los cobros que apuntó, para enviárselos al nuevo. Sin pedirlo no se quita a otro
+    // ordenador, tampoco si se ha dado de alta hace un instante: entonces choca con «un_solo_ordenador»
+    [`UPDATE dispositivo SET revocado_en = ?, sustituido = 1 WHERE revocado_en IS NULL AND (papel = 'MOVIL' OR ? = 1)`, momento, p.sustituir ? 1 : 0],
     ...VACIAR(momento),
     [`INSERT INTO dispositivo (id, papel, huella, creado_en) VALUES (?, 'ORDENADOR', ?, ?)`, p.id, p.huella, momento],
   ));
@@ -40,10 +41,11 @@ export async function crearEmparejamiento({ bd, peticion, ahora }: Contexto): Pr
   const p = await leerJson(peticion, { huella: HUELLA });
   const momento = ahora();
   const caduca = new Date(momento.getTime() + MINUTOS_CODIGO * 60_000).toISOString();
-  await bd.escribir(['DELETE FROM emparejamiento WHERE caduca_en <= ?', momento.toISOString()]);
-  const [vivos] = await bd.filas('SELECT count(*) AS n FROM emparejamiento WHERE usado_por IS NULL');
-  if (Number(vivos?.['n']) >= MAXIMO_CODIGOS) throw new ErrorApi('DEMASIADAS_PETICIONES', { espera: MINUTOS_CODIGO * 60 });
-  await insertar(bd.escribir(['INSERT INTO emparejamiento (huella, caduca_en) VALUES (?, ?)', p.huella, caduca]));
+  const [, creado] = await insertar(bd.escribir(
+    ['DELETE FROM emparejamiento WHERE caduca_en <= ?', momento.toISOString()],
+    ['INSERT INTO emparejamiento (huella, caduca_en) SELECT ?, ? WHERE (SELECT count(*) FROM emparejamiento WHERE usado_por IS NULL) < ?', p.huella, caduca, MAXIMO_CODIGOS],
+  ));
+  if (creado !== 1) throw new ErrorApi('DEMASIADAS_PETICIONES', { espera: MINUTOS_CODIGO * 60 });
   return json({ caducaEn: caduca }, 201);
 }
 
@@ -54,20 +56,18 @@ export async function registrarMovil({ bd, peticion, ahora }: Contexto): Promise
   const codigo = await huella(p.codigo);
   const yaEra = async () => (await bd.filas(`SELECT 1 AS si FROM emparejamiento e JOIN dispositivo d ON d.id = e.usado_por WHERE e.huella = ? AND d.id = ? AND d.huella = ? AND d.revocado_en IS NULL`, codigo, p.id, p.huella)).length > 0;
   if (await yaEra()) return json({ id: p.id, papel: 'MOVIL' });
-  const [libre] = await bd.filas('SELECT 1 AS si FROM emparejamiento WHERE huella = ? AND usado_por IS NULL AND caduca_en > ?', codigo, momento);
-  if (!libre) throw new ErrorApi('CODIGO_NO_VALIDO');
-  const [moviles] = await bd.filas(`SELECT count(*) AS n FROM dispositivo WHERE papel = 'MOVIL' AND revocado_en IS NULL`);
-  if (Number(moviles?.['n']) >= MAXIMO_MOVILES) throw new ErrorApi('DEMASIADOS_MOVILES', { maximo: MAXIMO_MOVILES });
 
-  // Las dos órdenes van juntas: si dos móviles llegan a la vez con el mismo código, solo entra uno
+  // Todo se mira dentro de la misma transacción que lo cambia: si llegan varios móviles a la vez con el mismo código, solo entra uno
   const [entra] = await insertar(bd.escribir(
-    [`INSERT INTO dispositivo (id, papel, huella, nombre, creado_en) SELECT ?, 'MOVIL', ?, ?, ? WHERE EXISTS (SELECT 1 FROM emparejamiento WHERE huella = ? AND usado_por IS NULL AND caduca_en > ?)`,
-      p.id, p.huella, p.nombre, momento, codigo, momento],
+    [`INSERT INTO dispositivo (id, papel, huella, nombre, creado_en) SELECT ?, 'MOVIL', ?, ?, ? WHERE EXISTS (SELECT 1 FROM emparejamiento WHERE huella = ? AND usado_por IS NULL AND caduca_en > ?)
+        AND (SELECT count(*) FROM dispositivo WHERE papel = 'MOVIL' AND revocado_en IS NULL) < ?`,
+      p.id, p.huella, p.nombre, momento, codigo, momento, MAXIMO_MOVILES],
     ['UPDATE emparejamiento SET usado_por = ? WHERE huella = ? AND usado_por IS NULL AND EXISTS (SELECT 1 FROM dispositivo WHERE id = ? AND huella = ?)', p.id, codigo, p.id, p.huella],
   ));
   if (entra !== 1) {
     if (await yaEra()) return json({ id: p.id, papel: 'MOVIL' });
-    throw new ErrorApi('CODIGO_NO_VALIDO');
+    const [libre] = await bd.filas('SELECT 1 AS si FROM emparejamiento WHERE huella = ? AND usado_por IS NULL AND caduca_en > ?', codigo, momento);
+    throw libre ? new ErrorApi('DEMASIADOS_MOVILES', { maximo: MAXIMO_MOVILES }) : new ErrorApi('CODIGO_NO_VALIDO');
   }
 
   return json({ id: p.id, papel: 'MOVIL' }, 201);
@@ -95,6 +95,7 @@ async function insertar<T>(escritura: Promise<T>): Promise<T> {
   try {
     return await escritura;
   } catch (e) {
+    if (/dispositivo\.papel/.test(String(e))) throw new ErrorApi('YA_HAY_ORDENADOR');
     if (/UNIQUE|constraint/i.test(String(e))) throw new ErrorApi('PETICION_NO_VALIDA', { motivo: 'Ese identificador ya está en uso.' });
     throw e;
   }

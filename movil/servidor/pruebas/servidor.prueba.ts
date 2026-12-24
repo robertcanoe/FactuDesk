@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import { atender } from '../src/nucleo/aplicacion.ts';
+import { type BaseDatos, type Fila, migrar, MIGRACIONES, type Orden } from '../src/nucleo/basedatos.ts';
 import { RUTAS } from '../src/nucleo/rutas.ts';
-import { huella } from '../src/nucleo/utiles.ts';
-import { type Banco, bancoCloudflare, bancoNode, Cliente, CLAVE_INSTALACION, type Credencial, nuevaCredencial, sobre, uid } from './banco.ts';
+import type { Entorno } from '../src/nucleo/tipos.ts';
+import { huella, Limitador } from '../src/nucleo/utiles.ts';
+import { type Banco, bancoCloudflare, bancoNode, Cliente, CLAVE_INSTALACION, conRed, type Credencial, nuevaCredencial, sobre, uid } from './banco.ts';
 
 const codigoDe = async (r: Response): Promise<string> => ((await r.json()) as { codigo: string }).codigo;
 const bytes = async (r: Response): Promise<Buffer> => Buffer.from(await r.arrayBuffer());
@@ -144,6 +148,33 @@ for (const crear of [bancoNode, bancoCloudflare]) {
       assert.equal((await c.pedir('GET', '/v1/paquetes/facturas-2027', { credencial: movil })).status, 404);
     });
 
+    prueba('Si algo falla a mitad de un cambio, no queda nada cambiado', async () => {
+      const { ordenador, movil } = await c.pareja();
+      await c.pedir('PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre('x'), cabeceras: { 'X-Version': '1' } });
+      await c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre('un cobro') });
+      // El alta echa a todos, lo vacía y al final choca, porque ese identificador ya existe
+      const { respuesta } = await c.alta({ id: ordenador.id, secreto: nuevaCredencial().secreto }, { sustituir: true });
+      assert.equal(respuesta.status, 400);
+      assert.equal((await c.pedir('GET', '/v1/paquetes/resumen', { credencial: movil })).status, 200);
+      assert.equal(((await (await c.pedir('GET', '/v1/operaciones', { credencial: ordenador })).json()) as { operaciones: unknown[] }).operaciones.length, 1);
+    });
+
+    prueba('Un ordenador que se despide no deja su sitio ocupado', async () => {
+      const { ordenador } = await c.pareja();
+      assert.equal((await c.pedir('DELETE', '/v1/dispositivos/yo', { credencial: ordenador })).status, 204);
+      assert.equal((await c.alta()).respuesta.status, 201, 'Sin pedir que se sustituya a nadie');
+    });
+
+    prueba('Al vaciarlo o cambiar de ordenador, el código que hubiera a la vista deja de valer', async () => {
+      const { credencial: ordenador } = await c.alta();
+      const uno = await c.codigo(ordenador);
+      await c.pedir('DELETE', '/v1/datos', { credencial: ordenador });
+      assert.equal(await codigoDe((await c.registrar(uno)).respuesta), 'CODIGO_NO_VALIDO');
+      const dos = await c.codigo(ordenador);
+      await c.alta(nuevaCredencial(), { sustituir: true });
+      assert.equal(await codigoDe((await c.registrar(dos)).respuesta), 'CODIGO_NO_VALIDO');
+    });
+
     prueba('Publicar muchas versiones a la vez deja la mayor', async () => {
       const { ordenador } = await c.pareja();
       const versiones = Array.from({ length: 30 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
@@ -209,8 +240,11 @@ for (const crear of [bancoNode, bancoCloudflare]) {
       }
 
       assert.deepEqual(recogidos.map((o) => o.uid), enviados);
+      // Mientras el ordenador trabaja puede llegar otro: solo se borra hasta donde se pide
+      assert.deepEqual(await (await c.pedir('DELETE', `/v1/operaciones?hasta=${recogidos[9]!.numero}`, { credencial: ordenador })).json(), { borradas: 10 });
+      assert.equal(((await (await c.pedir('GET', '/v1/operaciones', { credencial: ordenador })).json()) as { operaciones: { uid: string }[] }).operaciones[0]!.uid, enviados[10]);
       const ultimo = recogidos.at(-1)!.numero;
-      assert.deepEqual(await (await c.pedir('DELETE', `/v1/operaciones?hasta=${ultimo}`, { credencial: ordenador })).json(), { borradas: 25 });
+      assert.deepEqual(await (await c.pedir('DELETE', `/v1/operaciones?hasta=${ultimo}`, { credencial: ordenador })).json(), { borradas: 15 });
       const r = (await (await c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre('después') })).json()) as { numero: number };
       assert.ok(r.numero > ultimo, 'Los números no se repiten aunque se borre');
     });
@@ -315,10 +349,180 @@ for (const crear of [bancoNode, bancoCloudflare]) {
         const r = await c.pedir('GET', ruta, { credencial, cabeceras: { Origin: 'https://otra.example' } });
         assert.deepEqual([r.headers.get('Cache-Control'), r.headers.get('X-Content-Type-Options'), r.headers.get('Access-Control-Allow-Origin')], ['no-store', 'nosniff', null], ruta);
         assert.match(r.headers.get('Strict-Transport-Security') ?? '', /max-age=\d{8}/);
+        assert.equal(r.headers.get('Content-Security-Policy'), "default-src 'none'");
+        if (r.status === 401) assert.equal(r.headers.get('WWW-Authenticate'), 'Bearer');
       }
     });
   });
 }
+
+describe('Con la base de datos lejos, como en Cloudflare', () => {
+  /** El servidor sin nada delante. Todas las peticiones de un grupo salen a la vez, y se cruzan. */
+  async function lejos() {
+    const bd = new DatabaseSync(':memory:');
+    bd.exec('PRAGMA foreign_keys = ON');
+    const local: BaseDatos = {
+      filas: async (sql, ...v) => bd.prepare(sql).all(...v) as Fila[],
+      async escribir(...ordenes) {
+        bd.exec('BEGIN IMMEDIATE');
+        try {
+          const n = ordenes.map(([sql, ...v]) => Number(bd.prepare(sql).run(...v).changes));
+          bd.exec('COMMIT');
+          return n;
+        } catch (e) {
+          if (bd.isTransaction) bd.exec('ROLLBACK');
+          throw e;
+        }
+      },
+    };
+    const entorno: Entorno = { bd: conRed(local), claveInstalacion: CLAVE_INSTALACION, ahora: () => new Date(), limitador: new Limitador(1_000) };
+    const c = new Cliente({ nombre: 'lejos', url: '', volcar: async () => '', cerrar: async () => undefined }, (p) => atender(entorno, p, '10.0.0.1'));
+    return { c, bd };
+  }
+
+  it('Dos altas a la vez, sin pedir sustituir a nadie: entra una', async () => {
+    const { c } = await lejos();
+    const [uno, dos] = await Promise.all([c.alta(), c.alta()]);
+    assert.deepEqual([uno.respuesta.status, dos.respuesta.status].sort(), [201, 409]);
+    const [gana, pierde] = uno.respuesta.status === 201 ? [uno, dos] : [dos, uno];
+    assert.equal(await codigoDe(pierde.respuesta), 'YA_HAY_ORDENADOR');
+    assert.equal((await c.pedir('GET', '/v1/paquetes', { credencial: gana.credencial })).status, 200);
+  });
+
+  it('Doce móviles con el mismo código: entra uno', async () => {
+    const { c, bd } = await lejos();
+    const { credencial: ordenador } = await c.alta();
+    const codigo = await c.codigo(ordenador);
+    const todos = await Promise.all(Array.from({ length: 12 }, () => c.registrar(codigo)));
+    assert.equal(todos.filter((t) => t.respuesta.status === 201).length, 1);
+    assert.equal(bd.prepare(`SELECT count(*) AS n FROM dispositivo WHERE papel = 'MOVIL'`).get()!['n'], 1);
+  });
+
+  it('Los topes de códigos y de móviles también valen si llegan todos juntos', async () => {
+    const { c, bd } = await lejos();
+    const { credencial: ordenador } = await c.alta();
+    const intentos = await Promise.allSettled(Array.from({ length: 9 }, () => c.codigo(ordenador)));
+    const codigos = intentos.flatMap((i) => (i.status === 'fulfilled' ? [i.value] : []));
+    assert.equal(codigos.length, 5);
+    await c.registrar(codigos.pop()!);
+    codigos.push(...(await Promise.all([c.codigo(ordenador)])));
+    const seis = [...codigos, await c.codigo(ordenador).catch(() => '')].filter(Boolean);
+    const r = await Promise.all(seis.map((k) => c.registrar(k)));
+    assert.ok(r.filter((x) => x.respuesta.status === 201).length <= 4, 'Ya había uno, y caben cinco');
+    assert.equal(bd.prepare(`SELECT count(*) AS n FROM dispositivo WHERE papel = 'MOVIL' AND revocado_en IS NULL`).get()!['n'], 5);
+  });
+
+  it('A quien se echa a mitad de una petición, ya no se le guarda nada', async () => {
+    const { c, bd } = await lejos();
+    const { ordenador, movil } = await c.pareja();
+    // El cobro pasa el control, y mientras viaja hasta la base de datos se desconecta el móvil
+    const cobro = c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre('tarde') });
+    await new Promise((listo) => setTimeout(listo, 40));
+    bd.prepare('UPDATE dispositivo SET revocado_en = ? WHERE id = ?').run(new Date().toISOString(), movil.id);
+    const estado = (await cobro).status;
+    const guardados = bd.prepare('SELECT count(*) AS n FROM operacion').get()!['n'];
+    assert.ok(estado === 201 ? guardados === 1 : guardados === 0, `${estado} y ${guardados}`);
+    assert.equal(await codigoDe(await c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre('x') })), 'DISPOSITIVO_REVOCADO');
+
+    // Lo mismo, con todas las escrituras: la credencial era buena al llegar y ya no lo es al escribir
+    const entorno = { bd: { filas: async (sql: string) => (sql.includes('esquema') ? [{ v: 99 }] : [{ papel: 'ORDENADOR', huella: await huella(ordenador.secreto), ultimo_acceso: new Date().toISOString(), revocado_en: null, sustituido: 0 }]), escribir: async (...o: Orden[]) => (dichas.push(...o), o.map(() => 1)) }, claveInstalacion: undefined, ahora: () => new Date(), limitador: new Limitador() };
+    const dichas: Orden[] = [];
+    for (const ruta of ['/v1/paquetes/resumen', '/v1/documentos/uno']) await atender(entorno, new Request(`https://x${ruta}`, { method: 'PUT', headers: { Authorization: `Bearer ${ordenador.id}.${ordenador.secreto}`, 'X-Version': '1' }, body: sobre('x') as BodyInit }), '10.0.0.1');
+    assert.equal(dichas.length, 2);
+    for (const [sql, ...valores] of dichas) assert.ok(/WHERE EXISTS \(SELECT 1 FROM dispositivo WHERE id = \? AND revocado_en IS NULL\)/.test(sql) && valores.includes(ordenador.id), sql);
+  });
+
+  it('Un móvil no puede dejar más de mil cobros sin que se recojan', async () => {
+    const { c, bd } = await lejos();
+    const { ordenador, movil } = await c.pareja();
+    const poner = bd.prepare('INSERT INTO operacion (uid, dispositivo_id, suma, contenido, recibida_en) VALUES (?, ?, ?, ?, ?)');
+    for (let i = 0; i < 999; i++) poner.run(uid(), movil.id, 'x', 'x', 'x');
+    const dejar = (credencial: Credencial) => c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial, sobre: sobre('x') });
+    assert.equal((await dejar(movil)).status, 201);
+    const llena = await dejar(movil);
+    assert.deepEqual([llena.status, await codigoDe(llena)], [507, 'SIN_SITIO'], 'Con ese error, la app lo guarda y lo vuelve a intentar');
+    assert.equal((await dejar(await c.movil(ordenador))).status, 201, 'A otro móvil no le afecta');
+    await c.pedir('DELETE', `/v1/operaciones?hasta=${1_000_000}`, { credencial: ordenador });
+    assert.equal((await dejar(movil)).status, 201, 'Y al recogerlos vuelve a haber sitio');
+  });
+
+  it('Una versión nueva cambia la base de datos sola, una vez, aunque lleguen varios a la vez', async () => {
+    const bd = new DatabaseSync(':memory:');
+    let escrituras = 0;
+    const base = conRed({
+      filas: async (sql, ...v) => bd.prepare(sql).all(...v) as Fila[],
+      async escribir(...ordenes) {
+        bd.exec('BEGIN IMMEDIATE');
+        try {
+          const n = ordenes.map(([sql, ...v]) => Number(bd.prepare(sql).run(...v).changes));
+          bd.exec('COMMIT');
+          escrituras++;
+          return n;
+        } catch (e) {
+          bd.exec('ROLLBACK');
+          throw e;
+        }
+      },
+    });
+    await Promise.all([migrar(base), migrar(base), migrar(base)]);
+    assert.equal(escrituras, 1);
+    const siguiente = [...MIGRACIONES, ['ALTER TABLE paquete ADD COLUMN nota TEXT']];
+    await Promise.all([migrar(base, siguiente), migrar(base, siguiente)]);
+    await migrar(base, siguiente);
+    assert.equal(escrituras, 2);
+    assert.equal(bd.prepare('SELECT max(version) AS v FROM esquema').get()!['v'], MIGRACIONES.length + 1);
+    await assert.rejects(migrar(base, [...siguiente, ['ESTO NO ES SQL']]), /syntax/i);
+    assert.equal(bd.prepare('SELECT max(version) AS v FROM esquema').get()!['v'], MIGRACIONES.length + 1, 'Si falla, se queda como estaba');
+  });
+});
+
+it('En el motor de Cloudflare, el primero que llega con una credencial crea las tablas. Quien solo pregunta si funciona, no', async () => {
+  const banco = await bancoCloudflare();
+  try {
+    const tablas = async () => (await (await banco.bd()).prepare(`SELECT count(*) AS n FROM sqlite_master WHERE name = 'dispositivo'`).first<{ n: number }>())!.n;
+    const c = new Cliente(banco);
+    assert.equal((await c.pedir('GET', '/v1/estado')).status, 200);
+    assert.equal(await tablas(), 0);
+    assert.equal(await codigoDe(await c.pedir('GET', '/v1/paquetes', { credencial: nuevaCredencial() })), 'CREDENCIAL_NO_VALIDA');
+    assert.equal(await tablas(), 1);
+    // Si alguien las borra en el panel, la siguiente petición lo dice, y la otra las vuelve a crear
+    const bd = await banco.bd();
+    for (const t of ['operacion', 'emparejamiento', 'documento', 'paquete', 'dispositivo', 'esquema']) await bd.prepare(`DROP TABLE ${t}`).run();
+    assert.equal(await codigoDe(await c.pedir('GET', '/v1/paquetes', { credencial: nuevaCredencial() })), 'SIN_PREPARAR');
+    assert.equal((await c.alta()).respuesta.status, 201);
+  } finally {
+    await banco.cerrar();
+  }
+});
+
+it('La clave de instalación vale aunque al pegarla en el panel se cuele un salto de línea', async () => {
+  const banco = await bancoNode(`${CLAVE_INSTALACION}\n`);
+  try {
+    assert.equal((await new Cliente(banco).alta()).respuesta.status, 201);
+  } finally {
+    await banco.cerrar();
+  }
+});
+
+it('Un fallo se anota sin decir quién llamaba ni con qué credencial', async (t) => {
+  const anotado = t.mock.method(console, 'error', () => undefined);
+  const yo = nuevaCredencial();
+  const bd: BaseDatos = { filas: async () => Promise.reject(new Error('se ha roto')), escribir: async () => [] };
+  const r = await atender({ bd, claveInstalacion: CLAVE_INSTALACION, ahora: () => new Date(), limitador: new Limitador() }, new Request('https://buzon.example/v1/paquetes/facturas-2027', { headers: { Authorization: `Bearer ${yo.id}.${yo.secreto}` } }), '203.0.113.9');
+  assert.equal(r.status, 500);
+  assert.deepEqual(anotado.mock.calls.map((x) => x.arguments), [['Error interno:', 'se ha roto']]);
+  const dicho = (await r.text()) + JSON.stringify([...r.headers]);
+  for (const no of ['se ha roto', yo.id, yo.secreto, '203.0.113.9']) assert.ok(!dicho.includes(no), no);
+});
+
+it('Una clave de instalación corta no sirve: es como si no hubiera ninguna', async () => {
+  const banco = await bancoNode('corta');
+  try {
+    assert.equal(await codigoDe(await new Cliente(banco).pedir('POST', '/v1/alta', { credencial: 'Bearer corta', json: {} })), 'SIN_PREPARAR');
+  } finally {
+    await banco.cerrar();
+  }
+});
 
 describe('Con el reloj en la mano', () => {
   let banco: Awaited<ReturnType<typeof bancoNode>>;
@@ -329,8 +533,23 @@ describe('Con el reloj en la mano', () => {
   });
   after(() => banco.cerrar());
 
+  it('Los códigos que nadie usa caducan y dejan sitio a otros', async () => {
+    const { credencial: ordenador } = await c.alta(nuevaCredencial(), { sustituir: true });
+    const cinco: string[] = [];
+    for (let i = 0; i < 5; i++) cinco.push(await c.codigo(ordenador));
+    await assert.rejects(c.codigo(ordenador), /DEMASIADAS_PETICIONES/);
+    banco.avanzar(10.1);
+    const { credencial: movil } = await c.registrar(await c.codigo(ordenador));
+    // Echado, tampoco vuelve repitiendo su registro
+    const codigo = await c.codigo(ordenador);
+    const otro = await c.registrar(codigo);
+    await c.pedir('DELETE', `/v1/dispositivos/${otro.credencial.id}`, { credencial: ordenador });
+    assert.equal(await codigoDe((await c.registrar(codigo, otro.credencial)).respuesta), 'CODIGO_NO_VALIDO');
+    assert.equal((await c.pedir('GET', '/v1/dispositivos/yo', { credencial: movil })).status, 200);
+  });
+
   it('Un código caduca a los diez minutos, y se frena a quien prueba a adivinar', async () => {
-    const { credencial: ordenador } = await c.alta();
+    const { credencial: ordenador } = await c.alta(nuevaCredencial(), { sustituir: true });
     const [aTiempo, tarde] = [await c.codigo(ordenador), await c.codigo(ordenador)];
     banco.avanzar(9.9);
     assert.equal((await c.registrar(aTiempo)).respuesta.status, 201);
@@ -341,8 +560,12 @@ describe('Con el reloj en la mano', () => {
     for (let i = 0; i < 25; i++) ultima = await c.pedir('GET', '/v1/paquetes', { credencial: nuevaCredencial(), desde: '192.0.2.7' });
     assert.equal(await codigoDe(ultima), 'DEMASIADAS_PETICIONES');
     assert.ok(Number(ultima.headers.get('Retry-After')) > 0);
+    // Con los códigos, igual. Quien llama no puede decir que es otro: vale la dirección que pone el intermediario, que es la última
+    for (let i = 0; i < 20; i++) assert.equal((await c.pedir('POST', '/v1/dispositivos', { json: { codigo: randomBytes(16).toString('base64url'), id: nuevaCredencial().id, huella: 'A'.repeat(43), nombre: Buffer.from(sobre('x')).toString('base64') }, desde: `10.9.8.${i}, 192.0.2.9` })).status, 410);
+    assert.equal((await c.pedir('GET', '/v1/paquetes', { credencial: nuevaCredencial(), desde: '192.0.2.9' })).status, 429);
     assert.equal((await c.pedir('GET', '/v1/paquetes', { credencial: ordenador, desde: '192.0.2.8' })).status, 200, 'A los demás no les afecta');
+    assert.equal((await c.pedir('GET', '/v1/paquetes', { credencial: ordenador, desde: '192.0.2.7' })).status, 200, 'Ni a quien tiene credencial y sale a internet por el mismo sitio');
     banco.avanzar(11);
-    assert.equal((await c.pedir('GET', '/v1/paquetes', { credencial: ordenador, desde: '192.0.2.7' })).status, 200, 'Pasado un rato vuelve a contestar');
+    assert.equal(await codigoDe(await c.pedir('GET', '/v1/paquetes', { credencial: nuevaCredencial(), desde: '192.0.2.7' })), 'CREDENCIAL_NO_VALIDA', 'Pasado un rato vuelve a contestar');
   });
 });

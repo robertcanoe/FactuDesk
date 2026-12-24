@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { D1Database } from '@cloudflare/workers-types';
-import { migrar } from '../src/nucleo/basedatos.ts';
+import { type BaseDatos, migrar } from '../src/nucleo/basedatos.ts';
 import { huella, Limitador, sumaHex } from '../src/nucleo/utiles.ts';
 import { servir } from '../src/node.ts';
 import { BaseDatosSqlite } from '../src/sqlite.ts';
@@ -23,12 +23,13 @@ export interface Banco {
   cerrar(): Promise<void>;
 }
 
-export async function bancoNode(): Promise<Banco & Required<Pick<Banco, 'avanzar'>>> {
+/** @param clave Lo que hay escrito en el panel como clave de instalación. */
+export async function bancoNode(clave = CLAVE_INSTALACION): Promise<Banco & Required<Pick<Banco, 'avanzar'>>> {
   const carpeta = mkdtempSync(join(tmpdir(), 'buzon-'));
   const bd = new BaseDatosSqlite(join(carpeta, 'buzon.db'));
   await migrar(bd);
   let adelanto = 0;
-  const servidor = servir({ bd, claveInstalacion: CLAVE_INSTALACION, ahora: () => new Date(Date.now() + adelanto), limitador: new Limitador() }, true);
+  const servidor = servir({ bd, claveInstalacion: clave, ahora: () => new Date(Date.now() + adelanto), limitador: new Limitador() }, true);
   await new Promise<void>((listo) => servidor.listen(0, '127.0.0.1', listo));
   return {
     nombre: 'Node',
@@ -67,6 +68,18 @@ export async function bancoCloudflare(entrada = '../src/cloudflare.ts', inspecto
   };
 }
 
+/** Lo que tarda en ir y volver una pregunta a la base de datos cuando está en otro sitio. Sin eso, dos peticiones a la vez no llegan a cruzarse. */
+export function conRed(bd: BaseDatos, ms = 12): BaseDatos {
+  const esperar = () => new Promise((listo) => setTimeout(listo, ms));
+  const lento = async <T>(hacer: () => Promise<T>): Promise<T> => {
+    await esperar();
+    const r = await hacer();
+    await esperar();
+    return r;
+  };
+  return { filas: (...a) => lento(() => bd.filas(...a)), escribir: (...a) => lento(() => bd.escribir(...a)) };
+}
+
 /** Un sobre de verdad, con una clave que se tira: el servidor no puede abrirlo. */
 export function sobre(contenido: string | Uint8Array): Uint8Array {
   const nonce = randomBytes(12);
@@ -94,9 +107,11 @@ interface Opciones {
 /** Quien llama al servidor en las pruebas. */
 export class Cliente {
   readonly #banco: Banco;
+  readonly #enviar: (p: Request) => Promise<Response>;
 
-  constructor(banco: Banco) {
-    this.#banco = banco;
+  /** @param enviar Cómo llega la petición al servidor. Si no se dice, por la red. */
+  constructor(banco: Banco, enviar: (p: Request) => Promise<Response> = fetch) {
+    [this.#banco, this.#enviar] = [banco, enviar];
   }
 
   async pedir(metodo: string, ruta: string, { credencial, json, sobre: s, cabeceras = {}, desde = `10.${randomBytes(3).join('.')}` }: Opciones = {}): Promise<Response> {
@@ -105,7 +120,7 @@ export class Cliente {
     if (json !== undefined) h['Content-Type'] = 'application/json';
     if (s && !('X-Suma' in h)) h['X-Suma'] = await sumaHex(s);
     const cuerpo = json !== undefined ? JSON.stringify(json) : (s as BodyInit | undefined);
-    return fetch(this.#banco.url + ruta, { method: metodo, headers: h, ...(cuerpo !== undefined ? { body: cuerpo } : {}) });
+    return this.#enviar(new Request((this.#banco.url || 'https://buzon.example') + ruta, { method: metodo, headers: h, ...(cuerpo !== undefined ? { body: cuerpo } : {}) }));
   }
 
   async alta(c = nuevaCredencial(), extra: object = {}): Promise<{ credencial: Credencial; respuesta: Response }> {

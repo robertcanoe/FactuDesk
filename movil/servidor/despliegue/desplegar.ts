@@ -84,16 +84,20 @@ export async function desplegar(cloudflare: Cloudflare, e: Encargo): Promise<obj
   await pedir('POST', `${programas}/${e.nombre}/subdomain`, { enabled: true, previews_enabled: false });
 
   // ── 4. Lo que ha quedado, leído de vuelta ──
-  const ajustes = await pedir<{ bindings: { type: string; name: string }[]; usage_model?: string; limits?: object; observability?: { enabled: boolean } }>('GET', `${programas}/${e.nombre}/settings`);
-  return {
+  const ajustes = await pedir<{ bindings: { type: string; name: string }[]; observability?: { enabled: boolean } }>('GET', `${programas}/${e.nombre}/settings`);
+  const entradas = await pedir<{ enabled: boolean; previews_enabled: boolean }>('GET', `${programas}/${e.nombre}/subdomain`);
+  const quedado = {
     direccion: `https://${e.nombre}.${subdominio}.workers.dev`,
     base: { id: base.uuid, jurisdiccion: base.jurisdiction },
     usa: ajustes.bindings.map((b) => `${b.type} ${b.name}`).sort(),
     registros: ajustes.observability?.enabled ?? false,
-    entradas: await pedir('GET', `${programas}/${e.nombre}/subdomain`),
+    entradas: { enabled: entradas.enabled, previews_enabled: entradas.previews_enabled },
     programadas: ((await pedir<{ schedules: unknown[] }>('GET', `${programas}/${e.nombre}/schedules`)).schedules ?? []).length,
     programas: (await pedir<{ id: string }[]>('GET', programas)).map((p) => p.id),
   };
+  const deMas = quedado.usa.filter((u) => u !== 'd1 BD' && u !== 'secret_text CLAVE_INSTALACION');
+  if (deMas.length > 0 || !quedado.usa.includes('d1 BD') || quedado.registros || !entradas.enabled || entradas.previews_enabled || quedado.programadas > 0) throw new Error(`Se ha subido, pero no ha quedado como debía: ${JSON.stringify(quedado)}`);
+  return quedado;
 }
 
 const sumaDe = async (texto: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)))].map((b) => b.toString(16).padStart(2, '0')).join('');

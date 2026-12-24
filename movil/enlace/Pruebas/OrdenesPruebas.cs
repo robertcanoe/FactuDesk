@@ -186,6 +186,30 @@ public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
     }
 
     [Fact]
+    public async Task Al_llegar_al_limite_de_hoy_dice_a_que_hora_vuelve()
+    {
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(servidor);
+        using var cloudflare = new System.Net.HttpListener { Prefixes = { "http://127.0.0.1:18127/" } };
+        cloudflare.Start();
+        var atender = Task.Run(async () =>
+        {
+            var c = await cloudflare.GetContextAsync();
+            (c.Response.StatusCode, c.Response.ContentType) = (429, "application/problem+json; charset=utf-8");
+            c.Response.Close(Encoding.UTF8.GetBytes(LimitesPruebas.SinPeticionesHoy), willBlock: true);
+        }, TestContext.Current.CancellationToken);
+        var almacen = new AlmacenEstado(Path.Combine(p.Local, "FactuDeskEnlace", "pruebas"), Ordenador.Protector);
+        var e = almacen.Leer()!;
+        almacen.Guardar(new Estado { Servidor = new Uri("http://127.0.0.1:18127"), Credencial = e.Credencial, Clave = e.Clave });
+
+        var (salida, texto) = await p.OrdenAsync("sincronizar");
+        await atender;
+        Assert.Equal(1, salida);
+        // Las 00:00 UTC son las 2:00 en España, porque en el juego de datos es abril
+        Assert.Contains("límite gratuito de hoy. Vuelve a funcionar solo a las 2:00", texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Dos_a_la_vez_no_se_pisan()
     {
         using var p = new Puesto().Con("FactuDeskPruebasDatos");

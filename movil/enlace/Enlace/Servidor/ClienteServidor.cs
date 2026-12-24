@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FactuDesk.Enlace.Cifrado;
 
 namespace FactuDesk.Enlace.Servidor;
@@ -10,6 +11,12 @@ namespace FactuDesk.Enlace.Servidor;
 /// <summary>El servidor ha contestado que no. Los códigos están en movil/contrato/openapi.yaml.</summary>
 public sealed class ServidorException : Exception
 {
+    /// <summary>Se ha gastado lo gratuito de hoy. No sirve insistir: vuelve a funcionar a las 00:00 UTC.</summary>
+    public const string LimiteDiario = "LIMITE_DIARIO";
+
+    /// <summary>Ha contestado Cloudflare en lugar del servidor, para decir que no ha podido atender la petición.</summary>
+    public const string Cloudflare = "CLOUDFLARE";
+
     public ServidorException() : this("ERROR_INTERNO", "Algo ha fallado en el servidor.")
     {
     }
@@ -43,6 +50,7 @@ public sealed record PaginaOperaciones(IReadOnlyList<OperacionRecibida> Operacio
 public sealed class ClienteServidor : IDisposable
 {
     private const int Intentos = 4;
+    private const int SinPeticionesHoy = 1027; // https://developers.cloudflare.com/workers/observability/errors/
     private readonly HttpClient _http;
     private readonly TimeSpan _espera;
 
@@ -55,6 +63,9 @@ public sealed class ClienteServidor : IDisposable
             BaseAddress = Comprobar(servidor), Timeout = TimeSpan.FromSeconds(60),
         };
         _espera = espera ?? TimeSpan.FromSeconds(1);
+        // Cloudflare no deja pasar a quien no dice quién es. Y si contesta él, que sea con un código y no con una página
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FactuDeskEnlace", typeof(ClienteServidor).Assembly.GetName().Version!.ToString(3)));
+        _http.DefaultRequestHeaders.Accept.ParseAdd("application/problem+json, application/json, application/octet-stream");
         if (credencial is not null) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{credencial.Id}.{credencial.Secreto}");
     }
 
@@ -164,7 +175,7 @@ public sealed class ClienteServidor : IDisposable
                 var respuesta = await _http.SendAsync(peticion, ct).ConfigureAwait(false);
                 if (respuesta.IsSuccessStatusCode) return respuesta;
                 using (respuesta) fallo = await ErrorDeAsync(respuesta, ct).ConfigureAwait(false);
-                if (respuesta.StatusCode == HttpStatusCode.TooManyRequests || (int)respuesta.StatusCode < 500) throw fallo;
+                if (respuesta.StatusCode == HttpStatusCode.TooManyRequests || (int)respuesta.StatusCode < 500 || fallo is ServidorException { Codigo: ServidorException.LimiteDiario or "SIN_SITIO" }) throw fallo;
             }
             catch (HttpRequestException e)
             {
@@ -186,7 +197,10 @@ public sealed class ClienteServidor : IDisposable
         {
             try
             {
-                if (await r.Content.ReadFromJsonAsync<Problema>(JsonSerializerOptions.Web, ct).ConfigureAwait(false) is { Codigo: { } codigo } p) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
+                var p = await r.Content.ReadFromJsonAsync<Problema>(JsonSerializerOptions.Web, ct).ConfigureAwait(false);
+                if (p is { Codigo: { } codigo }) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
+                if (p is { ErrorDeCloudflare: SinPeticionesHoy }) return new ServidorException(ServidorException.LimiteDiario, p.Title ?? "");
+                if (p is { ErrorDeCloudflare: { } n }) return new ServidorException(ServidorException.Cloudflare, $"Cloudflare no ha podido atender la petición (error {n}).");
             }
             catch (JsonException)
             {
@@ -196,7 +210,7 @@ public sealed class ClienteServidor : IDisposable
         return new EnlaceException($"Lo que hay en esa dirección no es el servidor de FactuDesk Mobile (ha contestado {(int)r.StatusCode}).");
     }
 
-    private sealed record Problema(string? Codigo, string? Title, int? Version);
+    private sealed record Problema(string? Codigo, string? Title, int? Version, [property: JsonPropertyName("error_code")] int? ErrorDeCloudflare);
 
     private sealed record ListaAparatos(IReadOnlyList<Aparato> Dispositivos);
 

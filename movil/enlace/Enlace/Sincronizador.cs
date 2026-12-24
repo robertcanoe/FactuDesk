@@ -15,15 +15,20 @@ namespace FactuDesk.Enlace;
 /// <param name="Repuestos">Cobros que faltaban en FactuDesk porque se ha restaurado una copia antigua.</param>
 /// <param name="Publicados">Paquetes que han cambiado.</param>
 /// <param name="PdfSubidos">PDF nuevos.</param>
-public sealed record ResultadoPasada(int Recogidos, int PorRevisar, int Repuestos, int Publicados, int PdfSubidos);
+/// <param name="PdfSinSubir">PDF que el servidor no ha podido guardar. El móvil dirá que están en el ordenador.</param>
+public sealed record ResultadoPasada(int Recogidos, int PorRevisar, int Repuestos, int Publicados, int PdfSubidos, int PdfSinSubir = 0);
 
 /// <summary>
 /// Una pasada completa: recoge los cobros del móvil, los apunta en FactuDesk y publica cómo queda todo. Se puede cortar en cualquier punto y
 /// repetir: ni duplica cobros ni deja en el móvil una foto a medias, porque el resumen se publica al final.
 /// </summary>
-public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, IReloj reloj, EdicionDatos edicion)
+/// <param name="sitioParaPdf">
+/// En el servidor ocupan un tercio más, y el plan gratuito da 500 MB para todo: así queda sitio de sobra para las listas y los cobros.
+/// </param>
+public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, IReloj reloj, EdicionDatos edicion, long sitioParaPdf = 250_000_000)
 {
-    private const int MaximoPdf = 1_300_000;
+    private const int MaximoPdf = 999_900; // Con el cifrado, el megabyte que admite el servidor
+    private const int FallosSeguidos = 3;
     private static readonly TimeSpan SinNovedades = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan SeRecuerda = TimeSpan.FromDays(366);
 
@@ -33,11 +38,11 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         ArgumentNullException.ThrowIfNull(servidor);
         var claves = new ClavesMovil(estado.Clave);
         var (recogidos, repuestos, ultima) = await RecogerAsync(estado, servidor, claves, ct).ConfigureAwait(false);
-        var (publicados, pdf) = await PublicarAsync(estado, servidor, claves, ct).ConfigureAwait(false);
+        var (publicados, pdf, sinSubir) = await PublicarAsync(estado, servidor, claves, ct).ConfigureAwait(false);
 
         // Solo ahora: ya están en FactuDesk, en el estado y en lo publicado
         if (ultima > 0) await servidor.OlvidarOperacionesAsync(ultima, ct).ConfigureAwait(false);
-        return new ResultadoPasada(recogidos, estado.Operaciones.Count(a => a.Estado == EstadoOperacion.PorRevisar), repuestos, publicados, pdf);
+        return new ResultadoPasada(recogidos, estado.Operaciones.Count(a => a.Estado == EstadoOperacion.PorRevisar), repuestos, publicados, pdf, sinSubir);
     }
 
     /// <summary>Recoge y apunta lo que haya. Si se corta después, el servidor aún lo tiene todo y volver a recogerlo no lo duplica.</summary>
@@ -77,13 +82,13 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         return new Operacion { Tipo = TipoOperacion.Cobro, Uid = r.Uid, CreadaEn = reloj.Ahora };
     }
 
-    private async Task<(int Paquetes, int Pdf)> PublicarAsync(Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
+    private async Task<(int Paquetes, int Pdf, int SinSubir)> PublicarAsync(Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
     {
         var foto = datos.Con(bd => bd.Leer(s => new Lector(s, reloj.Ahora, edicion).Leer()));
 
         // Primero los PDF: lo que se publique después puede nombrarlos
         var enServidor = await servidor.DocumentosAsync(ct).ConfigureAwait(false);
-        var (subidos, nuevos) = await SubirPdfAsync(foto.Pdf, enServidor, estado, servidor, claves, ct).ConfigureAwait(false);
+        var (subidos, nuevos, sinSubir) = await SubirPdfAsync(foto.Pdf, enServidor, estado, servidor, claves, ct).ConfigureAwait(false);
         foto = foto.ConPdf(subidos);
 
         var publicador = new Publicador(estado, servidor, claves, await servidor.PaquetesAsync(ct).ConfigureAwait(false));
@@ -105,15 +110,16 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         await publicador.RetirarSobrantesAsync(ct).ConfigureAwait(false);
         foreach (var sobra in enServidor.Except(subidos.Values.Select(d => d.Id))) await servidor.RetirarDocumentoAsync(sobra, ct).ConfigureAwait(false);
         almacen.Guardar(estado);
-        return (publicador.Cambiados, nuevos);
+        return (publicador.Cambiados, nuevos, sinSubir);
     }
 
-    private async Task<(Dictionary<string, DocumentoPublicado> Subidos, int Nuevos)> SubirPdfAsync(
+    /// <summary>Que no se pueda guardar un PDF no impide que lleguen las cifras ni los cobros. En la pasada siguiente se vuelve a intentar.</summary>
+    private async Task<(Dictionary<string, DocumentoPublicado> Subidos, int Nuevos, int SinSubir)> SubirPdfAsync(
         IReadOnlyList<PdfPublicable> pedidos, IReadOnlySet<string> enServidor, Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
     {
         var subidos = new Dictionary<string, DocumentoPublicado>(StringComparer.Ordinal);
-        var nuevos = 0;
-        foreach (var pedido in pedidos)
+        var (nuevos, sinSubir, fallos, ocupado) = (0, 0, 0, 0L);
+        foreach (var pedido in pedidos.OrderByDescending(p => p.Fecha)) // Si no caben todos, que estén los más recientes
         {
             byte[]? contenido = null;
             if (!estado.Documentos.TryGetValue(pedido.Clave, out var leido))
@@ -123,19 +129,40 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
                 estado.Documentos[pedido.Clave] = leido = new DocumentoLeido(d.NombreArchivo, contenido.Length, Convert.ToHexStringLower(SHA256.HashData(contenido)));
             }
 
-            if (leido.Tamano > MaximoPdf) continue;
             var id = claves.IdDocumento(leido.Suma);
-            if (!enServidor.Contains(id))
+            var publicado = leido.Tamano <= MaximoPdf && ocupado + leido.Tamano <= sitioParaPdf;
+            if (publicado && !enServidor.Contains(id))
             {
-                contenido ??= Buscar(pedido)!.Contenido;
-                await servidor.SubirDocumentoAsync(id, claves.Cerrar(Uso.Documentos, ClavesMovil.DeDocumento(id), contenido), ct).ConfigureAwait(false);
-                nuevos++;
+                publicado = fallos < FallosSeguidos && await SubirAsync(id, contenido ?? Buscar(pedido)!.Contenido).ConfigureAwait(false);
+                fallos = publicado ? 0 : fallos + 1;
+                nuevos += publicado ? 1 : 0;
             }
 
-            subidos[pedido.Clave] = new DocumentoPublicado(id, leido.Nombre, leido.Tamano, leido.Suma);
+            if (publicado)
+            {
+                ocupado += leido.Tamano;
+                subidos[pedido.Clave] = new DocumentoPublicado(id, leido.Nombre, leido.Tamano, leido.Suma);
+            }
+            else
+            {
+                sinSubir++;
+            }
         }
 
-        return (subidos, nuevos);
+        return (subidos, nuevos, sinSubir);
+
+        async Task<bool> SubirAsync(string id, byte[] contenido)
+        {
+            try
+            {
+                await servidor.SubirDocumentoAsync(id, claves.Cerrar(Uso.Documentos, ClavesMovil.DeDocumento(id), contenido), ct).ConfigureAwait(false);
+                return true;
+            }
+            catch (ServidorException e) when (e.Codigo is "SIN_SITIO" or "DEMASIADO_GRANDE" or "ERROR_INTERNO" or ServidorException.Cloudflare)
+            {
+                return false;
+            }
+        }
     }
 
     private DocumentoGuardado? Buscar(PdfPublicable p) => datos.Con(bd => bd.Leer(s => p.FacturaId is { } f ? s.Documentos.OriginalDeFactura(f) : s.Documentos.UltimoDePresupuesto(p.PresupuestoId!.Value)));

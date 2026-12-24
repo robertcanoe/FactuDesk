@@ -103,13 +103,14 @@ public sealed class Ordenes(EntornoEnlace entorno)
         }
     }
 
-    private static string Explicar(ServidorException e) => e.Codigo switch
+    private string Explicar(ServidorException e) => e.Codigo switch
     {
         "CREDENCIAL_NO_VALIDA" or "SIN_CREDENCIAL" => "El servidor no reconoce la clave. Si estabas activando el Enlace, revisa la clave de instalación.",
         "ORDENADOR_SUSTITUIDO" => "Se ha activado otro ordenador en este servidor. Este ya no publica nada. Para que vuelva a ser este, usa «activar --sustituir».",
         "YA_HAY_ORDENADOR" => "Este servidor ya tiene un ordenador. Si es uno anterior que ya no usas, repite con «--sustituir»: se borrará lo publicado y habrá que volver a conectar los móviles.",
         "DEMASIADAS_PETICIONES" => "Demasiados intentos seguidos. Espera diez minutos.",
         "SIN_PREPARAR" => "Al servidor le falta la clave de instalación. Está en la guía de alojamiento.",
+        ServidorException.LimiteDiario => $"El servidor ha llegado a su límite gratuito de hoy. Vuelve a funcionar solo a las {EnMadrid(new(entorno.Reloj.Ahora.UtcDateTime.Date.AddDays(1), TimeSpan.Zero)):H:mm}. No se pierde nada: entonces seguirá por donde iba.",
         _ => e.Message,
     };
 
@@ -227,6 +228,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
         if (r.Recogidos > 0) _consola.Escribir(Formato.Plural(r.Recogidos, "orden nueva del móvil", "órdenes nuevas del móvil"));
         if (r.Repuestos > 0) _consola.Escribir($"{Formato.Plural(r.Repuestos, "cobro que faltaba", "cobros que faltaban")} en FactuDesk, apuntado de nuevo. ¿Has restaurado una copia?");
         if (r.PorRevisar > 0) _consola.Escribir($"{Formato.Plural(r.PorRevisar, "cobro espera", "cobros esperan")} una respuesta en el móvil.");
+        if (r.PdfSinSubir > 0) _consola.Escribir($"{r.PdfSinSubir} PDF no están en el móvil, porque el servidor no ha podido guardarlos. Las cifras y los cobros sí.");
         _consola.Escribir(r.Publicados + r.PdfSubidos == 0 ? "Todo al día." : $"Publicado: {Formato.Plural(r.Publicados, "lista", "listas")} y {r.PdfSubidos} PDF.");
     }
 

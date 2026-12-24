@@ -12,7 +12,7 @@ namespace FactuDesk.Enlace.Datos;
 
 /// <summary>Un PDF que el móvil debería poder ver.</summary>
 /// <param name="Clave">Lo identifica en este ordenador: el <c>uid</c> de la factura, o el del presupuesto con su revisión.</param>
-internal sealed record PdfPublicable(string Clave, long? FacturaId, long? PresupuestoId)
+internal sealed record PdfPublicable(string Clave, DateOnly Fecha, long? FacturaId, long? PresupuestoId)
 {
     public static string De(FacturaPublicada f) => f.Uid.ToString("D");
 
@@ -107,7 +107,7 @@ internal sealed class Lector
         var bloqueado = Bloqueado(f.ClienteId);
         var fecha = f.FechaExpedicion ?? throw new InvalidDataException($"La factura {f.NumSerie} no tiene fecha.");
         // Las de los dos últimos años, y cualquiera que esté sin cobrar por antigua que sea
-        if (!bloqueado && (fecha.Year >= _hoy.Year - 1 || (r.Estado == EstadoFactura.Emitida && r.Pendiente > 0))) _pdf.Add(new($"{f.Uid:D}", f.Id, null));
+        if (!bloqueado && (fecha.Year >= _hoy.Year - 1 || (r.Estado == EstadoFactura.Emitida && r.Pendiente > 0))) _pdf.Add(new($"{f.Uid:D}", fecha, f.Id, null));
         return new FacturaPublicada
         {
             Uid = f.Uid, Numero = f.NumSerie!, Estado = f.Estado == EstadoFactura.Anulada ? EstadoPublicado.Anulada : EstadoPublicado.Emitida, Rectificativa = f.EsRectificativa, Fecha = fecha,
@@ -136,7 +136,7 @@ internal sealed class Lector
     private PresupuestoPublicado Presupuesto(PresupuestoResumen r, Presupuesto p)
     {
         var bloqueado = Bloqueado(p.ClienteId);
-        if (!bloqueado && p.Fecha.Year >= _hoy.Year - 1 && p.RevisionDocumento > 0) _pdf.Add(new($"{p.Uid:D}-r{p.RevisionDocumento}", null, p.Id));
+        if (!bloqueado && p.Fecha.Year >= _hoy.Year - 1 && p.RevisionDocumento > 0) _pdf.Add(new($"{p.Uid:D}-r{p.RevisionDocumento}", p.Fecha, null, p.Id));
         return new PresupuestoPublicado
         {
             Uid = p.Uid, Numero = p.NumSerie!, Revision = p.RevisionDocumento, Fecha = p.Fecha, ValidoHasta = p.ValidoHasta, Cliente = bloqueado ? null : Uid(p.ClienteId),

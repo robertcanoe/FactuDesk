@@ -139,5 +139,9 @@ public class AsistentePruebas
         Assert.Contains("El Enlace ha quedado desactivado", texto, StringComparison.Ordinal);
         Assert.Empty(p.Tarea.Puestas);
         Assert.Contains("Falta activar", (await p.OrdenAsync("sincronizar")).Texto, StringComparison.Ordinal);
+
+        // El servidor queda como nuevo: no recuerda a ningún ordenador, y no hay que sustituir a nadie para volver a empezar
+        p.Consola.Clave = p.Consola.Copiado!;
+        Assert.Equal(0, (await p.OrdenAsync("activar", servidor.Direccion.ToString())).Salida);
     }
 }

@@ -4,7 +4,8 @@
 #   -Uno, -Dos   Carpetas con el instalador de dos versiones seguidas
 #   -FactuDesk   El FactuDesk.exe congelado, compilado
 #   -Movil       El programa de pruebas del Enlace, que hace de móvil
-param([Parameter(Mandatory)] [string] $Uno, [Parameter(Mandatory)] [string] $Dos, [Parameter(Mandatory)] [string] $FactuDesk, [Parameter(Mandatory)] [string] $Movil, [Parameter(Mandatory)] [string] $Trabajo)
+#   -Registro    Escribe también las capturas en el registro, en base 64, para poder verlas sin descargar nada
+param([Parameter(Mandatory)] [string] $Uno, [Parameter(Mandatory)] [string] $Dos, [Parameter(Mandatory)] [string] $FactuDesk, [Parameter(Mandatory)] [string] $Movil, [Parameter(Mandatory)] [string] $Trabajo, [switch] $Registro)
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $programa = Join-Path $env:LOCALAPPDATA 'FactuDeskEnlace'
@@ -44,6 +45,16 @@ function Fotografiar([string] $nombre) {
     $imagen = [System.Drawing.Bitmap]::new($pantalla.Width, $pantalla.Height)
     [System.Drawing.Graphics]::FromImage($imagen).CopyFromScreen($pantalla.Location, [System.Drawing.Point]::Empty, $pantalla.Size)
     $imagen.Save($nombre)
+    if ($Registro -and $nombre -like '*\capturas\*') {
+        $m = [IO.MemoryStream]::new()
+        $imagen.Save($m, [System.Drawing.Imaging.ImageFormat]::Png)
+        $texto = [Convert]::ToBase64String($m.ToArray())
+        $titulo = Split-Path $nombre -LeafBase
+        Write-Host "::group::captura $titulo"
+        for ($i = 0; $i -lt $texto.Length; $i += 4000) { Write-Host "captura-$titulo $($texto.Substring($i, [Math]::Min(4000, $texto.Length - $i)))" }
+        Write-Host '::endgroup::'
+    }
+
     $imagen.Dispose()
 }
 

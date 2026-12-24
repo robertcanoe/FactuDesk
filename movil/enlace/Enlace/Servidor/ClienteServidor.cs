@@ -144,6 +144,9 @@ public sealed class ClienteServidor : IDisposable
     /// <summary>Borra todo lo publicado y desconecta los móviles, que borrarán sus datos.</summary>
     public Task VaciarAsync(CancellationToken ct) => HacerAsync(HttpMethod.Delete, "v1/datos", ct);
 
+    /// <summary>Este ordenador deja de serlo. En el servidor no queda ninguna credencial suya, y otro se puede dar de alta sin sustituir a nadie.</summary>
+    public Task DespedirseAsync(CancellationToken ct) => DesconectarAsync("yo", ct);
+
     public void Dispose() => _http.Dispose();
 
     private static ByteArrayContent Sobre(byte[] sobre, params (string Nombre, string Valor)[] cabeceras)

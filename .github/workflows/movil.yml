@@ -6,6 +6,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      capturas:
+        description: Escribir en el registro las capturas del asistente en Windows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -133,7 +138,8 @@ jobs:
         run: |
           movil/enlace/comprobar-instalador.ps1 -Uno "$env:RUNNER_TEMP/uno" -Dos "$env:RUNNER_TEMP/dos" -Trabajo "$env:RUNNER_TEMP/trabajo" `
             -FactuDesk (Get-ChildItem src/FactuDesk.Escritorio/bin/Release -Recurse -Filter FactuDesk.exe | Select-Object -First 1).FullName `
-            -Movil (Get-ChildItem movil/enlace/Pruebas/bin/Release -Recurse -Filter FactuDesk.Enlace.Pruebas.exe | Select-Object -First 1).FullName
+            -Movil (Get-ChildItem movil/enlace/Pruebas/bin/Release -Recurse -Filter FactuDesk.Enlace.Pruebas.exe | Select-Object -First 1).FullName `
+            ${{ inputs.capturas && '-Registro' || '' }}
       # Solo las capturas, con datos inventados. El instalador no se publica nunca: el repositorio es público
       - uses: actions/upload-artifact@v5
         if: always()

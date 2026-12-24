@@ -274,6 +274,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
     {
         if (!_consola.Confirmar("Se borrará todo lo publicado en el servidor y en los móviles. Tus datos de FactuDesk no cambian. ¿Seguir?")) return;
         await servidor.VaciarAsync(ct).ConfigureAwait(false);
+        await servidor.DespedirseAsync(ct).ConfigureAwait(false);
         Desactivar(edicion);
         _consola.Escribir("Borrado. El Enlace ha quedado desactivado.");
     }

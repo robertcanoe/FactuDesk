@@ -233,7 +233,8 @@ def conectada(p: Pantalla, codigo: str):
     paso("sin conexión enseña los datos y deja apuntar otro cobro")
     cerrar_del_todo()
     sin_nada_legible()
-    if not pendientes_de_enviar():
+    apagar_y_encender()
+    if pendientes_de_enviar() != 1:
         raise SystemExit("Tendría que haber un cobro esperando a que vuelva la conexión")
     shell("svc wifi enable; svc data enable")
     limite = time.monotonic() + 240
@@ -241,7 +242,7 @@ def conectada(p: Pantalla, codigo: str):
         if time.monotonic() > limite:
             raise SystemExit("El cobro no ha salido solo al volver la conexión:\n" + shell(f"dumpsys jobscheduler {APP}")[:3000])
         time.sleep(3)
-    paso("al volver la conexión lo envía sola, cerrada y bloqueada")
+    paso("al volver la conexión lo envía sola, sin que nadie la haya abierto desde que se apagó el teléfono")
 
 
 def cerrar_del_todo():
@@ -250,6 +251,37 @@ def cerrar_del_todo():
     time.sleep(2)
     shell(f"kill -9 $(pidof {APP})", vale_fallar=True)
     time.sleep(1)
+
+
+def apagar_y_encender():
+    """Con un cobro sin enviar y sin conexión. Después se desbloquea el teléfono, pero la app no se abre."""
+    adb("reboot")
+    time.sleep(5)
+    limite = time.monotonic() + 300
+    while shell("getprop sys.boot_completed", vale_fallar=True).strip() != "1":
+        if time.monotonic() > limite:
+            raise SystemExit("El teléfono no vuelve a encenderse")
+        time.sleep(2)
+    mandar()
+    while "RUNNING_UNLOCKED" not in shell("dumpsys user", vale_fallar=True):  # Hasta que se pone el PIN, Android tiene cerrados los datos de todas las apps
+        if time.monotonic() > limite:
+            raise SystemExit("El teléfono no se desbloquea con el PIN")
+        shell("input keyevent 224; input keyevent 82", vale_fallar=True)
+        time.sleep(2)
+        shell(f"input text {PIN}; input keyevent 66", vale_fallar=True)
+        time.sleep(4)
+    paso("el teléfono se apaga y se enciende con ese cobro sin enviar")
+
+
+def mandar():
+    """Para cerrar la app y mirar sus archivos hay que mandar en el teléfono: solo se puede en un emulador."""
+    for _ in range(10):  # Al cambiar de usuario se corta la conexión, y a veces contesta que está cerrada
+        adb("root", vale_fallar=True)
+        adb("wait-for-device")
+        if shell("id -u", vale_fallar=True).strip() == "0":
+            return
+        time.sleep(3)
+    raise SystemExit("Este teléfono no deja mandar en él")
 
 
 def pendientes_de_enviar() -> int:
@@ -283,15 +315,8 @@ def main():
     p = Pantalla(o.fotos)
     adb("uninstall", APP, vale_fallar=True)
     adb("logcat", "-b", "crash", "-c", vale_fallar=True)
-    if o.codigo:  # Para cerrarla y mirar sus archivos hay que mandar en el teléfono: solo en un emulador
-        for _ in range(10):  # Al cambiar de usuario se corta la conexión, y a veces contesta que está cerrada
-            adb("root", vale_fallar=True)
-            adb("wait-for-device")
-            if shell("id -u", vale_fallar=True).strip() == "0":
-                break
-            time.sleep(3)
-        else:
-            raise SystemExit("Este teléfono no deja mandar en él")
+    if o.codigo:
+        mandar()
     adb("install", o.apk)
     if o.codigo and int(shell("getprop ro.build.version.sdk")) >= 37:  # El servidor de la prueba está en la red de casa. El de verdad, en internet
         shell(f"pm grant {APP} android.permission.ACCESS_LOCAL_NETWORK")

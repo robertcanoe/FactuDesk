@@ -7,7 +7,7 @@ namespace FactuDesk.Enlace.Pruebas;
 
 /// <summary>
 /// La mitad del ordenador en la prueba de la cadena entera; la otra mitad es la app. Las lanza movil/punta-a-punta.sh, por orden, con el servidor ya en
-/// marcha: <c>PUNTA_A_PUNTA</c> es la carpeta de trabajo y <c>SERVIDOR</c> su dirección.
+/// marcha: <c>PUNTA_A_PUNTA</c> es la carpeta de trabajo, <c>SERVIDOR</c> su dirección y <c>CLAVE_INSTALACION</c> su clave.
 /// </summary>
 public class PuntaAPunta
 {
@@ -20,7 +20,7 @@ public class PuntaAPunta
 
     private static string Datos => Path.Combine(Carpeta, "FactuDeskPruebasDatos");
 
-    private readonly ConsolaDePrueba _consola = new();
+    private readonly ConsolaDePrueba _consola = new() { Clave = Environment.GetEnvironmentVariable("CLAVE_INSTALACION") ?? ServidorDePrueba.ClaveInstalacion };
     private readonly RelojMovil _reloj = new() { Ahora = new(2027, 4, 30, 10, 0, 0, TimeSpan.FromHours(2)) };
 
     private async Task<string> OrdenAsync(params string[] args)

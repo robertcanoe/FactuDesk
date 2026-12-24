@@ -3,17 +3,22 @@
 # de ellos sin conexión, y los cobros aparecen en FactuDesk.
 # Uso: punta-a-punta.sh                     la app, sin teléfono. Además deshace un cobro, y contesta a una duda del ordenador
 #      punta-a-punta.sh app.apk carpeta     la versión final, instalada en el emulador que esté en marcha. Deja las fotos en la carpeta
+#      SERVIDOR=https://… CLAVE_INSTALACION=… punta-a-punta.sh     contra un servidor ya montado. BORRA lo que tuviera publicado
 set -euo pipefail
 aqui=$(cd "$(dirname "$0")" && pwd)
 export PUNTA_A_PUNTA=$(mktemp -d)
-export CLAVE_INSTALACION=clave-de-instalacion-inventada-para-pruebas DATOS=$PUNTA_A_PUNTA/buzon.db PUERTO=${PUERTO:-18080}
-export SERVIDOR=http://127.0.0.1:$PUERTO
-[ $# = 0 ] || export SERVIDOR_DESDE_EL_MOVIL=http://10.0.2.2:$PUERTO
-
-node "$aqui/servidor/src/node.ts" &
-servidor=$!
-trap 'kill $servidor; rm -rf "$PUNTA_A_PUNTA"' EXIT
-until curl -sf "$SERVIDOR/v1/estado" > /dev/null; do sleep 0.2; done
+if [ -n "${SERVIDOR:-}" ]; then
+    export SERVIDOR CLAVE_INSTALACION
+    trap 'rm -rf "$PUNTA_A_PUNTA"' EXIT
+else
+    export CLAVE_INSTALACION=clave-de-instalacion-inventada-para-pruebas DATOS=$PUNTA_A_PUNTA/buzon.db PUERTO=${PUERTO:-18080}
+    export SERVIDOR=http://127.0.0.1:$PUERTO
+    [ $# = 0 ] || export SERVIDOR_DESDE_EL_MOVIL=http://10.0.2.2:$PUERTO
+    node "$aqui/servidor/src/node.ts" &
+    servidor=$!
+    trap 'kill $servidor; rm -rf "$PUNTA_A_PUNTA"' EXIT
+fi
+until curl -sf -A FactuDeskMovil "$SERVIDOR/v1/estado" > /dev/null; do sleep 0.2; done
 
 paso() { echo "── $1"; }
 movil() { (cd "$aqui/android" && "${GRADLE:-./gradlew}" --console=plain -q :datos:test --rerun --tests "*PuntaAPuntaTest.$1*"); }

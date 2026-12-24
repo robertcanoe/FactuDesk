@@ -19,7 +19,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 ### M2 · Estructura
 
 - [x] Proyecto de Android con sus tres capas, servidor y Enlace: compilan y se prueban
-- [ ] Integración continua para los tres
+- [x] Integración continua para los tres
 
 ### M3 · Contrato y cifrado
 
@@ -72,7 +72,8 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 ### M8 · De punta a punta
 
 - [x] FactuDesk 1.0 → Enlace → servidor → app, y vuelta, con programas de verdad: cobrar, deshacer, una duda y su respuesta
-- [ ] Lo mismo en un emulador de Android, con la app instalada
+- [x] Lo mismo con la versión final instalada en Android 9 y en Android 16: conectar, el PIN, cobrar, y cobrar sin conexión. Cerrada y bloqueada, lo entrega sola al volver la red
+- [x] Copiando los archivos de la app de esos teléfonos no se lee ningún nombre, NIF, número ni PDF
 
 ### M9 · Entrega
 
@@ -98,4 +99,4 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 | Seguridad | Permisos, datos en claro, secretos y dependencias | Pruebas propias y auditorías | En cada cambio |
 | Al azar | Cobros y cortes de red sin orden | Semillas que se pueden repetir | En cada cambio, pocas; muchas, a mano |
 
-**Lo que no se puede probar aquí:** el Samsung del usuario, su huella, la instalación con las protecciones de Samsung, un servidor alojado de verdad y un ordenador con Windows en uso.
+**Lo que no se puede probar aquí:** el Samsung del usuario, su huella, su cámara leyendo el QR, la instalación con las protecciones de Samsung, un servidor alojado de verdad y un ordenador con Windows en uso.

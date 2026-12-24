@@ -38,13 +38,11 @@ class Pantalla:
 
     def leer(self) -> list[tuple[str, str, tuple[int, int, int, int]]]:
         """Lo que se ve: clase, texto y dónde está."""
-        for _ in range(8):  # Si algo se está moviendo, Android contesta que ahora no
-            r = shell(f"rm -f {LECTURA}; uiautomator dump {LECTURA} 2>&1; cat {LECTURA}", vale_fallar=True)
-            if "</hierarchy>" in r:
-                break
+        limite = time.monotonic() + 150  # Si algo se está moviendo, o el teléfono va muy justo, Android contesta que ahora no
+        while "</hierarchy>" not in (r := shell(f"rm -f {LECTURA}; uiautomator dump {LECTURA} 2>&1; cat {LECTURA}", vale_fallar=True)):
+            if time.monotonic() > limite:
+                raise SystemExit(f"No se puede leer la pantalla: {r[-600:]}")
             time.sleep(1)
-        else:
-            raise SystemExit(f"No se puede leer la pantalla: {r[-600:]}")
         nodos = []
         for n in ET.fromstring(r[r.index("<hierarchy"):r.index("</hierarchy>") + 12]).iter("node"):
             izquierda, arriba, derecha, abajo = map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]")))

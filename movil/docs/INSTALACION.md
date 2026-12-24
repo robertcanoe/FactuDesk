@@ -12,7 +12,7 @@ Necesitas el archivo `FactuDeskMobile-0.9.0.apk`. **No está en este repositorio
 4. Si *Play Protect* avisa de que no conoce al desarrollador, es verdad: eres tú. **Más detalles → Instalar de todas formas**.
 5. **Al terminar, deja las protecciones como estaban:** vuelve a activar el Bloqueador y quita el permiso del paso 2.
 
-Los nombres exactos de los menús cambian según la versión. ⚠ No se ha podido probar en un Samsung.
+Los nombres exactos de los menús cambian según la versión. En emuladores de Android 9 y 16 se instala y funciona. ⚠ En un Samsung no se ha podido probar.
 
 Ábrela y toca **«Probar con datos de ejemplo»**. Eso es todo lo que se puede hacer hasta que haya servidor.
 

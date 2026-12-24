@@ -231,6 +231,36 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
     });
 
     [Fact]
+    public Task Se_cambia_de_ordenador_y_el_movil_repite_lo_que_apunto() => ConAsync(async (pc, m) =>
+    {
+        var (cobrado, deshecho, perdido) = (m.Cobro("F-2027-0007", "407", "2027-04-30"), m.Cobro("F-2027-0008", "100", "2027-04-30"), m.Cobro("F-2027-0003", "56", "2027-04-30"));
+        await m.EnviarAsync(cobrado);
+        await m.EnviarAsync(deshecho);
+        await pc.PasarAsync();
+        var copia = pc.F.Copiar();
+        // Después de la copia: se deshace uno y se apunta otro. Y el ordenador se rompe
+        await m.EnviarAsync(MovilDePrueba.Deshacer(deshecho));
+        await m.EnviarAsync(perdido);
+        await pc.PasarAsync();
+        await ComprobarAsync(pc, m, "730");
+
+        // FactuDesk vuelve con la copia; el Enlace, sin recordar nada
+        using var nuevo = await Ordenador.ActivarAsync(servidor, new Entorno(conDatos: false, copiaDe: copia, reloj: pc.F.Reloj));
+        Assert.Equal(686m, nuevo.F.Pendiente());
+        await nuevo.PasarAsync();
+        using var otraVez = await nuevo.EmparejarAsync();
+        await otraVez.DescargarAsync();
+        Assert.True(otraVez.Facturas["F-2027-0008"].Cobros[0].DelMovil); // Lo dice el cobro, no el Enlace
+        foreach (var o in new[] { MovilDePrueba.Deshacer(deshecho), cobrado, perdido }) await otraVez.EnviarAsync(o);
+        await ComprobarAsync(nuevo, otraVez, "730", ("F-2027-0007", "0", SituacionCobro.Cobrada), ("F-2027-0008", "530", SituacionCobro.Pendiente), ("F-2027-0003", "200", SituacionCobro.Vencida));
+
+        // Lo apuntado en el ordenador no se deshace desde el móvil
+        var delOrdenador = nuevo.F.Cobros.De(nuevo.F.Factura("F-2027-0003").Id)[0];
+        await otraVez.EnviarAsync(MovilDePrueba.Deshacer(perdido with { Uid = delOrdenador.Uid }));
+        await ComprobarAsync(nuevo, otraVez, "730");
+    });
+
+    [Fact]
     public async Task M14_Cuatro_cobros_en_los_24_ordenes_posibles_y_repetidos()
     {
         (string Numero, string Importe)[] cobros = [("F-2027-0003", "56"), ("F-2027-0007", "407"), ("F-2027-0008", "100"), ("F-2027-0008", "130")];

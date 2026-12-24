@@ -25,8 +25,8 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 **Se acepta si** los mismos vectores pasan en C# y en Kotlin, en los dos sentidos.
 
-- [ ] Contrato OpenAPI y esquemas de los paquetes
-- [ ] Cifrado en C# y en Kotlin
+- [x] Contrato OpenAPI y esquemas de los paquetes
+- [x] Cifrado en C# y en Kotlin
 
 ### M4 · Servidor
 
@@ -47,17 +47,17 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 - [x] los [casos M-01 a M-14](../../docs/TEST_CASES.md#5-cobros-desde-el-móvil) dan exactamente esos resultados
 - [x] en la base de datos de FactuDesk no cambia nada más que los cobros, con su anotación en la auditoría
 - [x] con cobros al azar, repetidos y con cortes de red, los dos lados acaban igual
-- [ ] funciona en Windows con el cifrado de Windows de verdad
+- [x] funciona en Windows con el cifrado de Windows de verdad, y con su Programador de tareas
 
 ### M6 · App: datos y sincronización
 
 **Se acepta si**
 
-- [ ] con el móvil sin conexión se ve lo último descargado, y de cuándo es
-- [ ] cortar la descarga en cualquier punto deja los datos de antes, completos
-- [ ] cerrar la app a mitad de un cobro ni lo pierde ni lo duplica
-- [ ] copiando el almacenamiento de la app a otro sitio no se lee nada
-- [ ] al revocarla borra sus datos en cuanto se conecta
+- [x] con el móvil sin conexión se ve lo último descargado, y de cuándo es
+- [x] cortar la descarga en cualquier punto deja los datos de antes, completos
+- [x] cerrar la app a mitad de un cobro ni lo pierde ni lo duplica
+- [x] copiando el almacenamiento de la app a otro sitio no se lee nada
+- [x] al revocarla borra sus datos en cuanto se conecta
 
 ### M7 · App: pantallas
 

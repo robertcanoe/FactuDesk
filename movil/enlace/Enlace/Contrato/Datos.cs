@@ -254,7 +254,7 @@ public sealed record Operacion
     public long? FormaPago { get; init; }
     public string? Nota { get; init; }
 
-    /// <summary>Qué cobro del móvil se deshace, o qué duda se contesta.</summary>
+    /// <summary>Qué cobro del móvil se deshace, o qué duda se contesta. Al deshacer se repite también la factura.</summary>
     public Guid? Sobre { get; init; }
     public DecisionMovil? Decision { get; init; }
 }

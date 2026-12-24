@@ -523,7 +523,7 @@
                   "null"
                 ],
                 "items": {
-                  "$ref": "#/properties/facturas/items/properties/corrige/items"
+                  "$ref": "#/$defs/facturas/properties/facturas/items/properties/corrige/items"
                 }
               },
               "pdf": {

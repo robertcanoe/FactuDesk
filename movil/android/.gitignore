@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.cxx/
+
+# La firma de la app no se guarda en el repositorio, que es público
+*.jks
+*.keystore
+firma.properties
+*.apk
+*.aab

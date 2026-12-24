@@ -4,6 +4,7 @@ using FactuDesk.Dominio.Cobros;
 using FactuDesk.Dominio.Documentos;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Dominio.Presupuestos;
+using FactuDesk.Enlace.Cobros;
 using FactuDesk.Enlace.Contrato;
 using static FactuDesk.Enlace.Contrato.Serializacion;
 
@@ -41,17 +42,15 @@ internal sealed class Lector
     private readonly DateTimeOffset _ahora;
     private readonly DateOnly _hoy;
     private readonly EdicionDatos _edicion;
-    private readonly IReadOnlySet<Guid> _delMovil;
     private readonly Dictionary<long, (Cliente Ficha, decimal Facturado)> _clientes;
     private readonly Dictionary<long, string> _tratamientos;
     private readonly Dictionary<string, string> _unidades;
     private readonly Dictionary<long, string> _formas;
     private readonly List<PdfPublicable> _pdf = [];
 
-    /// <param name="delMovil">Los cobros que se apuntaron desde un móvil.</param>
-    public Lector(ISesion s, DateTimeOffset ahora, EdicionDatos edicion, IReadOnlySet<Guid> delMovil)
+    public Lector(ISesion s, DateTimeOffset ahora, EdicionDatos edicion)
     {
-        (_s, _ahora, _hoy, _edicion, _delMovil) = (s, ahora, DateOnly.FromDateTime(ahora.DateTime), edicion, delMovil);
+        (_s, _ahora, _hoy, _edicion) = (s, ahora, DateOnly.FromDateTime(ahora.DateTime), edicion);
         _clientes = Clientes(archivados: false).Concat(Clientes(archivados: true)).ToDictionary(r => r.Id, r => (s.Clientes.Obtener(r.Id)!, r.FacturadoTotal));
         _tratamientos = s.Catalogos.Tratamientos().ToDictionary(t => t.Id, t => t.Nombre);
         _unidades = s.Catalogos.Unidades().ToDictionary(u => u.Codigo, u => u.Abreviatura);
@@ -125,7 +124,7 @@ internal sealed class Lector
     private CobroPublicado Cobro(Cobro c, bool bloqueado) => new()
     {
         Uid = c.Uid, Fecha = c.Fecha, Importe = Centimos(c.Importe), Forma = c.FormaPagoId is { } f ? _formas.GetValueOrDefault(f) : null, Nota = bloqueado ? null : Texto(c.Nota),
-        Anulado = c.Anulado, MotivoAnulacion = bloqueado ? null : Texto(c.MotivoAnulacion), DelMovil = _delMovil.Contains(c.Uid),
+        Anulado = c.Anulado, MotivoAnulacion = bloqueado ? null : Texto(c.MotivoAnulacion), DelMovil = c.Referencia == Receptor.Procedencia,
         Clase = c.Clase switch
         {
             ClaseCobro.Compensacion => ClaseDeCobro.Ajuste,

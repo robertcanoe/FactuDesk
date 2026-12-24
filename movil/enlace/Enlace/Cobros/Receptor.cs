@@ -15,7 +15,9 @@ namespace FactuDesk.Enlace.Cobros;
 internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
 {
     private const int DiasRepetido = 3;
-    private const string Procedencia = "Apuntado en el móvil";
+
+    /// <summary>Se guarda como referencia del cobro en FactuDesk: así se sabe de dónde vino aunque se cambie de ordenador.</summary>
+    public const string Procedencia = "Apuntado en el móvil";
     private const string Deshecho = "Deshecho desde el móvil";
 
     /// <summary>Hace lo que pide. Recibirlo otra vez no hace nada.</summary>
@@ -32,6 +34,7 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
                 break;
             case TipoOperacion.AnularCobro:
                 estado.Operaciones.Add(nueva);
+                Deshacer(o);
                 if (estado.Buscar(o.Sobre) is { Operacion.Tipo: TipoOperacion.Cobro } cobro) Retirar(cobro);
                 break;
             case TipoOperacion.Resolver when estado.Buscar(o.Sobre) is { Operacion.Tipo: TipoOperacion.Cobro } duda && o.Decision is not null:
@@ -54,7 +57,7 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
     {
         var faltan = estado.Operaciones.Where(a => a is { Estado: EstadoOperacion.Aplicada, Operacion.Tipo: TipoOperacion.Cobro } && !bd.Leer(s => s.Cobros.Existe(a.Operacion.Uid))).ToList();
         foreach (var a in faltan) estado.Cambiar(Cobrar(a));
-        foreach (var a in estado.Operaciones.Where(a => a is { Motivo: MotivoOperacion.Retirada, Operacion.Tipo: TipoOperacion.Cobro })) Deshacer(a.Operacion);
+        foreach (var a in estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.AnularCobro)) Deshacer(a.Operacion);
         return faltan.Count;
     }
 
@@ -95,17 +98,17 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado)
     private bool EsElMismo(Cobro c, decimal importe, DateOnly fecha, string dispositivo) => !c.Anulado && c.Clase == ClaseCobro.Cobro && c.Importe == importe
         && Math.Abs(c.Fecha.DayNumber - fecha.DayNumber) <= DiasRepetido && estado.Buscar(c.Uid)?.Dispositivo != dispositivo;
 
-    private void Retirar(Apuntada cobro)
-    {
-        Deshacer(cobro.Operacion);
-        estado.Cambiar(cobro with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada, En = reloj.Ahora });
-    }
+    private void Retirar(Apuntada cobro) => estado.Cambiar(cobro with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada, En = reloj.Ahora });
 
-    /// <summary>Lo anula si llegó a apuntarse. Queda en FactuDesk con su motivo; no se borra.</summary>
-    private void Deshacer(Operacion o) => bd.Escribir(s =>
+    /// <summary>
+    /// Anula el cobro si llegó a apuntarse. Queda en FactuDesk con su motivo; no se borra. Desde el móvil solo se deshace lo que se hizo en él:
+    /// lo apuntado en el ordenador se corrige en el ordenador.
+    /// </summary>
+    private void Deshacer(Operacion orden) => bd.Escribir(s =>
     {
-        if (!s.Cobros.Existe(o.Uid) || o is not { Numero: { } numero, FechaFactura: { } emitida } || s.Facturas.PorNumero(numero, emitida.Year) is not { } f) return;
-        if (s.Cobros.DeFactura(f.Id).FirstOrDefault(c => c.Uid == o.Uid) is { Anulado: false } c) new ServicioCobros(new EnEstaSesion(s), reloj).Anular(c.Id, Deshecho);
+        var cobro = estado.Buscar(orden.Sobre)?.Operacion ?? orden; // Si no lo recuerda, es de antes de cambiar de ordenador
+        if (cobro is not { Numero: { } numero, FechaFactura: { } emitida } || s.Facturas.PorNumero(numero, emitida.Year) is not { } f) return;
+        if (s.Cobros.DeFactura(f.Id).FirstOrDefault(c => c.Uid == orden.Sobre) is { Anulado: false, Referencia: Procedencia } c) new ServicioCobros(new EnEstaSesion(s), reloj).Anular(c.Id, Deshecho);
     });
 
     /// <summary>Hace que un caso de uso trabaje dentro de una transacción que ya está abierta.</summary>

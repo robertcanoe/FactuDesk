@@ -1,0 +1,134 @@
+package app.factudesk.movil.dominio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CobrosTest {
+    private val f = factura("F-2027-0007", "407", vence = "2027-04-09")
+
+    private fun respuesta(estado: Respuesta.Estado, motivo: Respuesta.Motivo? = null) = Respuesta(estado, motivo, AHORA)
+
+    @Test
+    fun `La situacion es la misma que en el escritorio`() {
+        val casos = listOf(
+            factura("A", "100") to Situacion.PENDIENTE,
+            factura("B", "100", cobros = listOf(cobro("1", "30", "2027-04-02"))) to Situacion.PARCIAL,
+            factura("C", "100", vence = "2027-04-29", cobros = listOf(cobro("1", "30", "2027-04-02"))) to Situacion.VENCIDA,
+            factura("D", "100", vence = "2027-04-30") to Situacion.PENDIENTE, // El día que vence todavía está a tiempo
+            factura("E", "100", vence = "2027-01-01", cobros = listOf(cobro("1", "100", "2027-04-02"))) to Situacion.COBRADA,
+            factura("F", "100", cobros = listOf(cobro("1", "130", "2027-04-02"))) to Situacion.A_DEVOLVER,
+            factura("G", "100", vence = "2027-01-01", anulada = true) to Situacion.ANULADA,
+            factura("H", "100", vence = null) to Situacion.PENDIENTE,
+            factura("I", "100", cobros = listOf(cobro("1", "100", "2027-04-02", anulado = true))) to Situacion.PENDIENTE,
+        )
+        for ((factura, situacion) in casos) assertEquals(factura.numero, situacion, factura.situacion(HOY))
+    }
+
+    @Test
+    fun `Un cobro se descuenta solo hasta que aparece en los datos del ordenador`() {
+        val o = cobrar("x", f, "407")
+        val antes = Cartera(foto(f), listOf(o))
+        assertEquals(Importe.CERO, antes.pendiente)
+        assertEquals(Situacion.COBRADA, antes.factura(f.uid)!!.situacion(HOY))
+        assertEquals(1, antes.porLlegar)
+        assertEquals(euros("407"), antes.factura(f.uid)!!.porLlegar)
+
+        val yaConsta = factura("F-2027-0007", "407", vence = "2027-04-09", cobros = listOf(cobro("x", "407", "2027-04-30", delMovil = true)))
+        val despues = Cartera(foto(yaConsta, respuestas = mapOf("x" to respuesta(Respuesta.Estado.APLICADA))), listOf(o))
+        assertEquals(Importe.CERO, despues.pendiente)
+        assertEquals(0, despues.porLlegar)
+        assertEquals(EstadoApunte.APUNTADO, despues.apuntes.single().estado)
+        assertEquals(Importe.CERO, despues.factura(f.uid)!!.porLlegar)
+    }
+
+    @Test
+    fun `Deshacerlo antes de que llegue es como si no hubiera existido`() {
+        val c = Cartera(foto(f), listOf(cobrar("x", f, "407"), Orden.Deshacer("y", AHORA, "x", f.citada())))
+        assertEquals(euros("407"), c.pendiente)
+        assertEquals(EstadoApunte.DESCARTADO, c.apuntes.single().estado)
+    }
+
+    @Test
+    fun `Deshacerlo despues vuelve a deberse aunque el ordenador no se haya enterado`() {
+        val cobrada = factura("F-2027-0007", "407", cobros = listOf(cobro("x", "407", "2027-04-30", delMovil = true)))
+        val ordenes = listOf(cobrar("x", f, "407"), Orden.Deshacer("y", AHORA, "x", f.citada()), Orden.Deshacer("z", AHORA, "x", f.citada()))
+        val c = Cartera(foto(cobrada, respuestas = mapOf("x" to respuesta(Respuesta.Estado.APLICADA))), ordenes)
+        assertEquals("Pedirlo dos veces no lo resta dos veces", euros("407"), c.pendiente)
+
+        val anulado = factura("F-2027-0007", "407", cobros = listOf(cobro("x", "407", "2027-04-30", delMovil = true, anulado = true)))
+        assertEquals(euros("407"), Cartera(foto(anulado, respuestas = mapOf("x" to respuesta(Respuesta.Estado.DESCARTADA, Respuesta.Motivo.RETIRADA))), ordenes).pendiente)
+    }
+
+    @Test
+    fun `Una duda no cambia ningun importe hasta que se contesta`() {
+        val o = cobrar("x", f, "407")
+        val duda = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.POSIBLE_REPETIDO))
+        val c = Cartera(foto(f, respuestas = duda), listOf(o))
+        assertEquals(euros("407"), c.pendiente)
+        assertEquals(Respuesta.Motivo.POSIBLE_REPETIDO, c.dudas.single().motivo)
+
+        val si = Orden.Responder("si", AHORA, "x", apuntar = true)
+        val no = Orden.Responder("no", AHORA, "x", apuntar = false)
+        assertEquals(Importe.CERO, Cartera(foto(f, respuestas = duda), listOf(o, si)).pendiente)
+        assertEquals(euros("407"), Cartera(foto(f, respuestas = duda), listOf(o, no)).pendiente)
+        assertTrue(Cartera(foto(f, respuestas = duda), listOf(o, no)).dudas.isEmpty())
+        // El ordenador leyó el «sí» y sigue sin poder: vuelve a ser una duda
+        val leida = duda + ("si" to respuesta(Respuesta.Estado.APLICADA))
+        assertEquals(1, Cartera(foto(f, respuestas = leida), listOf(o, si)).dudas.size)
+    }
+
+    @Test
+    fun `Si la factura se sustituyo se propone la nueva`() {
+        val nueva = factura("R-2027-0003", "407")
+        val vieja = factura("F-2027-0007", "407", cobros = listOf(cobro("a", "407", "2027-04-30", ClaseCobro.AJUSTE)), corregidaPor = listOf(Referencia(nueva.uid, nueva.numero)))
+        val c = Cartera(foto(vieja, nueva, respuestas = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.SUPERA_LO_PENDIENTE))), listOf(cobrar("x", vieja, "407")))
+        assertEquals("R-2027-0003", c.dudas.single().facturaNueva!!.numero)
+    }
+
+    @Test
+    fun `Lo cobrado cada mes cuenta tambien lo que esta por llegar`() {
+        val anio = ResumenAnual.vacio(2027).copy(cobrado = List(12) { if (it == 3) euros("50") else Importe.CERO })
+        val c = Cartera(foto(f, anios = listOf(anio)), listOf(cobrar("x", f, "100"), cobrar("y", f, "7", "2027-03-31")))
+        assertEquals(listOf(euros("7"), euros("150")), c.cobradoPorMeses(2027).subList(2, 4))
+        assertEquals(List(12) { Importe.CERO }, c.cobradoPorMeses(2020))
+    }
+
+    @Test
+    fun `Lo que no se puede apuntar se dice antes de guardarlo`() {
+        fun no(importe: String?, fecha: String = "2027-04-30", de: Factura = f) = ReglasCobro.impedimento(de, importe?.let(::euros), dia(fecha), HOY)
+        assertNull(no("407"))
+        assertNull(no("0,01"))
+        assertEquals("Es más de lo que se debe: quedan 407,00 €. Si te han pagado de más, apúntalo en el ordenador.", no("407,01"))
+        assertEquals("Escribe el importe.", no(null))
+        assertEquals("Escribe el importe.", no("0"))
+        assertNotNull(no("10", "2027-05-01"))
+        assertNotNull(no("10", "2010-05-01"))
+        assertNotNull(no("10", de = factura("A", "100", anulada = true)))
+        // También cuenta lo que ya se ha apuntado y no ha llegado
+        val conOtro = Cartera(foto(f), listOf(cobrar("x", f, "400"))).factura(f.uid)!!
+        assertNotNull(no("8", de = conOtro))
+        assertNull(no("7", de = conOtro))
+        assertEquals("Quedarán pendientes 3,00 €.", ReglasCobro.efecto(conOtro, euros("4")))
+        assertEquals("Quedará cobrada del todo.", ReglasCobro.efecto(conOtro, euros("7")))
+    }
+
+    @Test
+    fun `El limite de efectivo mira el total de la factura`() {
+        val (efectivo, transferencia) = FormaPago(2, "Efectivo", true) to FormaPago(1, "Transferencia", false)
+        assertTrue(ReglasCobro.superaLimiteEfectivo(factura("A", "1000"), efectivo))
+        assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "999,99"), efectivo))
+        assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "5000"), transferencia))
+        assertTrue(!ReglasCobro.superaLimiteEfectivo(factura("A", "5000"), null))
+    }
+
+    @Test
+    fun `Avisa si parece que ya se apunto`() {
+        val g = factura("A", "300", cobros = listOf(cobro("1", "100", "2027-04-27"), cobro("2", "50", "2027-04-30", anulado = true)))
+        assertEquals("1", ReglasCobro.parecido(g, euros("100"), HOY)?.uid)
+        assertNull(ReglasCobro.parecido(g, euros("100"), HOY.plusDays(1)))
+        assertNull(ReglasCobro.parecido(g, euros("50"), HOY))
+    }
+}

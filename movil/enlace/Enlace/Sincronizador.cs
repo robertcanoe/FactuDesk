@@ -79,8 +79,7 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
 
     private async Task<(int Paquetes, int Pdf)> PublicarAsync(Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
     {
-        var delMovil = estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.Cobro).Select(a => a.Operacion.Uid).ToHashSet();
-        var foto = datos.Con(bd => bd.Leer(s => new Lector(s, reloj.Ahora, edicion, delMovil).Leer()));
+        var foto = datos.Con(bd => bd.Leer(s => new Lector(s, reloj.Ahora, edicion).Leer()));
 
         // Primero los PDF: lo que se publique después puede nombrarlos
         var enServidor = await servidor.DocumentosAsync(ct).ConfigureAwait(false);

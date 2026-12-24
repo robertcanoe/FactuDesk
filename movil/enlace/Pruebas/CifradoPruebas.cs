@@ -51,7 +51,7 @@ public class CifradoPruebas
             ("resumen", typeof(Resumen)), ("clientes", typeof(PaqueteClientes)), ("facturas", typeof(PaqueteFacturas)), ("presupuestos", typeof(PaquetePresupuestos)),
             ("cobros-movil", typeof(PaqueteCobrosMovil)), ("operacion", typeof(Operacion)),
         })
-            definiciones[nombre] = Legible.GetJsonSchemaAsNode(tipo, new JsonSchemaExporterOptions { TreatNullObliviousAsNonNullable = true });
+            definiciones[nombre] = EnSuSitio(Legible.GetJsonSchemaAsNode(tipo, new JsonSchemaExporterOptions { TreatNullObliviousAsNonNullable = true }), nombre);
         var esquema = new JsonObject
         {
             ["$schema"] = "https://json-schema.org/draft/2020-12/schema",
@@ -62,6 +62,23 @@ public class CifradoPruebas
         var texto = esquema.ToJsonString(Legible) + "\n";
         if (Rehacer) File.WriteAllText(archivo, texto);
         Assert.Equal(File.ReadAllText(archivo).ReplaceLineEndings("\n"), texto);
+    }
+
+    /// <summary>Cada esquema se genera suelto. Al juntarlos, sus referencias internas tienen que apuntar a donde queda.</summary>
+    private static JsonNode EnSuSitio(JsonNode nodo, string nombre)
+    {
+        switch (nodo)
+        {
+            case JsonObject o:
+                if (o["$ref"] is { } r) o["$ref"] = $"#/$defs/{nombre}{r.GetValue<string>()[1..]}";
+                foreach (var hijo in o.Where(p => p.Value is not null).Select(p => p.Value!)) EnSuSitio(hijo, nombre);
+                break;
+            case JsonArray a:
+                foreach (var hijo in a.OfType<JsonNode>()) EnSuSitio(hijo, nombre);
+                break;
+        }
+
+        return nodo;
     }
 
     [Fact]

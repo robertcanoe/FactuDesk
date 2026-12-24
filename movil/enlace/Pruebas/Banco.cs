@@ -171,7 +171,7 @@ internal sealed class MovilDePrueba(CodigoConexion codigo) : IDisposable
         Importe = Serializacion.Centimos(Entorno.D(importe)), Fecha = Entorno.F(fecha), FormaPago = forma, Nota = nota,
     };
 
-    public static Operacion Deshacer(Operacion cobro) => new() { Tipo = TipoOperacion.AnularCobro, Uid = Guid.NewGuid(), CreadaEn = DateTimeOffset.UtcNow, Sobre = cobro.Uid };
+    public static Operacion Deshacer(Operacion cobro) => cobro with { Tipo = TipoOperacion.AnularCobro, Uid = Guid.NewGuid(), Importe = null, Fecha = null, FormaPago = null, Nota = null, Sobre = cobro.Uid };
 
     public static Operacion Contestar(Operacion cobro, DecisionMovil que) => new() { Tipo = TipoOperacion.Resolver, Uid = Guid.NewGuid(), CreadaEn = DateTimeOffset.UtcNow, Sobre = cobro.Uid, Decision = que };
 

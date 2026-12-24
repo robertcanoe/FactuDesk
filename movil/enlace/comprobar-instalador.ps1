@@ -155,9 +155,9 @@ try {
 
     Write-Host '── El móvil lee el código, se conecta y apunta un cobro'
     $env:TRABAJO = $Trabajo
-    $movil = Start-Process $Movil '-explicit on -method "*Se_conecta_apunta_un_cobro_y_espera_la_respuesta" -noColor' -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $Trabajo 'movil.txt')
-    $movil.Handle | Out-Null # Sin esto, PowerShell no recuerda con qué código termina
-    Esperar 'el cobro está en el servidor' { if ($movil.HasExited) { Get-Content (Join-Path $Trabajo 'movil.txt') | Write-Host; throw 'MAL: el móvil no ha podido' }; Test-Path (Join-Path $Trabajo 'enviado.txt') } 90
+    $telefono = Start-Process $Movil '-explicit on -method "*Se_conecta_apunta_un_cobro_y_espera_la_respuesta" -noColor' -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $Trabajo 'movil.txt')
+    $telefono.Handle | Out-Null # Sin esto, PowerShell no recuerda con qué código termina
+    Esperar 'el cobro está en el servidor' { if ($telefono.HasExited) { Get-Content (Join-Path $Trabajo 'movil.txt') | Write-Host; throw 'MAL: el móvil no ha podido' }; Test-Path (Join-Path $Trabajo 'enviado.txt') } 90
     Start-Sleep -Seconds 3
     if ($env:RUNNER_ARCH -ne 'ARM64') { Fotografiar (Join-Path $Trabajo 'capturas\4-conectado.png') }
     Comprobar 'con la ventana del Enlace abierta' ($env:RUNNER_ARCH -eq 'ARM64' -or -not $asistente.HasExited)
@@ -169,9 +169,9 @@ try {
     Comprobar 'la tarea sigue puesta' (ConSuTarea)
     Comprobar 'el cobro llega a FactuDesk' ((Ordenar @('sincronizar')).Texto -match '1 orden nueva del móvil')
     Comprobar 'y el móvil sigue conectado' ((Ordenar @('estado')).Texto -match 'Samsung de Ana')
-    Esperar 'el móvil ve el cobro apuntado, una sola vez' { $movil.HasExited } 60
+    Esperar 'el móvil ve el cobro apuntado, una sola vez' { $telefono.HasExited } 60
     Get-Content (Join-Path $Trabajo 'movil.txt') | Select-Object -Last 4 | Write-Host
-    Comprobar "la prueba del móvil termina bien ($($movil.ExitCode))" ($movil.ExitCode -eq 0)
+    Comprobar "la prueba del móvil termina bien ($($telefono.ExitCode))" ($telefono.ExitCode -eq 0)
     ComprobarTarea
 
     Write-Host '── Desinstalar, como lo hace Windows'

@@ -63,14 +63,15 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 **Se acepta si**
 
-- [ ] están todas las de [PANTALLAS](PANTALLAS.md), con datos de ejemplo hechos por FactuDesk 1.0
-- [ ] marcar una factura como cobrada son dos toques
-- [ ] el PDF compartido es idéntico, byte a byte, al original
-- [ ] se puede usar con letra al 200 %, tema oscuro y TalkBack
+- [x] están todas las de [PANTALLAS](PANTALLAS.md), con datos de ejemplo hechos por FactuDesk 1.0
+- [x] marcar una factura como cobrada son dos toques
+- [x] el PDF compartido es idéntico, byte a byte, al original
+- [x] se puede usar con letra al 200 % y tema oscuro
+- [~] y con TalkBack. Cada botón dice qué es, y se prueba. Falta oírlo en un móvil
 
 ### M8 · De punta a punta
 
-- [ ] FactuDesk 1.0 → Enlace → servidor → app, y un cobro de vuelta, con programas de verdad
+- [x] FactuDesk 1.0 → Enlace → servidor → app, y vuelta, con programas de verdad: cobrar, deshacer, una duda y su respuesta
 - [ ] Lo mismo en un emulador de Android, con la app instalada
 
 ### M9 · Entrega

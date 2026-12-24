@@ -104,20 +104,19 @@ class Pantalla:
         shell(f"input swipe {ancho // 2} {alto * 6 // 10} {ancho // 2} {alto * 3 // 10} 400")
 
     def escribir(self, texto: str, ya_esta: bool = False):
-        """:param ya_esta: si la pantalla pone sola el cursor en el campo."""
+        """Escribe en el único campo de la pantalla y comprueba que ha quedado entero. `ya_esta`: la pantalla pone sola el cursor en él."""
         if not ya_esta:
             x1, y1, x2, y2 = self.esperar("", nodo="EditText")
             shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
         time.sleep(2)
-        shell(f"input text '{texto}'")
-
-    def salir_del_campo(self):
-        """Quita el teclado y pasa a lo siguiente. En Android 9, mientras parpadea el cursor no se puede leer la pantalla."""
+        for i in range(0, len(texto), 8):  # De golpe, un teléfono lento pierde letras
+            shell(f"input text '{texto[i:i + 8]}'")
+        # Fuera el teclado, y al siguiente: en Android 9, mientras parpadea el cursor no se puede leer la pantalla
         if "mInputShown=true" in shell("dumpsys input_method"):
             shell("input keyevent KEYCODE_BACK")
             time.sleep(1)
         shell("input keyevent KEYCODE_TAB")
-        time.sleep(1)
+        self.esperar(texto)
 
     def poner_pin(self):
         """A la pregunta de Android, que es suya y no de la app."""
@@ -182,7 +181,7 @@ def conectada(p: Pantalla, codigo: str):
     p.tocar("Conectar con el ordenador")
     p.tocar("Pegar el código")
     p.escribir(codigo)
-    shell("input keyevent KEYCODE_ENTER")
+    p.tocar("Conectar")
     p.poner_pin()
     p.esperar("Pendiente de cobro")
     p.esperar("1.193,00 €")  # Calculado a mano en docs/TEST_CASES.md §2
@@ -192,7 +191,6 @@ def conectada(p: Pantalla, codigo: str):
     p.tocar("Hotel Mar SA")
     p.tocar("Cobro parcial")
     p.escribir("100", ya_esta=True)
-    p.salir_del_campo()
     p.esperar("Quedarán pendientes 430,00 €")
     p.tocar("Apuntar cobro")
     p.esperar("Apuntado. Llegará al ordenador cuando se encienda")

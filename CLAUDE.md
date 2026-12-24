@@ -11,7 +11,7 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 
 - No se cambia nada en `src/`, `tests/`, `herramientas/`, `recursos/`, los archivos de compilación de la raíz ni `.github/workflows/ci.yml`. Ni funciones nuevas, ni arreglos, ni el instalador, ni el número de versión.
 - Si aparece un fallo, se anota en [docs/TODO.md](docs/TODO.md) y se le cuenta.
-- **La app de Android, su servidor y lo que la une con el escritorio van en `movil/`**, con su documentación. Si algo de ahí pareciera necesitar un cambio en el escritorio, primero se justifica y se propone cómo mantener la compatibilidad.
+- **La app de Android, su servidor y lo que la une con el escritorio van en [`movil/`](movil/README.md)**, con su documentación. Si algo de ahí pareciera necesitar un cambio en el escritorio, primero se justifica y se propone cómo mantener la compatibilidad.
 
 ## Antes de tocar nada
 

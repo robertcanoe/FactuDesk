@@ -62,7 +62,7 @@ Se compila la **edición de pruebas**: usa sus propios datos, comunica sus factu
 
 C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada. Las bibliotecas de terceros y sus licencias están en [LICENCIAS.txt](LICENCIAS.txt).
 
-Tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas. Se desarrolla aparte, en la carpeta `movil/`, sin tocar el programa de escritorio.
+Tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas. Se desarrolla aparte, en la carpeta [`movil/`](movil/README.md), sin tocar el programa de escritorio.
 
 ## Licencia
 

@@ -1,0 +1,100 @@
+# Plan de FactuDesk Mobile
+
+Empezado el 24-12-2026. Sustituye a las fases 16 a 20 del [plan del escritorio](../../docs/DEVELOPMENT_PLAN.md), escritas cuando la 1.0 aún se podía cambiar.
+
+Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar lo que se dice.
+
+## 1. Fases
+
+### M0 · Congelar la 1.0
+
+- [x] Documentar que está congelada y que falta la validación en el ordenador del usuario
+- [ ] Comprobación automática de que ningún archivo del escritorio cambia
+
+### M1 · Diseño
+
+- [x] Revisar la arquitectura existente y cómo mantener la compatibilidad
+- [x] Arquitectura, API, seguridad, protección de datos, alojamiento y pantallas
+
+### M2 · Estructura
+
+- [ ] Proyecto de Android con sus tres capas, servidor y Enlace: compilan y se prueban
+- [ ] Integración continua para los tres
+
+### M3 · Contrato y cifrado
+
+**Se acepta si** los mismos vectores pasan en C# y en Kotlin, en los dos sentidos.
+
+- [ ] Contrato OpenAPI y esquemas de los paquetes
+- [ ] Cifrado en C# y en Kotlin
+
+### M4 · Servidor
+
+**Se acepta si**
+
+- [ ] cada operación contesta solo a quien debe, con todas las combinaciones probadas
+- [ ] una credencial revocada deja de valer en la petición siguiente, y un código usado o caducado no sirve
+- [ ] cien envíos a la vez del mismo cobro guardan uno
+- [ ] no acepta una versión más antigua que la que tiene
+- [ ] buscando en su base de datos un nombre, un NIF o un importe conocidos no aparece nada
+- [ ] pasa las mismas pruebas en Node y en el motor de Cloudflare
+
+### M5 · Enlace
+
+**Se acepta si**
+
+- [ ] publica el [juego de datos completo](../../docs/TEST_CASES.md#2-un-juego-de-datos-completo) y coincide al céntimo con Inicio e Informes
+- [ ] los [casos M-01 a M-14](../../docs/TEST_CASES.md#5-cobros-desde-el-móvil) dan exactamente esos resultados
+- [ ] en la base de datos de FactuDesk no cambia nada más que los cobros
+- [ ] con cobros al azar, repetidos y con cortes de red, los dos lados acaban igual
+- [ ] funciona en Windows con el cifrado de Windows de verdad
+
+### M6 · App: datos y sincronización
+
+**Se acepta si**
+
+- [ ] con el móvil sin conexión se ve lo último descargado, y de cuándo es
+- [ ] cortar la descarga en cualquier punto deja los datos de antes, completos
+- [ ] cerrar la app a mitad de un cobro ni lo pierde ni lo duplica
+- [ ] copiando el almacenamiento de la app a otro sitio no se lee nada
+- [ ] al revocarla borra sus datos en cuanto se conecta
+
+### M7 · App: pantallas
+
+**Se acepta si**
+
+- [ ] están todas las de [PANTALLAS](PANTALLAS.md), con datos de ejemplo hechos por FactuDesk 1.0
+- [ ] marcar una factura como cobrada son dos toques
+- [ ] el PDF compartido es idéntico, byte a byte, al original
+- [ ] se puede usar con letra al 200 %, tema oscuro y TalkBack
+
+### M8 · De punta a punta
+
+- [ ] FactuDesk 1.0 → Enlace → servidor → app, y un cobro de vuelta, con programas de verdad
+- [ ] Lo mismo en un emulador de Android, con la app instalada
+
+### M9 · Entrega
+
+- [ ] APK firmado, instalado y abierto en un emulador
+- [ ] Manual, instalación en el Samsung e informe
+
+### Lo que solo puede hacer el usuario
+
+- [ ] Instalar la app en su Samsung y probarla con los datos de ejemplo
+- [ ] Decidir el alojamiento (D-18) y la forma de instalarla en adelante (D-19)
+- [ ] Tener un ordenador con Windows, validar FactuDesk 1.0 y poner en marcha el Enlace
+- [ ] Contrato de encargado, registro de actividades e información a los clientes
+
+## 2. Pruebas
+
+| Nivel | Qué | Con qué | Dónde |
+|---|---|---|---|
+| Unitarias | Reglas, importes, estadísticas, cifrado, sincronización y modelos de pantalla | JUnit, `node:test`, xUnit | En cada cambio |
+| Integración | La app contra el servidor de verdad. El Enlace contra bases de datos hechas por FactuDesk 1.0 | Los mismos, con el servidor en marcha | En cada cambio |
+| Interfaz | Cada pantalla: se pulsa, se escribe y se lee, como una persona | Compose, sin emulador | En cada cambio |
+| En Android | Instalar, abrir, Keystore, segundo plano, compartir | Emulador | En cada cambio de la app |
+| De punta a punta | La cadena entera | Los tres programas | En cada cambio |
+| Seguridad | Permisos, datos en claro, secretos y dependencias | Pruebas propias y auditorías | En cada cambio |
+| Al azar | Cobros y cortes de red sin orden | Semillas que se pueden repetir | En cada cambio, pocas; muchas, a mano |
+
+**Lo que no se puede probar aquí:** el Samsung del usuario, su huella, la instalación con las protecciones de Samsung, un servidor alojado de verdad y un ordenador con Windows en uso.

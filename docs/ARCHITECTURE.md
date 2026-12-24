@@ -636,7 +636,7 @@ Lo que se deja preparado cuesta casi nada. Lo demás **no se construye**.
 | Varios contribuyentes | Un archivo por contribuyente | Selector y cambio de `TipoUsoPosibleMultiOT` |
 | TicketBAI | `IModuloFiscal` | Otro módulo fiscal completo |
 
-**De aquí al final de §16 es el diseño previsto de las etapas 3 y 4.** No se programa en la versión 1. Se revisa al abrir la fase 16.
+**De aquí al final de §16 es el diseño previsto de las etapas 3 y 4.** No se programa en la versión 1. **El vigente está en [movil/docs/ARQUITECTURA.md](../movil/docs/ARQUITECTURA.md)**, que lo adapta a una versión 1.0 congelada; lo que sigue queda como antecedente.
 
 ### 16.2 El móvil: quién hace qué
 

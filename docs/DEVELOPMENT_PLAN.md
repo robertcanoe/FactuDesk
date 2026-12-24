@@ -3,7 +3,7 @@
 **Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, exclusivamente local: sin servidores, nube ni costes recurrentes. La 3 y la 4, la API y la app de Android, son
 **independientes**: van después y no condicionan a las primeras. Las tareas sueltas, con su casilla, están en [TODO.md](TODO.md).
 
-**Las etapas 1 y 2 están hechas**, salvo lo que solo puede comprobar el usuario. Falta la [puerta de producción](#4-puerta-de-producción) y la fase 14. Las etapas 3 y 4 no están empezadas.
+**Las etapas 1 y 2 están hechas**, salvo lo que solo puede comprobar el usuario. Falta la [puerta de producción](#4-puerta-de-producción) y la fase 14. La versión 1.0.0 está congelada desde el 24-12-2026. Las etapas 3 y 4 se desarrollan en `movil/`, sin cambiar el escritorio, con [su propio plan](../movil/docs/PLAN.md): lo que aquí se dice de las fases 16 a 20 queda como antecedente.
 
 ## 1. Cómo se trabaja
 

@@ -19,7 +19,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 - [ ] Restaurar una copia en otro ordenador
 - [ ] Con todo lo anterior, la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
 
-La app de Android se desarrolla aparte, en `movil/`, desde el 24-12-2026. No cambia nada de lo anterior.
+La app de Android se desarrolla aparte, en [`movil/`](../movil/README.md), desde el 24-12-2026, con [su propio plan](../movil/docs/PLAN.md). No cambia nada de lo anterior.
 
 ## Decisiones
 

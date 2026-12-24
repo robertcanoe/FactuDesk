@@ -7,16 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,13 +31,13 @@ import app.factudesk.movil.dominio.VistaPresupuestos
 import app.factudesk.movil.dominio.presupuestos
 import app.factudesk.movil.ui.Destino
 import app.factudesk.movil.ui.Mando
-import app.factudesk.movil.ui.comunes.ANCHO_MAXIMO
 import app.factudesk.movil.ui.comunes.Barra
 import app.factudesk.movil.ui.comunes.BotonSecundario
 import app.factudesk.movil.ui.comunes.Buscador
 import app.factudesk.movil.ui.comunes.Cuerpo
 import app.factudesk.movil.ui.comunes.Dato
 import app.factudesk.movil.ui.comunes.Etiqueta
+import app.factudesk.movil.ui.comunes.Lista
 import app.factudesk.movil.ui.comunes.MARGEN
 import app.factudesk.movil.ui.comunes.Opciones
 import app.factudesk.movil.ui.comunes.Pareja
@@ -62,22 +57,17 @@ fun PantallaPresupuestos(cartera: Cartera, hoy: LocalDate, mando: Mando) {
     val lista = remember(cartera, vista, texto) { cartera.presupuestos(vista, texto) }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Barra("Presupuestos")
-        Column(Modifier.widthIn(max = ANCHO_MAXIMO)) {
-            Buscador(texto, "Número, cliente, título o importe", { texto = it }, Modifier.padding(horizontal = MARGEN))
-            Opciones(VistaPresupuestos.entries, vista, { it.nombre }, { vista = it }, Modifier.padding(vertical = 8.dp))
-            val posicion = rememberLazyListState()
-            LaunchedEffect(vista, texto) { posicion.scrollToItem(0) }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), posicion) {
-                if (lista.isEmpty()) item {
-                    if (texto.isNotEmpty()) Vacio(Iconos.Buscar, "Ninguno coincide con «$texto»")
-                    else Vacio(Iconos.Presupuesto, if (vista == VistaPresupuestos.ESPERANDO) "Ninguno espera respuesta" else "No hay ninguno", "Los presupuestos se hacen en el ordenador.")
-                }
-                items(lista, { it.uid }) { p ->
-                    FilaPresupuesto(p, hoy) { mando.ir(Destino.UnPresupuesto(p.uid)) }
-                    Raya(Modifier.padding(horizontal = MARGEN))
-                }
-            }
-        }
+        Lista(
+            lista, { it.uid }, vista to texto,
+            cabecera = {
+                Buscador(texto, "Número, cliente, título o importe", { texto = it }, Modifier.padding(horizontal = MARGEN))
+                Opciones(VistaPresupuestos.entries, vista, { it.nombre }, { vista = it }, Modifier.padding(vertical = 8.dp))
+            },
+            vacia = {
+                if (texto.isNotEmpty()) Vacio(Iconos.Buscar, "Ninguno coincide con «$texto»")
+                else Vacio(Iconos.Presupuesto, if (vista == VistaPresupuestos.ESPERANDO) "Ninguno espera respuesta" else "No hay ninguno", "Los presupuestos se hacen en el ordenador.")
+            },
+        ) { p -> FilaPresupuesto(p, hoy) { mando.ir(Destino.UnPresupuesto(p.uid)) } }
     }
 }
 

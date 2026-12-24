@@ -29,6 +29,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
@@ -241,5 +242,45 @@ class ConsultarTest {
         app.tocarIcono("Volver")
         app.tocar("Estadísticas")
         seVe("faltan tus gastos")
+    }
+
+    @Test
+    @Config(qualifiers = "es-w780dp-h360dp-land-xhdpi")
+    fun `Tumbado, ni la camara ni los botones del telefono tapan nada`() {
+        app.abrirEjemplo()
+        app.conBarrasDelTelefono(tumbado = true)
+        var textos = 0
+        fun revisar(pantalla: String) {
+            app.waitForIdle()
+            val raiz = app.onAllNodes(isRoot()).onLast().fetchSemanticsNode()
+            val (desde, hasta) = with(app.density) { CAMARA.dp.toPx() to raiz.size.width - BOTONES.dp.toPx() }
+            recorrer(raiz) { n ->
+                val texto = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")).orEmpty()
+                val donde = n.boundsInRoot
+                // Lo que queda por debajo de la pantalla no mide nada. La banda del ejemplo va de lado a lado, con el texto en el centro
+                if (texto.isNotBlank() && donde.width > 0 && !texto.startsWith("Datos de ejemplo:")) {
+                    textos++
+                    assertTrue("$pantalla: «$texto» va de ${donde.left} a ${donde.right}, y se ve de $desde a $hasta", donde.left >= desde && donde.right <= hasta)
+                }
+            }
+        }
+        revisar("Inicio")
+        app.capturar("barras/tumbado-inicio")
+        app.tocar("Facturas")
+        app.capturar("barras/tumbado-facturas")
+        revisar("Facturas")
+        app.tocar("Academia Punto y Coma SL")
+        revisar("Una factura")
+        app.capturar("barras/tumbado-factura")
+        app.tocar("Cobro parcial")
+        revisar("Cobro parcial")
+        app.tocarIcono("Volver")
+        app.tocarIcono("Volver")
+        app.tocar("Clientes")
+        revisar("Clientes")
+        app.tocar("Inicio")
+        app.tocarIcono("Ajustes")
+        revisar("Ajustes")
+        assertTrue("$textos textos", textos > 40)
     }
 }

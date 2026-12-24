@@ -81,6 +81,14 @@ class CapturasTest {
         recorrer("letra-200")
     }
 
+    /** Un Galaxy S23 con el «Zoom de pantalla» y el tamaño de fuente al máximo. */
+    @Test
+    @Config(qualifiers = "es-w320dp-h693dp-xhdpi")
+    fun zoomYLetraAlMaximo() {
+        RuntimeEnvironment.setFontScale(2f)
+        recorrer("zoom-y-letra")
+    }
+
     @Test
     @Config(qualifiers = "es-w320dp-h568dp-xhdpi")
     fun movilPequeno() = recorrer("pequeno")

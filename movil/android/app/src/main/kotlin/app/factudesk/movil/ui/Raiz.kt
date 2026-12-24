@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -16,13 +17,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -67,6 +69,7 @@ import app.factudesk.movil.dominio.VistaFacturas
 import app.factudesk.movil.sesion.EstadoSesion
 import app.factudesk.movil.ui.comunes.BotonSecundario
 import app.factudesk.movil.ui.comunes.Cifra
+import app.factudesk.movil.ui.comunes.tumbado
 import app.factudesk.movil.ui.pantallas.Bienvenida
 import app.factudesk.movil.ui.pantallas.BorrarDatos
 import app.factudesk.movil.ui.pantallas.PantallaAjustes
@@ -185,32 +188,45 @@ private fun Abierta(piezas: Contenedor, e: EstadoSesion.Abierta, navegador: NavH
     val mando = remember(navegador) { Mando(piezas, ambito, navegador, avisos) }
     val entrada by navegador.currentBackStackEntryAsState()
     val enSeccion = entrada?.destination?.let { d -> SECCIONES.firstOrNull { s -> d.hierarchy.any { it.hasRoute(s.destino::class) } } }
+    val alLado = enSeccion != null && tumbado // Las secciones, a la izquierda: abajo dejarían la mitad de la altura
     Column {
         if (e.esEjemplo) BandaEjemplo { if (e.cartera != null) mando.ir(Destino.Conectar) }
-        Scaffold(
-            modifier = if (e.esEjemplo) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
-            containerColor = Tema.colores.fondo,
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-            snackbarHost = { SnackbarHost(avisos, if (enSeccion == null) Modifier.navigationBarsPadding() else Modifier) }, // Encima de los botones del teléfono, o de la barra de secciones
-            bottomBar = {
-                if (enSeccion != null) NavigationBar(containerColor = Tema.colores.papel) {
-                    // Los cuatro nombres tienen que caber: aquí la letra crece menos. TalkBack los lee igual
-                    val densidad = LocalDensity.current
-                    CompositionLocalProvider(LocalDensity provides Density(densidad.density, minOf(densidad.fontScale, 1.15f))) {
-                        for (s in SECCIONES) NavigationBarItem(s === enSeccion, { mando.irASeccion(s.destino) }, { Icon(s.icono, null) }, label = { Cifra(s.nombre, MaterialTheme.typography.labelMedium) })
-                    }
+        Row(if (e.esEjemplo) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier) {
+            if (alLado) NavigationRail(containerColor = Tema.colores.papel) {
+                ConLetraContenida {
+                    for (s in SECCIONES) NavigationRailItem(s === enSeccion, { mando.irASeccion(s.destino) }, { Icon(s.icono, null) }, label = { Cifra(s.nombre, MaterialTheme.typography.labelMedium) })
                 }
-            },
-        ) { margenes ->
-            Box(Modifier.padding(margenes).consumeWindowInsets(margenes)) {
-                when {
-                    e.hayQueActualizar -> Esperando("El programa del ordenador es más nuevo que esta app. Actualízala para ver los datos.", girando = false, mando = mando)
-                    e.cartera == null -> Esperando(if (e.red.enCurso) "Descargando tus datos…" else "Aún no hay datos. Se publican al sincronizar en el ordenador.", girando = e.red.enCurso, mando = mando)
-                    else -> Pantallas(navegador, mando, e, e.cartera)
+            }
+            Scaffold(
+                modifier = if (alLado) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier,
+                containerColor = Tema.colores.fondo,
+                contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                snackbarHost = { SnackbarHost(avisos, if (enSeccion == null || alLado) Modifier.navigationBarsPadding() else Modifier) }, // Encima de los botones del teléfono, o de la barra de secciones
+                bottomBar = {
+                    if (enSeccion != null && !alLado) NavigationBar(containerColor = Tema.colores.papel) {
+                        ConLetraContenida {
+                            for (s in SECCIONES) NavigationBarItem(s === enSeccion, { mando.irASeccion(s.destino) }, { Icon(s.icono, null) }, label = { Cifra(s.nombre, MaterialTheme.typography.labelMedium) })
+                        }
+                    }
+                },
+            ) { margenes ->
+                Box(Modifier.padding(margenes).consumeWindowInsets(margenes)) {
+                    when {
+                        e.hayQueActualizar -> Esperando("El programa del ordenador es más nuevo que esta app. Actualízala para ver los datos.", girando = false, mando = mando)
+                        e.cartera == null -> Esperando(if (e.red.enCurso) "Descargando tus datos…" else "Aún no hay datos. Se publican al sincronizar en el ordenador.", girando = e.red.enCurso, mando = mando)
+                        else -> Pantallas(navegador, mando, e, e.cartera)
+                    }
                 }
             }
         }
     }
+}
+
+/** Los nombres de las cuatro secciones tienen que caber: ahí la letra crece menos. TalkBack los lee igual. */
+@Composable
+private fun ConLetraContenida(contenido: @Composable () -> Unit) {
+    val densidad = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, minOf(densidad.fontScale, 1.15f)), content = contenido)
 }
 
 @Composable

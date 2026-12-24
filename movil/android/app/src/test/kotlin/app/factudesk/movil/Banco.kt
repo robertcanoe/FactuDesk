@@ -194,15 +194,23 @@ fun Regla.abrirEjemplo(piezas: Piezas = Piezas()): Piezas {
     return piezas
 }
 
-/** Imita las barras del teléfono: la hora arriba y los tres botones abajo. En las pruebas no hay, y tapan de verdad. */
-fun Regla.conBarrasDelTelefono(arriba: Int = 24, abajo: Int = 48) {
-    val densidad = activity.resources.displayMetrics.density
+/**
+ * Imita las barras del teléfono: la hora arriba y los tres botones abajo. En las pruebas no hay, y tapan de verdad.
+ * @param tumbado El agujero de la cámara queda a la izquierda, y los botones a la derecha.
+ */
+fun Regla.conBarrasDelTelefono(tumbado: Boolean = false) {
+    fun bordes(izquierda: Int = 0, arriba: Int = 0, derecha: Int = 0, abajo: Int = 0) = activity.resources.displayMetrics.density.let { d -> Insets.of((izquierda * d).toInt(), (arriba * d).toInt(), (derecha * d).toInt(), (abajo * d).toInt()) }
     val barras = WindowInsetsCompat.Builder()
-        .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (arriba * densidad).toInt(), 0, 0))
-        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (abajo * densidad).toInt())).build()
+        .setInsets(WindowInsetsCompat.Type.statusBars(), bordes(arriba = HORA))
+        .setInsets(WindowInsetsCompat.Type.displayCutout(), if (tumbado) bordes(izquierda = CAMARA) else bordes(arriba = CAMARA))
+        .setInsets(WindowInsetsCompat.Type.navigationBars(), if (tumbado) bordes(derecha = BOTONES) else bordes(abajo = BOTONES)).build()
     runOnUiThread { ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, barras) }
     waitForIdle()
 }
+
+private const val HORA = 24
+const val CAMARA = 32
+const val BOTONES = 48
 
 fun Regla.esperar(texto: String, parte: Boolean = false) = hasta { onAllNodesWithText(texto, parte).fetchSemanticsNodes().isNotEmpty() }
 

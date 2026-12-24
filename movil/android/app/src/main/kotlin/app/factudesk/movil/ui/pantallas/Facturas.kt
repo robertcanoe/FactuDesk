@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -19,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +33,10 @@ import app.factudesk.movil.dominio.filtrar
 import app.factudesk.movil.dominio.sumar
 import app.factudesk.movil.ui.Destino
 import app.factudesk.movil.ui.Mando
-import app.factudesk.movil.ui.comunes.ANCHO_MAXIMO
 import app.factudesk.movil.ui.comunes.Barra
 import app.factudesk.movil.ui.comunes.Buscador
 import app.factudesk.movil.ui.comunes.FilaFactura
+import app.factudesk.movil.ui.comunes.Lista
 import app.factudesk.movil.ui.comunes.MARGEN
 import app.factudesk.movil.ui.comunes.Opciones
 import app.factudesk.movil.ui.comunes.Raya
@@ -63,25 +58,22 @@ fun PantallaFacturas(cartera: Cartera, hoy: LocalDate, pedida: VistaFacturas?, m
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Barra("Facturas") { if (conAnio) ElegirAnio(cartera.aniosConFacturas(), anio) { anio = it } }
-        Column(Modifier.widthIn(max = ANCHO_MAXIMO)) {
-            Buscador(texto, "Número, cliente, NIF o importe", { texto = it }, Modifier.padding(horizontal = MARGEN))
-            Opciones(vistas, vista, { it.nombre }, { vista = it }, Modifier.padding(vertical = 8.dp))
-            val posicion = rememberLazyListState()
-            LaunchedEffect(vista, texto, anio) { posicion.scrollToItem(0) }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), posicion) {
-                if (lista.isEmpty()) item { Vacio(if (texto.isEmpty()) Iconos.Correcto else Iconos.Buscar, sinFacturas(vista, texto), if (texto.isEmpty() && vista == VistaFacturas.PENDIENTES) "Las facturas se hacen en el ordenador." else null) }
-                items(lista, { it.uid }) { f ->
-                    FilaFactura(f, hoy) { mando.ir(Destino.UnaFactura(f.uid)) }
-                    Raya(Modifier.padding(horizontal = MARGEN))
+        Lista(
+            lista, { it.uid }, Triple(vista, texto, anio),
+            cabecera = {
+                Buscador(texto, "Número, cliente, NIF o importe", { texto = it }, Modifier.padding(horizontal = MARGEN))
+                Opciones(vistas, vista, { it.nombre }, { vista = it }, Modifier.padding(vertical = 8.dp))
+            },
+            vacia = { Vacio(if (texto.isEmpty()) Iconos.Correcto else Iconos.Buscar, sinFacturas(vista, texto), if (texto.isEmpty() && vista == VistaFacturas.PENDIENTES) "Las facturas se hacen en el ordenador." else null) },
+            pie = {
+                if (lista.isNotEmpty()) Raya()
+                if (lista.isNotEmpty()) Row(Modifier.fillMaxWidth().background(Tema.colores.papel).padding(MARGEN, 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
+                    Text(Formato.plural(lista.size, "factura", "facturas"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Tema.colores.suave)
+                    val vigentes = lista.filter { !it.anulada }
+                    Text((if (deLoQueFalta) vigentes.sumar { it.pendiente } else vigentes.sumar { it.aPagar }).texto, style = MaterialTheme.typography.titleMedium.merge(Tema.cifra))
                 }
-            }
-            if (lista.isNotEmpty()) Raya()
-            if (lista.isNotEmpty()) Row(Modifier.fillMaxWidth().background(Tema.colores.papel).padding(MARGEN, 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
-                Text(Formato.plural(lista.size, "factura", "facturas"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Tema.colores.suave)
-                val vigentes = lista.filter { !it.anulada }
-                Text((if (deLoQueFalta) vigentes.sumar { it.pendiente } else vigentes.sumar { it.aPagar }).texto, style = MaterialTheme.typography.titleMedium.merge(Tema.cifra))
-            }
-        }
+            },
+        ) { f -> FilaFactura(f, hoy) { mando.ir(Destino.UnaFactura(f.uid)) } }
     }
 }
 

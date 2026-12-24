@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +78,14 @@ val MARGEN = 16.dp
 /** Con un móvil estrecho, o con la letra grande, lo que iba en dos columnas va en una. */
 val estrecho: Boolean
     @Composable get() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / LocalDensity.current.fontScale < 340.dp
+
+/** Con el móvil tumbado, o a pantalla partida, queda poca altura: lo de encima de una lista no la dejaría ver. */
+val bajo: Boolean
+    @Composable get() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+
+/** Bajo y ancho: lo que sobra es sitio a los lados. */
+val tumbado: Boolean
+    @Composable get() = bajo && LocalWindowInfo.current.containerSize.run { width > height }
 
 /** Una cifra que se hace un poco más pequeña antes que partirse en dos líneas. */
 @Composable
@@ -196,6 +208,31 @@ fun Vacio(icono: ImageVector, titulo: String, detalle: String? = null) {
         Icon(icono, null, Modifier.size(36.dp), tint = Tema.colores.suave)
         Text(titulo, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = Tema.colores.suave, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Una lista con lo que la filtra encima, que se queda quieto. Si hay poca altura, se va con la lista.
+ * @param filtro Lo que se ha elegido. Al cambiar, se vuelve arriba.
+ */
+@Composable
+fun <T> Lista(
+    elementos: List<T>, clave: (T) -> String, filtro: Any, cabecera: @Composable () -> Unit, vacia: @Composable () -> Unit, pie: @Composable () -> Unit = {}, fila: @Composable (T) -> Unit,
+) {
+    val posicion = rememberLazyListState()
+    LaunchedEffect(filtro) { posicion.scrollToItem(0) }
+    val seVa = bajo
+    Column(Modifier.widthIn(max = ANCHO_MAXIMO)) {
+        if (!seVa) cabecera()
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), posicion) {
+            if (seVa) item { Column { cabecera() } }
+            if (elementos.isEmpty()) item { vacia() }
+            items(elementos, clave) {
+                fila(it)
+                Raya(Modifier.padding(horizontal = MARGEN))
+            }
+        }
+        pie()
     }
 }
 

@@ -51,6 +51,7 @@ public sealed class ClienteServidor : IDisposable
 {
     private const int Intentos = 4;
     private const int SinPeticionesHoy = 1027; // https://developers.cloudflare.com/workers/observability/errors/
+    private const string TextoDeCloudflare = "error code: ";
     private readonly HttpClient _http;
     private readonly TimeSpan _espera;
 
@@ -193,20 +194,21 @@ public sealed class ClienteServidor : IDisposable
 
     private static async Task<Exception> ErrorDeAsync(HttpResponseMessage r, CancellationToken ct)
     {
-        if (r.Content.Headers.ContentType?.MediaType == "application/problem+json")
+        var texto = (await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false)).Trim();
+        Problema? p = null;
+        try
         {
-            try
-            {
-                var p = await r.Content.ReadFromJsonAsync<Problema>(JsonSerializerOptions.Web, ct).ConfigureAwait(false);
-                if (p is { Codigo: { } codigo }) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
-                if (p is { ErrorDeCloudflare: SinPeticionesHoy }) return new ServidorException(ServidorException.LimiteDiario, p.Title ?? "");
-                if (p is { ErrorDeCloudflare: { } n }) return new ServidorException(ServidorException.Cloudflare, $"Cloudflare no ha podido atender la petición (error {n}).");
-            }
-            catch (JsonException)
-            {
-            }
+            if (r.Content.Headers.ContentType?.MediaType == "application/problem+json") p = JsonSerializer.Deserialize<Problema>(texto, JsonSerializerOptions.Web);
+        }
+        catch (JsonException)
+        {
         }
 
+        if (p is { Codigo: { } codigo }) return new ServidorException(codigo, p.Title ?? codigo, p.Version);
+        // Cloudflare no siempre hace caso del formato que se le pide: a veces contesta solo «error code: 1027»
+        var n = p?.ErrorDeCloudflare ?? (texto.StartsWith(TextoDeCloudflare, StringComparison.Ordinal) && int.TryParse(texto.AsSpan(TextoDeCloudflare.Length), out var suelto) ? suelto : null);
+        if (n == SinPeticionesHoy) return new ServidorException(ServidorException.LimiteDiario, "El servidor ha llegado a su límite gratuito de hoy.");
+        if (n is not null) return new ServidorException(ServidorException.Cloudflare, $"Cloudflare no ha podido atender la petición (error {n}).");
         return new EnlaceException($"Lo que hay en esa dirección no es el servidor de FactuDesk Mobile (ha contestado {(int)r.StatusCode}).");
     }
 

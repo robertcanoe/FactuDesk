@@ -9,6 +9,7 @@ import java.util.Base64
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -64,7 +65,8 @@ class BuzonHttp(servidor: String, private val credencial: Credencial) : Buzon {
             .addInterceptor { c ->
                 val url = c.request().url
                 if (!url.isHttps && url.host !in CodigoConexion.EN_ESTE_APARATO) throw IOException("Sin cifrar no se envía nada")
-                c.proceed(c.request().newBuilder().header("User-Agent", "FactuDeskMovil").build())
+                // Cloudflare no deja pasar a quien no dice quién es. Y si contesta él, que sea con un código y no con una página
+                c.proceed(c.request().newBuilder().header("User-Agent", "FactuDeskMovil").header("Accept", "application/problem+json, application/json, application/octet-stream").build())
             }.build()
 
         /** Registra este móvil con el código del QR. Repetirlo con la misma credencial vale, por si se cortó la conexión. */
@@ -79,7 +81,7 @@ class BuzonHttp(servidor: String, private val credencial: Credencial) : Buzon {
 private data class Alta(val codigo: String, val id: String, val huella: String, val nombre: String)
 
 @Serializable
-private data class Problema(val codigo: String, val title: String = "")
+private data class Problema(val codigo: String? = null, val title: String = "", @SerialName("error_code") val deCloudflare: Int? = null)
 
 private class Respuesta(val cuerpo: ByteArray, val version: Int?, private val suma: String?) {
     /** El cuerpo, después de comprobar que ha llegado entero. */
@@ -88,6 +90,8 @@ private class Respuesta(val cuerpo: ByteArray, val version: Int?, private val su
 
 private val tolerante = Json { ignoreUnknownKeys = true }
 private const val MAXIMO = 2L * 1024 * 1024
+private const val SIN_PETICIONES_HOY = 1027 // https://developers.cloudflare.com/workers/observability/errors/
+private val ERROR_DE_CLOUDFLARE = Regex("error code: (\\d{3,5})")
 
 private inline fun <reified T> leer(cuerpo: ByteArray): T = try {
     tolerante.decodeFromString(cuerpo.decodeToString())
@@ -119,10 +123,14 @@ private fun entender(r: Response): Respuesta {
     if (fuente.request(MAXIMO + 1)) throw FalloBuzon.NoEsElBuzon("respuesta demasiado grande")
     val cuerpo = fuente.readByteArray()
     if (r.isSuccessful) return Respuesta(cuerpo, r.header("X-Version")?.toIntOrNull(), r.header("X-Suma"))
-    if (r.body.contentType()?.subtype != "problem+json") {
-        // Un proveedor caído contesta con su propia página: no es que el servidor diga que no
-        throw if (r.code >= 500 || r.code == 429) FalloBuzon.MasTarde("HTTP ${r.code}") else FalloBuzon.NoEsElBuzon("HTTP ${r.code}")
+    val problema = if (r.body.contentType()?.subtype == "problem+json") leer<Problema>(cuerpo) else Problema()
+    // Cloudflare no siempre hace caso del formato que se le pide: a veces contesta solo «error code: 1027»
+    val deCloudflare = problema.deCloudflare ?: ERROR_DE_CLOUDFLARE.matchEntire(cuerpo.decodeToString().trim())?.groupValues?.get(1)?.toInt()
+    throw when {
+        problema.codigo == Codigos.LIMITE_DIARIO || deCloudflare == SIN_PETICIONES_HOY -> FalloBuzon.LimiteDiario()
+        r.code >= 500 || r.code == 429 -> FalloBuzon.MasTarde(problema.codigo ?: "HTTP ${r.code}")
+        // Sin un código de los nuestros contesta otro: el proveedor, o un wifi de hotel. No es que el servidor diga que no
+        problema.codigo == null -> FalloBuzon.NoEsElBuzon("HTTP ${r.code}")
+        else -> FalloBuzon.Rechazo(problema.codigo, problema.title)
     }
-    val problema = leer<Problema>(cuerpo)
-    throw if (r.code >= 500 || r.code == 429) FalloBuzon.MasTarde(problema.codigo) else FalloBuzon.Rechazo(problema.codigo, problema.title)
 }

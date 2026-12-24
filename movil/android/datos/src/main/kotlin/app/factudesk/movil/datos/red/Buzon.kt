@@ -29,6 +29,9 @@ sealed class FalloBuzon(mensaje: String, causa: Throwable? = null) : Exception(m
     /** El servidor falla o está ocupado: hay que probar más tarde. */
     class MasTarde(val codigo: String) : FalloBuzon("Más tarde: $codigo")
 
+    /** Se ha gastado lo gratuito de hoy: vuelve a funcionar a las 00:00 UTC. */
+    class LimiteDiario : FalloBuzon("El servidor ha llegado a su límite de hoy")
+
     class NoEsElBuzon(detalle: String) : FalloBuzon("No es el servidor de FactuDesk Mobile: $detalle")
 }
 
@@ -40,4 +43,5 @@ object Codigos {
     const val DEMASIADOS_MOVILES = "DEMASIADOS_MOVILES"
     const val NO_EXISTE = "NO_EXISTE"
     const val CONTENIDO_DISTINTO = "CONTENIDO_DISTINTO"
+    const val LIMITE_DIARIO = "LIMITE_DIARIO"
 }

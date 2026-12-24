@@ -198,6 +198,30 @@ class ConexionTest {
     }
 
     @Test
+    fun `Cuando el servidor gratuito no da mas de si se dice, y el cobro espera guardado`() {
+        var agotado = false
+        val p = Piezas(nuevoBuzon = { s, c ->
+            val deVerdad = BuzonHttp(s, c)
+            object : Buzon by deVerdad {
+                override suspend fun paquetes() = if (agotado) throw FalloBuzon.LimiteDiario() else deVerdad.paquetes()
+
+                override suspend fun dejarOrden(uid: String, sobre: ByteArray) = if (agotado) throw FalloBuzon.LimiteDiario() else deVerdad.dejarOrden(uid, sobre)
+            }
+        })
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        agotado = true
+        val f = (p.sesion.estado.value as EstadoSesion.Abierta).cartera!!.pendientes().first()
+        runEnPrincipal { p.sesion.cobrar(f, Importe(100), p.sesion.reloj.hoy(), 1, null) }
+        app.esperar("El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las ", parte = true)
+        app.esperar("1 cobro por llegar al ordenador")
+        assertTrue(servidor.ordenes(OrdenadorDeEjemplo.claves()).isEmpty())
+        agotado = false
+        app.tocarIcono("Poner al día")
+        app.hasta { servidor.ordenes(OrdenadorDeEjemplo.claves()).size == 1 }
+    }
+
+    @Test
     fun `Con un ordenador nuevo se conserva lo apuntado y se le envia`() {
         conectar()
         app.esperar("Pendiente de cobro")

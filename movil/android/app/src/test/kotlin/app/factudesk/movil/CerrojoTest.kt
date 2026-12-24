@@ -8,6 +8,7 @@ import app.factudesk.movil.datos.RelojDePrueba
 import app.factudesk.movil.datos.almacen.Almacen
 import app.factudesk.movil.datos.ejemplo.OrdenadorDeEjemplo
 import app.factudesk.movil.datos.red.Buzon
+import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.sesion.Aspecto
 import app.factudesk.movil.sesion.Bloqueo
 import app.factudesk.movil.sesion.Cerrojo
@@ -29,6 +30,7 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 class CerrojoTest {
     private var viajes = 0
+    private var agotado = false
     private val servidor = OrdenadorDeEjemplo(Almacen(Files.createTempDirectory("pc").toFile()), "x", RelojDePrueba())
     private val piezas = Piezas(nuevoBuzon = { _, _ ->
         object : Buzon by servidor {
@@ -49,7 +51,10 @@ class CerrojoTest {
 
     private val yo = Piezas(piezas.carpeta, nuevoBuzon = { _, _ ->
         object : Buzon by servidor {
-            override suspend fun paquetes() = servidor.paquetes().also { viajes++ }
+            override suspend fun paquetes() = servidor.paquetes().also {
+                viajes++
+                if (agotado) throw FalloBuzon.LimiteDiario()
+            }
         }
     })
 
@@ -107,6 +112,18 @@ class CerrojoTest {
         assertEquals(antes + 2, viajes)
         app.lifecycle.currentState = Lifecycle.State.CREATED
         pasan(200)
+        assertEquals(antes + 2, viajes)
+    }
+
+    @Test
+    fun `Si el servidor ha gastado lo de hoy no se le insiste, salvo que lo pida el usuario`() {
+        empezar(Bloqueo.CINCO_MINUTOS)
+        agotado = true
+        val antes = viajes
+        pasan(600)
+        assertEquals("Con la primera respuesta basta", antes + 1, viajes)
+        MainScope().launch { yo.sesion.sincronizar() }
+        ShadowLooper.idleMainLooper()
         assertEquals(antes + 2, viajes)
     }
 }

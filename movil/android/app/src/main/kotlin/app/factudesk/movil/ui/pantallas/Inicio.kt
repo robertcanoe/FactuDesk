@@ -142,6 +142,7 @@ private fun Avisos(e: EstadoSesion.Abierta, cartera: Cartera, mando: Mando) {
     when (val v = e.red.ultimo) {
         Viaje.SinConexion -> Recuadro("Sin conexión. Estos datos son ${Formato.deCuando(cartera.foto.generadaEn, e.hoy)}", Iconos.SinConexion, Tema.colores.neutro)
         is Viaje.MasTarde -> Recuadro("El servidor no contesta bien. Se volverá a intentar solo.", Iconos.SinConexion, Tema.colores.neutro)
+        is Viaje.LimiteDiario -> Recuadro("El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las ${Formato.hora(v.vuelve)}. Lo que apuntes se guarda y se enviará entonces.", Iconos.Reloj, Tema.colores.neutro)
         Viaje.SinEspacio -> Recuadro("El teléfono no tiene espacio libre: no se puede guardar lo último.", Iconos.Aviso, Tema.colores.ojo)
         Viaje.NoMeConoce -> Recuadro("El servidor no reconoce este móvil. Si no se arregla solo, vuelve a conectarlo desde Ajustes.", Iconos.Aviso, Tema.colores.ojo, alTocar = { mando.ir(Destino.Ajustes) })
         else -> if (v != null && callado > ORDENADOR_CALLADO) Recuadro("El ordenador lleva ${Formato.dias(callado)} sin conectarse. Puede faltar lo último.", Iconos.Ordenador, Tema.colores.neutro)

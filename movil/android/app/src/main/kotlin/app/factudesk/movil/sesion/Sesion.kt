@@ -76,6 +76,7 @@ enum class Conexion(val mensaje: String?) {
     DEMASIADOS("Ya hay cinco móviles conectados. Desconecta alguno en el ordenador."),
     SIN_CONEXION("No se ha podido conectar. Comprueba que el móvil tiene internet."),
     MAS_TARDE("El servidor no contesta bien. Inténtalo dentro de un rato."),
+    LIMITE_DIARIO("El servidor ha llegado a su límite gratuito de hoy. Vuelve a intentarlo mañana, con otro código."),
     SIN_ESPACIO("El teléfono no tiene espacio libre. Haz sitio y pide otro código en el ordenador."),
 }
 
@@ -224,6 +225,8 @@ class Sesion(
             return if (e.codigo == Codigos.DEMASIADOS_MOVILES) Conexion.DEMASIADOS else Conexion.CODIGO_GASTADO
         } catch (_: FalloBuzon.SinConexion) {
             return Conexion.SIN_CONEXION
+        } catch (_: FalloBuzon.LimiteDiario) {
+            return Conexion.LIMITE_DIARIO
         } catch (_: FalloBuzon) {
             return Conexion.MAS_TARDE
         }
@@ -293,6 +296,12 @@ class Sesion(
     /** Envía lo apuntado, baja lo nuevo y lo enseña. */
     suspend fun sincronizar() = sinCortes { ponerAlDia() }
 
+    /** Lo mismo, cuando no lo pide nadie. Si el servidor ha dicho que por hoy no puede más, no se le insiste. */
+    suspend fun sincronizarSola() {
+        val limite = (estado.value as? EstadoSesion.Abierta)?.red?.ultimo as? Viaje.LimiteDiario
+        if (limite == null || relojReal.ahora() >= limite.vuelve) sincronizar()
+    }
+
     private suspend fun ponerAlDia() {
         val a = abierto ?: return
         turno.withLock {
@@ -319,7 +328,7 @@ class Sesion(
         } ?: return@withContext false
         val viaje = cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
         if (alVolver(viaje) && abierto != null) refrescar()
-        viaje is Viaje.SinConexion || viaje is Viaje.MasTarde
+        viaje is Viaje.SinConexion || viaje is Viaje.MasTarde || viaje is Viaje.LimiteDiario
     }
 
     /** Falso si se ha quedado sin datos. */

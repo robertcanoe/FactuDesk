@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 internal fun explicar(e: Throwable) = when {
     e is FalloBuzon.Rechazo && e.codigo == Codigos.NO_EXISTE -> "Este PDF está en el ordenador, pero aún no se ha subido."
     e is FalloBuzon.SinConexion -> "Sin conexión. Este PDF todavía no está guardado en el móvil."
+    e is FalloBuzon.LimiteDiario -> "El servidor ha llegado a su límite gratuito de hoy. Mañana podrás ver este PDF."
     else -> "No se ha podido abrir el PDF. Inténtalo dentro de un rato."
 }
 

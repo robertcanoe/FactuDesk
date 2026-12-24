@@ -8,6 +8,9 @@ import app.factudesk.movil.datos.red.Codigos
 import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.Reloj
 import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -20,6 +23,9 @@ sealed interface Viaje {
 
     /** El servidor falla: hay que probar más tarde. */
     data class MasTarde(val motivo: String) : Viaje
+
+    /** El servidor ha gastado lo gratuito de hoy. Lo apuntado espera en el teléfono. */
+    data class LimiteDiario(val vuelve: Instant) : Viaje
 
     /** No se ha podido guardar en el teléfono. */
     data object SinEspacio : Viaje
@@ -50,6 +56,8 @@ class Cartero(private val almacen: Almacen, private val reloj: Reloj) {
             Viaje.Hecho(enviadas, traer(buzon))
         } catch (_: FalloBuzon.SinConexion) {
             Viaje.SinConexion
+        } catch (_: FalloBuzon.LimiteDiario) {
+            Viaje.LimiteDiario(reloj.ahora().truncatedTo(ChronoUnit.DAYS) + Duration.ofDays(1)) // Las 00:00 UTC
         } catch (e: FalloBuzon.MasTarde) {
             Viaje.MasTarde(e.codigo)
         } catch (e: FalloBuzon.NoEsElBuzon) {

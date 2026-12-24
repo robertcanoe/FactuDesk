@@ -14,6 +14,7 @@ import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
+import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -119,10 +120,46 @@ class ServidorTest {
     }
 
     @Test
+    fun `Al acabarse lo gratuito de hoy se sabe a que hora vuelve, y lo apuntado espera`() = runBlocking {
+        // Lo que contesta Cloudflare, de las dos maneras en que se le ha visto contestar el 24-12-2026, y lo que contesta nuestro servidor
+        val respuestas = listOf(
+            429 to "error code: 1027\n",
+            429 to """{"title":"Error 1027: This website has been temporarily rate limited","status":429,"error_code":1027,"error_name":"workers_daily_limit","cloudflare_error":true,"retryable":false}""",
+            503 to """{"status":503,"codigo":"LIMITE_DIARIO","title":"El servidor ha llegado a su límite gratuito de hoy.","espera":21600}""",
+        )
+        var respuesta = respuestas.first()
+        val cabeceras = mutableListOf<Pair<String?, String?>>()
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/") { x ->
+            cabeceras += x.requestHeaders.getFirst("User-Agent") to x.requestHeaders.getFirst("Accept")
+            x.responseHeaders["Content-Type"] = listOf(if (respuesta.second.startsWith("{")) "application/problem+json; charset=utf-8" else "text/plain; charset=UTF-8")
+            val bytes = respuesta.second.encodeToByteArray()
+            x.sendResponseHeaders(respuesta.first, bytes.size.toLong())
+            x.responseBody.use { it.write(bytes) }
+        }
+        http.start()
+        try {
+            val t = Telefono()
+            t.cartero.viajar(ejemplo())
+            t.libro.apuntar(cobrar(t.libro.abrir()!!.pendientes().first(), reloj = t.reloj))
+            t.reloj.instante = Instant.parse("2027-06-15T18:00:00Z")
+            for (r in respuestas) {
+                respuesta = r
+                assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-16T00:00:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
+            }
+            assertEquals(1, t.reiniciar().libro.abrir()!!.porLlegar)
+        } finally {
+            http.stop(0)
+        }
+        assertEquals("Cloudflare no deja pasar a quien no dice quién es", setOf("FactuDeskMovil"), cabeceras.map { it.first }.toSet())
+        assertTrue(cabeceras.all { it.second!!.startsWith("application/problem+json") })
+    }
+
+    @Test
     fun `Lo que no es el servidor de FactuDesk no confunde ni borra nada`() = runBlocking {
         val respuestas = mapOf(
             "/web" to Triple(200, "text/html", "<html>Un wifi de hotel</html>"), "/no" to Triple(403, "text/html", "Prohibido"), "/caido" to Triple(503, "text/html", "Vuelve más tarde"),
-            "/lejos" to Triple(302, "text/html", ""), "/401" to Triple(401, "application/json", """{"codigo":"DISPOSITIVO_REVOCADO"}"""),
+            "/lejos" to Triple(302, "text/html", ""), "/1010" to Triple(403, "application/problem+json", """{"error_code":1010}"""), "/1102" to Triple(503, "application/problem+json", """{"error_code":1102}"""), "/401" to Triple(401, "application/json", """{"codigo":"DISPOSITIVO_REVOCADO"}"""),
         )
         val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         var caso = "/web"

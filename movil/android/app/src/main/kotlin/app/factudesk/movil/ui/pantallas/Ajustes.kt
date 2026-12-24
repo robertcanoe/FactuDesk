@@ -80,6 +80,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                     Viaje.SinConexion -> "Sin conexión"
                     Viaje.NoMeConoce -> "No reconoce este móvil"
                     Viaje.SinEspacio -> "El teléfono no tiene espacio"
+                    is Viaje.LimiteDiario -> "Ha llegado a su límite de hoy"
                     null -> "Conectando…"
                     else -> "No contesta bien"
                 })

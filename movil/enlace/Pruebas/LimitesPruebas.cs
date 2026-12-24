@@ -20,6 +20,7 @@ public class LimitesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
 
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, SinPeticionesHoy)]
+    [InlineData(HttpStatusCode.TooManyRequests, "error code: 1027")] // Así contesta workers.dev cuando bloquea, aunque se le pida otro formato
     [InlineData(HttpStatusCode.ServiceUnavailable, SinEscriturasHoy)]
     public async Task Al_acabarse_lo_gratuito_de_hoy_no_insiste(HttpStatusCode estado, string cuerpo)
     {
@@ -94,7 +95,7 @@ public class LimitesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
         {
             if (respuesta(request) is not var (estado, cuerpo)) return await base.SendAsync(request, cancellationToken);
             Contestadas.Add((request.RequestUri!.AbsolutePath, request.Headers.UserAgent.ToString(), request.Headers.Accept.ToString()));
-            return new HttpResponseMessage(estado) { Content = new StringContent(cuerpo, Encoding.UTF8, estado == HttpStatusCode.OK ? "application/json" : "application/problem+json") };
+            return new HttpResponseMessage(estado) { Content = new StringContent(cuerpo, Encoding.UTF8, !cuerpo.StartsWith('{') ? "text/plain" : estado == HttpStatusCode.OK ? "application/json" : "application/problem+json") };
         }
     }
 }

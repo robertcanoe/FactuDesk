@@ -31,10 +31,10 @@ class Cerrojo(private val sesion: Sesion, private val ajustes: Ajustes, private 
         salio = null
         if (fuera != null && fuera >= ajustes.preferencias.value.bloqueo.segundos * 1_000) sesion.bloquear()
         alDia = owner.lifecycleScope.launch {
-            if (fuera != null) sesion.sincronizar()
+            if (fuera != null) sesion.sincronizarSola()
             while (true) {
                 delay(CADA)
-                sesion.sincronizar()
+                sesion.sincronizarSola()
             }
         }
     }

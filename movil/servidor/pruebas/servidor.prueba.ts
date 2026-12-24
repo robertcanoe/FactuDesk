@@ -259,7 +259,7 @@ for (const crear of [bancoNode, bancoCloudflare]) {
         ['PUT', '/v1/paquetes/Con_May%C3%BAsculas', { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
         ['PUT', '/v1/paquetes/..%2F..%2Fetc', { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
         ['PUT', `/v1/paquetes/${'a'.repeat(41)}`, { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
-        ['PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre(new Uint8Array(1_000_000)), cabeceras: v }, 413],
+        ['PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre(new Uint8Array(500_000)), cabeceras: v }, 413],
         ['PUT', '/v1/operaciones/1', { credencial: movil, sobre: sobre('x') }, 400],
         ['PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre(new Uint8Array(8_200)) }, 413],
         ['GET', "/v1/operaciones?desde=1'%20OR%201=1", { credencial: ordenador }, 400],
@@ -303,8 +303,8 @@ for (const crear of [bancoNode, bancoCloudflare]) {
             },
           }),
         } as RequestInit);
-      assert.equal((await aTrozos(sobre(new Uint8Array(1_000_000)))).status, 413);
-      const cabe = sobre(randomBytes(999_900));
+      assert.equal((await aTrozos(sobre(new Uint8Array(500_000)))).status, 413);
+      const cabe = sobre(randomBytes(499_900));
       assert.equal((await aTrozos(cabe)).status, 201);
       assert.deepEqual(await bytes(await c.pedir('GET', '/v1/documentos/a-trozos', { credencial: ordenador })), cabe);
     });

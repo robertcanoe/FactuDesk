@@ -27,7 +27,7 @@ public sealed record ResultadoPasada(int Recogidos, int PorRevisar, int Repuesto
 /// </param>
 public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, IReloj reloj, EdicionDatos edicion, long sitioParaPdf = 250_000_000)
 {
-    private const int MaximoPdf = 999_900; // Con el cifrado, el megabyte que admite el servidor
+    private const int MaximoPdf = 499_900; // Con el cifrado, los 500 KB que admite el servidor
     private const int FallosSeguidos = 3;
     private static readonly TimeSpan SinNovedades = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan SeRecuerda = TimeSpan.FromDays(366);

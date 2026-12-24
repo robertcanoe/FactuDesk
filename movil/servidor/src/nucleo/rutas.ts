@@ -3,7 +3,7 @@ import { alta, crearEmparejamiento, listarDispositivos, quienSoy, registrarMovil
 import { json, type Ruta } from './tipos.ts';
 
 export const VERSION_API = 1;
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 
 const LOS_DOS = ['ORDENADOR', 'MOVIL'] as const;
 const ORDENADOR = ['ORDENADOR'] as const;

@@ -68,7 +68,7 @@ Cuando se agotan las peticiones del día no llega a contestar el servidor, sino 
 
 | Qué | Máximo |
 |---|---|
-| Un paquete o un PDF | 1 MB |
+| Un paquete o un PDF | 500 KB |
 | Una operación | 8 KB |
 | Móviles conectados a la vez | 5 |
 | Códigos de emparejamiento vivos | 5 |

@@ -46,6 +46,24 @@ public class PuntaAPunta
         }
 
         await OrdenAsync("activar", Servidor + "/", "--sustituir");
+        await EnsenarCodigoAsync();
+    }
+
+    /// <summary>Suelto, para probar con un móvil de verdad: otro código, con lo que dejó publicado el primer paso.</summary>
+    [Fact(Explicit = true)]
+    public Task Suelto_Ensena_otro_codigo() => EnsenarCodigoAsync();
+
+    /// <summary>Suelto, para probar con un móvil de verdad: recoge los cobros que se hayan apuntado en él.</summary>
+    [Fact(Explicit = true)]
+    public async Task Suelto_Recoge_lo_que_haya()
+    {
+        await OrdenAsync("sincronizar");
+        await OrdenAsync("estado");
+    }
+
+    private async Task EnsenarCodigoAsync()
+    {
+        File.Delete(Path.Combine(Carpeta, "codigo.txt"));
         // «emparejar» se queda esperando al móvil. Aquí se deja el código escrito para que lo lea él
         _consola.AlVerElQr = qr =>
         {

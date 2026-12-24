@@ -18,7 +18,7 @@ paths:
       summary: Si el servidor está en marcha y qué versión del contrato habla
       security: []
       responses:
-        '200': { description: En marcha, content: { application/json: { schema: { $ref: '#/components/schemas/Estado' }, example: { servicio: factudesk-movil, api: 1, version: 0.2.0 } } } }
+        '200': { description: En marcha, content: { application/json: { schema: { $ref: '#/components/schemas/Estado' }, example: { servicio: factudesk-movil, api: 1, version: 0.2.1 } } } }
 
   /v1/alta:
     post:
@@ -346,7 +346,7 @@ components:
     Suma: { name: X-Suma, in: header, description: SHA-256 del sobre. Si se manda y no coincide se rechaza, schema: { $ref: '#/components/schemas/Suma' } }
 
   requestBodies:
-    Sobre: { required: true, description: Un sobre cifrado (SEGURIDAD.md §3), content: { application/octet-stream: { schema: { type: string, format: binary, maxLength: 1000000 } } } }
+    Sobre: { required: true, description: Un sobre cifrado (SEGURIDAD.md §3), content: { application/octet-stream: { schema: { type: string, format: binary, maxLength: 500000 } } } }
 
   schemas:
     Id: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: 128 bits al azar en base 64 para URL }
@@ -385,6 +385,6 @@ components:
     NoExiste: { description: NO_EXISTE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 404, codigo: NO_EXISTE, title: No existe. } } } }
     Conflicto: { description: 'VERSION_ANTIGUA, CONTENIDO_DISTINTO, YA_HAY_ORDENADOR o DEMASIADOS_MOVILES', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 409, codigo: VERSION_ANTIGUA, title: Ya hay una versión igual o más nueva., version: 17 } } } }
     CodigoNoValido: { description: CODIGO_NO_VALIDO, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 410, codigo: CODIGO_NO_VALIDO, title: 'El código no vale, ha caducado o ya se ha usado.' } } } }
-    DemasiadoGrande: { description: DEMASIADO_GRANDE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 413, codigo: DEMASIADO_GRANDE, title: Ocupa demasiado., maximo: 1000000 } } } }
+    DemasiadoGrande: { description: DEMASIADO_GRANDE, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 413, codigo: DEMASIADO_GRANDE, title: Ocupa demasiado., maximo: 500000 } } } }
     DemasiadasPeticiones: { description: DEMASIADAS_PETICIONES. La cabecera Retry-After dice cuánto esperar, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 429, codigo: DEMASIADAS_PETICIONES, title: Demasiados intentos. Espera un poco., espera: 600 } } } }
     SinPreparar: { description: SIN_PREPARAR. Falta la clave de instalación, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' }, example: { status: 503, codigo: SIN_PREPARAR, title: El servidor está a medio montar. } } } }

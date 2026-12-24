@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import { ErrorApi } from './errores.ts';
 import { sumaHex } from './utiles.ts';
 
-export const MAXIMO_SOBRE = 1_000_000; // Cabe en una fila de D1 (2 MB) una vez en base 64, y guardarlo no pasa de los 10 ms de cálculo del plan gratuito
+export const MAXIMO_SOBRE = 500_000; // Cloudflare tarda 7 ms en guardarlo, y el plan gratuito da 10. El PDF más pesado que hace FactuDesk ocupa 335 KB
 export const MAXIMO_OPERACION = 8_192;
 const MAXIMO_JSON = 4_096;
 

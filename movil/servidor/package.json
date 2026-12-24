@@ -1,6 +1,6 @@
 {
   "name": "factudesk-movil-servidor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Buzón cifrado entre FactuDesk y su app de Android",
   "private": true,
   "license": "UNLICENSED",

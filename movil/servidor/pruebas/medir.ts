@@ -3,7 +3,7 @@ import { bancoCloudflare, Cliente, type Credencial, sobre, uid } from './banco.t
 
 /**
  * Cuánto cálculo gasta cada petición en el motor de Cloudflare: `npm run medir`. El plan gratuito da 10 ms, y es el único límite que se queda justo.
- * No es una prueba, porque depende del ordenador. Mirar cuesta algo: en Cloudflare será menos.
+ * No es una prueba, porque depende del ordenador. En Cloudflare son del orden del doble: el 24-12-2026, 2,4 ms con 60 KB y 7,2 ms con 500 KB.
  */
 const VECES = 40;
 const CADA = 50; // microsegundos entre muestra y muestra
@@ -52,7 +52,7 @@ async function medir(que: string, metodo: string, ruta: () => string, credencial
 
 await medir('Mirar si hay novedades', 'GET', () => '/v1/paquetes', movil);
 await medir('Enviar un cobro', 'PUT', () => `/v1/operaciones/${uid()}`, movil, sobre(randomBytes(300)));
-for (const kb of [60, 170, 400, 975]) {
+for (const kb of [60, 170, 480]) {
   let ultimo = '';
   await medir(`Guardar ${kb} KB`, 'PUT', () => (ultimo = `/v1/documentos/${uid()}`), ordenador, sobre(randomBytes(kb * 1024)));
   await medir(`Leer ${kb} KB`, 'GET', () => ultimo, movil);

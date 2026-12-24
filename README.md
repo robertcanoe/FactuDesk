@@ -11,6 +11,8 @@ informática ni de contabilidad:
 >
 > **Todavía no se factura con él de verdad.** La versión 1.0 está programada y probada, pero falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable de su productor. Superar las pruebas técnicas **no** es
 > ninguna certificación legal. Lo que falta está en la [puerta de producción](docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción).
+>
+> **La versión 1.0.0 está congelada** desde el 24 de diciembre de 2026. Su autor aún no la ha podido probar en su propio ordenador, porque no dispone de uno con Windows. Hasta que lo haga no se cambia nada de ella ([qué está pendiente](docs/TODO.md#ahora)).
 
 ## Qué hace
 
@@ -60,7 +62,7 @@ Se compila la **edición de pruebas**: usa sus propios datos, comunica sus factu
 
 C# y .NET 10, interfaz con Avalonia y base de datos SQLite cifrada. Las bibliotecas de terceros y sus licencias están en [LICENCIAS.txt](LICENCIAS.txt).
 
-Más adelante tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas. Ni la app ni la API que la uniría con el ordenador están empezadas.
+Tendrá una app complementaria para Android, con la que consultar y apuntar cobros. No hará facturas. Se desarrolla aparte, en la carpeta `movil/`, sin tocar el programa de escritorio.
 
 ## Licencia
 

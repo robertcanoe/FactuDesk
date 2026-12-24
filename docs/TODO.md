@@ -6,7 +6,9 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ## Ahora
 
-La versión 1.0 está programada. **Lo que sigue solo lo puede hacer el usuario**, y en este orden:
+**La versión 1.0.0 está congelada desde el 24-12-2026** (punto `7c36bab`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
+
+**Pendiente: la validación en el ordenador del usuario.** Todavía no dispone de uno con Windows. Cuando lo tenga, hará él mismo las pruebas de instalación, funcionamiento y validación. Nada de lo que sigue está comprobado, y va en este orden:
 
 - [ ] Probarla en un entorno aislado, con datos inventados y sin certificado ([paso a paso](PRUEBA_AISLADA.md))
 - [ ] Instalar la edición de pruebas en el ordenador donde se va a facturar ([cómo](INSTALACION.md#instalar)). Si Windows no la deja abrir, hay que resolverlo antes de nada
@@ -17,7 +19,7 @@ La versión 1.0 está programada. **Lo que sigue solo lo puede hacer el usuario*
 - [ ] Restaurar una copia en otro ordenador
 - [ ] Con todo lo anterior, la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
 
-No empezar la API ni la app de Android hasta que el usuario lo pida.
+La app de Android se desarrolla aparte, en `movil/`, desde el 24-12-2026. No cambia nada de lo anterior.
 
 ## Decisiones
 

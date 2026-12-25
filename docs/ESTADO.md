@@ -10,7 +10,7 @@ Hay tres listas, y cada cosa está solo en una:
 | **[2. Falta verlo en tu ordenador y en tu móvil](#2-falta-verlo-en-tu-ordenador-y-en-tu-móvil)** | Funciona en las pruebas, pero nadie lo ha visto donde se va a usar | Tú, siguiendo la guía |
 | **[3. Falta la comprobación fiscal](#3-falta-la-comprobación-fiscal)** | Solo lo pueden decir la Agencia Tributaria y un asesor. **Sin esto no se hace ni una factura real** | Tú, con tu certificado y tu asesor |
 
-**Terminar una lista no dice nada de la siguiente.** Que el programa pase todas sus pruebas no lo valida Hacienda, y que funcione en tu ordenador tampoco.
+**Terminar una lista no dice nada de la siguiente.** Que el programa pase todas sus pruebas no quiere decir que Hacienda lo acepte, y que funcione en tu ordenador tampoco.
 
 ## 1. Terminado técnicamente
 
@@ -59,7 +59,7 @@ La lista entera de FactuDesk está en [TODO](TODO.md#ahora). La del móvil, con 
 | La **declaración responsable**, con tus datos | La firmas tú | [INSTALACION](INSTALACION.md#tus-datos-de-productor) |
 | El registro de actividades de tratamiento y la información a tus clientes, con el móvil y Cloudflare | Tú | [PROTECCION_DE_DATOS](PROTECCION_DE_DATOS.md), [SEGURIDAD §6](../movil/docs/SEGURIDAD.md#6-protección-de-datos) |
 
-Para el ensayo con la AEAT hay que crear en tu ordenador otra edición de pruebas, con tus datos de productor. La que tienes lleva uno inventado, y la rechazaría. No hay que programar nada: son [dos órdenes](INSTALACION.md#qué-hace-falta-para-compilar).
+Para el ensayo con la AEAT hay que crear en tu ordenador otra edición de pruebas, con tus datos de productor. La que tienes lleva uno inventado, y la rechazaría. No hay que programar nada, solo [crearla](INSTALACION.md#qué-hace-falta-para-compilar).
 
 Con todo eso, y con la lista 2 terminada, queda la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción): si falta una sola de sus condiciones, se sigue facturando con el programa de ahora.
 

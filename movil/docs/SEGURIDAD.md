@@ -88,7 +88,7 @@ Es lo que le dice al servidor a qué ordenador tiene que obedecer. Se usa **una 
 
 | | |
 |---|---|
-| **Quién la crea** | El Enlace, en tu ordenador, en el [segundo paso](GUIA.md#3-el-enlace): 256 bits al azar, que son 43 letras y números. Cada vez hace una distinta |
+| **Quién la crea** | El Enlace, en tu ordenador, en el [segundo paso](GUIA.md#3-el-enlace): 256 bits al azar, que son 43 caracteres. Cada vez hace una distinta |
 | **Por dónde pasa** | El Enlace la deja en el portapapeles y tú la pegas en el panel de Cloudflare. Después se la enseña él al servidor, una vez y por HTTPS, para demostrar que es quien la creó. No sale en la ventana, y no viaja por correo, por este repositorio ni por Claude |
 | **Dónde se queda** | Solo en Cloudflare, como [secreto](https://developers.cloudflare.com/workers/configuration/secrets/): cifrada, y ni el panel ni la API la vuelven a enseñar. No está en ningún archivo del ordenador, ni en el móvil, ni en la base de datos del servidor. En el portapapeles sigue hasta que copies otra cosa |
 | **Qué permite** | Poner un ordenador en lugar del que haya. Entonces se borra todo lo publicado, se desconectan los móviles y se estrena la clave de los datos. **No permite leer nada** |

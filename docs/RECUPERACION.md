@@ -8,8 +8,9 @@ Qué hacer cuando se rompe el ordenador, y cómo están hechas las copias. La pr
 |---|---|---|
 | **Una copia de seguridad** (`FactuDesk 2027-03-01 1000.copia`) | En un USB o disco **fuera** del ordenador. Mejor dos USB que se turnan, con uno siempre en otro sitio | Se pierde todo lo que hubiera en el ordenador |
 | **La hoja de recuperación** | En papel. Una en casa y otra en otro lugar | La copia existe, pero **no la puede abrir nadie**. Ni quien hizo el programa, ni Hacienda, ni Microsoft |
+| **El instalador de tu edición real** | En el mismo USB que las copias. No está en internet ni lo tiene nadie más | Hay que [crearlo otra vez](INSTALACION.md#tus-datos-de-productor), con tus datos de productor, antes de poder recuperar nada en el ordenador nuevo |
 
-El programa insiste en las dos cosas: el asistente inicial hace la primera copia y comprueba que la hoja existe pidiendo dos de sus grupos. Si falta alguna, Inicio lo dice en rojo hasta que se resuelve.
+El programa insiste en las dos primeras: el asistente inicial hace la primera copia y comprueba que la hoja existe pidiendo dos de sus grupos. Si falta alguna, Inicio lo dice en rojo hasta que se resuelve.
 
 > **No guardes la hoja junto al USB.** Quien encuentre las dos cosas tiene tus facturas y los datos de tus clientes. Tampoco le hagas una foto con el móvil si tus fotos se suben a internet.
 

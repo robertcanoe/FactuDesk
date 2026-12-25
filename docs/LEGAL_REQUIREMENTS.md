@@ -428,9 +428,10 @@ Para las etapas 3 y 4 del [plan](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependenci
 | Pregunta | Respuesta | Base |
 |---|---|---|
 | ¿La app del móvil es parte del sistema de facturación? | **No:** solo consulta, apunta cobros y comparte el PDF original. No emite facturas ni genera registros, y no necesita declaración | [Preguntas de desarrolladores de la AEAT](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf), apdo. 4: no hay que certificar los componentes que «no afecten a la generación del RF, a su encadenamiento, a la impresión de facturas, a la generación del QR, al envío a sede electrónica…» |
+| ¿Y el Enlace, el programa que une el ordenador con el móvil? | Se entiende que **tampoco** ⚠. Lee, y apunta cobros, que no forman parte del registro de facturación. No lleva el módulo fiscal y no cambia FactuDesk, que sigue siendo la misma versión | El mismo apartado. Es la [duda 13](#12-dudas-abiertas-y-puntos-sin-verificar) |
 | ¿Y si emitiera facturas? | Pasaría a ser un componente de facturación: declaración, registro y QR al momento y conexión garantizada con el resto. **No se hará** | El mismo apartado |
 | ¿Puede el móvil fabricar el PDF? | **No.** Comparte el archivo que hizo el ordenador, idéntico | La «impresión de facturas» y la «generación del QR» sí hay que certificarlas. Y solo hay un original (ROF art. 14.1) |
-| ¿Se vuelve a firmar la declaración al añadir la sincronización? | **Sí**, como en cualquier versión nueva | Art. 13.2 |
+| ¿Se vuelve a firmar la declaración al añadir la sincronización? | Si va dentro de FactuDesk, **sí**, como en cualquier versión nueva. Hoy va aparte y FactuDesk no cambia | Art. 13.2 |
 | ¿Se conservarán las facturas en la nube? | No: los originales siguen en el ordenador. La API guarda una copia de consulta, que se puede borrar y volver a crear | [§4.10](#410-plazos-de-conservación) ⚠ |
 | ¿Se pueden guardar ahí datos de clientes? | Sí: con contrato de encargado, en la UE y cifrados | RGPD arts. 28, 32 y 44 |
 | ¿Compartir el PDF por WhatsApp o correo es entregar la factura? | Es entregarla en formato electrónico: el cliente tiene que haberlo aceptado y, si es un particular, expresamente. La app lo avisa | ROF art. 9.2; [§4.15](#415-clientes-particulares-y-normativa-andaluza) |
@@ -772,8 +773,8 @@ mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([exp
 | L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | Hecho: sin ella no deja enviarla | |
 | L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | Hecho | |
 | L-29 | Información básica de protección de datos al cliente | [O] | Hecho | Que revises el texto (duda 5) |
-| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | No se aplica: la versión 1 no guarda nada fuera | Etapa 3 |
-| L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | No se aplica: no hay API ni móvil | Etapas 3 y 4 |
+| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | El escritorio no guarda nada fuera. Para el móvil, hecho: [datos en la UE y contrato de Cloudflare](../movil/docs/ALOJAMIENTO.md#3-los-datos) | Citarlo al informar a los clientes, si se usa |
+| L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | Hecho y [comprobado](../movil/docs/ARQUITECTURA.md#2-compatibilidad-con-factudesk-10) | La duda 13 |
 
 > **Pasar las pruebas técnicas no certifica nada.** La Agencia Tributaria no homologa programas: quien responde es el productor, con su declaración. Qué falta antes de facturar está en la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 
@@ -817,7 +818,7 @@ La última columna dice si hay que resolverla **antes de la primera factura real
 | 10 | ¿Se puede seguir emitiendo con el certificado caducado, y enviar después? | Consulta a la AEAT | No: se avisa con tiempo para renovarlo |
 | 11 | Alcance exacto de la conservación de presupuestos y borradores | Asesor | No: por prudencia, se conservan |
 | 12 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable, nulo | No |
-| 13 | Que la app del móvil queda fuera del sistema de facturación, tal como se describe en [§5](#el-móvil-y-la-nube) | Asesor o consulta a la AEAT | No: etapa 4 |
+| 13 | Que la app del móvil, y el Enlace que apunta sus cobros en la base de datos de FactuDesk, quedan fuera del sistema de facturación, tal como se describe en [§5](#el-móvil-y-la-nube) | Asesor o consulta a la AEAT | No, pero **sí antes de usar el móvil con datos reales** |
 | 14 | Especificaciones técnicas de la SPFE. Están en el portal de pruebas (`preportal.aeat.es`), que no se ha podido leer | Fase 15 | No |
 | 15 | Si un programa de escritorio puede enviar facturas a la SPFE directamente. La FAQ 8.11 habla de «interconexión directa», pero falta la especificación | Fase 15 | No |
 

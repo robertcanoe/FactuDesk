@@ -12,7 +12,7 @@ informática ni de contabilidad:
 > **Todavía no se factura con él de verdad.** La versión 1.0 está programada y probada, pero falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable de su productor. Superar las pruebas técnicas **no** es
 > ninguna certificación legal. Lo que falta está en la [puerta de producción](docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 >
-> **La versión 1.0.0 está congelada** desde el 24 de diciembre de 2026. Su autor aún no la ha podido probar en su propio ordenador, porque no dispone de uno con Windows. Hasta que lo haga no se cambia nada de ella ([qué está pendiente](docs/TODO.md#ahora)).
+> **La versión 1.0.0 está congelada** desde el 24 de diciembre de 2026. Su autor aún no la ha podido probar en su propio ordenador, porque no dispone de uno con Windows. Hasta que lo haga no se cambia nada de ella ([cómo está todo](docs/ESTADO.md)).
 
 ## Qué hace
 
@@ -30,6 +30,7 @@ Todo se queda en el ordenador. Funciona sin internet; solo se conecta para habla
 
 | Documento | Qué contiene |
 |---|---|
+| **[ESTADO](docs/ESTADO.md)** | **Qué está terminado, qué falta ver en el ordenador y qué falta con Hacienda.** Y qué hay que guardar para recuperar el proyecto |
 | [MANUAL](docs/MANUAL.md) | Cómo se usa, para quien factura |
 | [RECUPERACION](docs/RECUPERACION.md) | Qué hacer si se rompe el ordenador, y cómo se abre una copia sin el programa |
 | [INSTALACION](docs/INSTALACION.md) | Compilar, instalar, actualizar y pasar a facturas reales |

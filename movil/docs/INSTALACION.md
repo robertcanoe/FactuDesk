@@ -71,27 +71,42 @@ Para quien lo desarrolla. Cómo se prueba cada parte, en [android/README](../and
 dotnet run movil/enlace/publicar.cs
 ```
 
-Hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download). El instalador queda en `publicado/enlace`. Compilado dos veces desde el mismo punto sale idéntico, también en Linux. Sin firma comprada, Windows avisa igual que con [FactuDesk](../../docs/INSTALACION.md#instalar).
+Hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download). El instalador queda en `publicado/enlace`. Compilado dos veces desde el mismo punto y con la misma versión del SDK sale idéntico, también en Linux: [con cuál se hizo cada entrega](../../docs/ESTADO.md#lo-que-está-en-github). Sin firma comprada, Windows avisa igual que con [FactuDesk](../../docs/INSTALACION.md#instalar).
 
 La versión está en `movil/enlace/Directory.Build.props`.
 
 ### La app
 
-**La firma es lo que demuestra a Android que una versión nueva es de quien hizo la anterior.** Quien la tenga puede hacer una app que se instale encima de la tuya. No está en el repositorio ni debe estarlo.
+**La firma es lo que demuestra a Android que una versión nueva es de quien hizo la anterior.** Quien la tenga puede hacer una app que se instale encima de la tuya. No está en el repositorio ni debe estarlo: es el archivo `FactuDeskMobile-firma.zip` de la entrega.
+
+En Windows, con PowerShell. Es lo mismo que comprueba GitHub en cada cambio, en un ordenador donde no hay nada de Android:
+
+1. Instala [Java 21](https://adoptium.net/temurin/releases/?version=21) y [Python 3](https://www.python.org/downloads/).
+2. Descarga las [herramientas de línea de órdenes de Android](https://developer.android.com/studio) (abajo del todo, «Command line tools only») y descomprímelas de forma que quede `C:\android\cmdline-tools\latest\bin\sdkmanager.bat`. Acepta sus licencias; lo demás lo descarga él solo:
+
+```powershell
+$env:ANDROID_HOME = 'C:\android'
+C:\android\cmdline-tools\latest\bin\sdkmanager.bat --licenses
+```
+
+3. Descomprime la firma en una carpeta sin tildes en el nombre, como `E:\firma`. En `firma.properties`, pon en `almacen` dónde está el `.jks`, **con barras normales**: `almacen=E:/firma/factudesk-movil.jks`.
+4. En la carpeta del proyecto:
+
+```powershell
+cd movil\android
+$env:FACTUDESK_FIRMA = 'E:\firma\firma.properties'
+.\gradlew.bat :app:assembleRelease
+python comprobar_apk.py app\build\outputs\apk\release\app-release.apk
+```
+
+En Linux es igual, con `./gradlew` y `./comprobar_apk.py`.
+
+`comprobar_apk.py` rechaza un APK que pida más permisos de los previstos, se deje depurar, admita conexiones sin cifrar o abra otra puerta que la de su icono.
+
+La firma con la que se entrega tiene esta huella SHA-256, que no es secreta: `1F5294BA799F3A2781F15FBD1F55D8F4F922AEF7D8CD94296970B22446115CFE`. `comprobar_apk.py` la enseña; si una versión nueva da otra, no se podrá instalar encima. Se creó así, por si hubiera que hacer una nueva:
 
 ```text
 keytool -genkeypair -keystore factudesk-movil.jks -alias factudesk -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=FactuDesk Mobile"
 ```
-
-Un archivo `firma.properties`, también fuera del repositorio, con `almacen` (la ruta del `.jks`), `alias` y `clave`. Y entonces:
-
-```text
-FACTUDESK_FIRMA=/ruta/firma.properties ./gradlew :app:assembleRelease
-./comprobar_apk.py app/build/outputs/apk/release/app-release.apk
-```
-
-`comprobar_apk.py` rechaza un APK que pida más permisos de los previstos, se deje depurar, admita conexiones sin cifrar o abra otra puerta que la de su icono.
-
-La firma con la que se entrega tiene esta huella SHA-256, que no es secreta: `1F5294BA799F3A2781F15FBD1F55D8F4F922AEF7D8CD94296970B22446115CFE`. `comprobar_apk.py` la enseña; si una versión nueva da otra, no se podrá instalar encima.
 
 **En cada versión** hay que subir `versionCode` y `versionName` en `app/build.gradle.kts`. Android no instala una versión con un `versionCode` menor.

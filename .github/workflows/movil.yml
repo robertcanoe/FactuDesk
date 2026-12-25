@@ -209,7 +209,7 @@ jobs:
           New-Item "$sdk\cmdline-tools" -ItemType Directory | Out-Null
           Copy-Item (Get-ChildItem "$env:ANDROID_HOME\cmdline-tools" | Select-Object -Last 1).FullName "$sdk\cmdline-tools\latest" -Recurse
           "ANDROID_HOME=$sdk", "ANDROID_SDK_ROOT=$sdk" >> $env:GITHUB_ENV
-          1..20 | ForEach-Object { 'y' } | & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "--sdk_root=$sdk" --licenses | Select-Object -Last 1
+          1..20 | ForEach-Object { 'y' } | & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" --licenses | Select-Object -Last 1
           $firma = "$env:RUNNER_TEMP/firma" -replace '\\', '/'
           New-Item $firma -ItemType Directory | Out-Null
           keytool -genkeypair -keystore "$firma/ensayo.jks" -storepass ensayo-ensayo -alias ensayo -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ensayo

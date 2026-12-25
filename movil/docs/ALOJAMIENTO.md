@@ -71,20 +71,53 @@ Un programa, una base de datos y una dirección. Sin tareas programadas, sin reg
 
 | Para… | Se hace así |
 |---|---|
-| Publicar una versión nueva | `npm run -s preparar-despliegue`, en `servidor/`, escribe lo que hay que darle al conector de Cloudflare. Comprueba la cuenta, y conserva los datos, la clave y la dirección. La base de datos se pone al día sola, la primera vez que alguien llama |
+| Publicar una versión nueva | [Con Claude, o sin él](#publicar-una-versión-nueva) |
 | Poner la clave de instalación | La crea el Enlace, y [dice dónde pegarla](GUIA.md#3-el-enlace): *Workers & Pages → factudesk-movil → Settings → Variables and Secrets → Edit*. Al menos 32 caracteres al azar. **La que hay puesta no la conoce nadie**, a propósito: hasta que se cambie, ningún ordenador se puede dar de alta |
 | Parar el servicio | En el panel: *Workers & Pages → factudesk-movil → Settings → Domains & Routes*, y desactivar `workers.dev`. Se vuelve a activar igual |
 | Borrarlo todo | `FactuDeskEnlace borrar-nube` en el ordenador, o borrar la base de datos en el panel |
 | Ver lo gastado | En el panel: *Workers & Pages → factudesk-movil → Metrics*, y lo mismo en *D1*. Cloudflare avisa por correo si D1 llega a su límite |
-| Quitarle el acceso a Claude | En el panel, en las [autorizaciones](https://dash.cloudflare.com/?to=/profile/access-management/authorization) del perfil: *Revoke* |
+| Quitarle el acceso a Claude | [En dos pasos](#quitarle-el-acceso-a-claude), y el servidor sigue igual |
 
-La cuenta tiene la verificación en dos pasos. El acceso de Claude sirve para el programa y la base de datos, **no para la facturación**. Para el día a día no hace falta: ni el Enlace ni la app lo usan. Se puede quitar, y volver a ponerlo si algún día hay que publicar otra versión.
+La cuenta tiene la verificación en dos pasos.
 
-**Qué credenciales existen**, comprobado el 25-12-2026:
+### Quitarle el acceso a Claude
+
+1. Entra en [las autorizaciones de tu perfil](https://dash.cloudflare.com/?to=/profile/access-management/authorization) de Cloudflare.
+2. En la fila de Claude, pulsa **Revoke**. Es lo que [indica Cloudflare](https://developers.cloudflare.com/fundamentals/oauth/authorizing-an-application/), y con eso ya no puede entrar. ⚠ Puede salir con otro nombre, como «Cloudflare MCP»: es la única aplicación que has autorizado para este proyecto.
+
+El conector se puede quitar también en [Claude](https://claude.ai/customize/connectors), pero lo que cierra la puerta es el paso 2.
+
+**El servidor no se entera.** El programa, la base de datos y la clave son de tu cuenta: el permiso de Claude solo sirve para manejarlos, y nunca ha servido para la facturación. El programa publicado no lleva ninguna credencial de Cloudflare ni llama a nadie; el Enlace y la app hablan con él, no con Claude. Para verlo, abre en el navegador la dirección del servidor acabada en `/v1/estado`: tiene que contestar `factudesk-movil`.
+
+Lo único que se pierde es que Claude pueda publicar otra versión o mirar qué pasa si algo falla. Para el día del ordenador no hace falta. Si algún día lo necesitas, se conecta otra vez en un minuto.
+
+### Publicar una versión nueva
+
+**Con Claude**, que es como se ha hecho siempre: `npm run -s preparar-despliegue`, en `servidor/`, escribe lo que hay que darle al conector de Cloudflare. Antes de subir nada comprueba que la cuenta sigue siendo gratuita, y conserva los datos, la clave y la dirección.
+
+**Sin Claude**, con la herramienta de Cloudflare y [Node 24](https://nodejs.org). ⚠ Solo se ha probado en seco, sin llegar a publicar:
+
+1. En `movil/servidor/wrangler.jsonc`, cambia los ceros de `database_id` por el identificador de la base de datos. Está en el panel, en *D1 → factudesk-movil*. **No subas ese cambio a GitHub.**
+2. En la carpeta `movil/servidor`:
+
+```text
+npm ci
+npx wrangler login
+npx wrangler deploy
+npx wrangler logout
+```
+
+La clave [se conserva](https://developers.cloudflare.com/workers/wrangler/commands/workers/), y los datos también. Si la base de datos no existiera, antes hay que crearla en la Unión Europea: `npx wrangler d1 create factudesk-movil --jurisdiction eu`.
+
+En los dos casos, la base de datos se pone al día sola la primera vez que alguien llama.
+
+### Qué credenciales existen
+
+Comprobado el 25-12-2026:
 
 | | Dónde está | Para qué |
 |---|---|---|
-| La clave de instalación | Solo en Cloudflare, como secreto. El panel no la enseña | Dar de alta el ordenador, una vez |
+| La [clave de instalación](SEGURIDAD.md#la-clave-de-instalación) | Solo en Cloudflare, como secreto. El panel no la enseña | Dar de alta el ordenador, una vez |
 | La credencial del ordenador y la de cada móvil | En ellos, protegida por Windows o por el teléfono. El servidor guarda su huella | Hablar con el servidor |
 | La clave de los datos | En ellos. **En Cloudflare, nunca** | Cifrar y descifrar |
 

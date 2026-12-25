@@ -2,6 +2,8 @@
 
 Empezado el 24-12-2026. Sustituye a las fases 16 a 20 del [plan del escritorio](../../docs/DEVELOPMENT_PLAN.md), escritas cuando la 1.0 aún se podía cambiar.
 
+**Terminado el 25-12-2026.** Falta lo que solo se puede ver en el ordenador y en el móvil del usuario, y lo fiscal: [cómo está el proyecto](../../docs/ESTADO.md).
+
 Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar lo que se dice.
 
 ## 1. Fases

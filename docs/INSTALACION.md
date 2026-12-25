@@ -69,7 +69,7 @@ La ley te considera productor del programa, y cada versión lleva dentro una **d
 dotnet run herramientas/publicar.cs -- produccion
 ```
 
-Exige que no haya cambios sin confirmar en git: la versión que declaras tiene que poder recuperarse. Ejecuta todas las pruebas antes de empaquetar. En `LEEME.txt` quedan el código exacto y la suma del instalador; guárdalo con la declaración.
+Exige que no haya cambios sin confirmar en git: la versión que declaras tiene que poder recuperarse. Ejecuta todas las pruebas antes de empaquetar. En `LEEME.txt` quedan el código exacto y la suma del instalador; guárdalo con la declaración. **Copia también el instalador y `productor.props` al USB de las copias:** si se rompe el ordenador, no están en ningún otro sitio.
 
 Sube el número en `Directory.Build.props` antes de cada versión. Cada una es un acto legal nuevo: agrupa los cambios.
 

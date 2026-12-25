@@ -1,6 +1,6 @@
 # Tareas y puntos abiertos
 
-Actualizado el 23-12-2026.
+Actualizado el 25-12-2026. **El resumen de qué está terminado, qué falta ver en el ordenador y qué falta con Hacienda está en [ESTADO](ESTADO.md).**
 
 Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta comprobar lo que se dice.
 
@@ -10,13 +10,18 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 **Pendiente: la validación en el ordenador del usuario.** Todavía no dispone de uno con Windows. Cuando lo tenga, hará él mismo las pruebas de instalación, funcionamiento y validación. Nada de lo que sigue está comprobado, y va en este orden:
 
-- [ ] Probarla en un entorno aislado, con datos inventados y sin certificado ([paso a paso](PRUEBA_AISLADA.md))
+**Primero, en su ordenador,** con datos inventados y sin certificado
+
+- [ ] Probarla en un entorno aislado ([paso a paso](PRUEBA_AISLADA.md))
 - [ ] Instalar la edición de pruebas en el ordenador donde se va a facturar ([cómo](INSTALACION.md#instalar)). Si Windows no la deja abrir, hay que resolverlo antes de nada
-- [ ] Usarla unos días con datos inventados, y que la prueben otras dos personas
+- [ ] Usarla unos días, y que la prueben otras dos personas
 - [ ] Imprimir una factura y medir el QR: entre 30 y 40 mm. Leerlo con el móvil
+- [ ] Restaurar una copia en otro ordenador
+
+**Después, lo fiscal,** que ninguna prueba técnica puede dar por bueno
+
 - [ ] Conseguir el certificado digital, si no se tiene, y hacer el [experimento E1](EXPERIMENTS.md#e1--hablar-con-la-aeat-de-verdad): el programa hablando con el entorno de pruebas de la AEAT
 - [ ] Reunirse con un asesor con [estas dudas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar)
-- [ ] Restaurar una copia en otro ordenador
 - [ ] Con todo lo anterior, la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción)
 
 La app de Android se desarrolla aparte, en [`movil/`](../movil/README.md), desde el 24-12-2026, con [su propio plan](../movil/docs/PLAN.md). No cambia nada de lo anterior.
@@ -59,10 +64,10 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 - [ ] Ver publicado en el BOE el acuerdo de convalidación del RDL 43/2026, votado el 22-12-2026. No cambia los plazos
 - [ ] Dudas 10 a 12, en la misma consulta o reunión
-- [ ] Duda 13, el encaje legal de la app del móvil → antes de la etapa 4
+- [ ] Duda 13, el encaje legal de la app y del Enlace → antes de usar el móvil con datos reales
 - [ ] Dudas 14 y 15, especificaciones de la SPFE → fase 15
 - [ ] Requisitos de Google y Microsoft para OAuth 2.0 en correo → antes de abordarlo
-- [ ] Precios, regiones y condiciones de los servicios para la API → fase 16
+- [x] Precios, regiones y condiciones de los servicios para la API: [Cloudflare](../movil/docs/ALOJAMIENTO.md)
 
 ## Fase 0 · Preparación y pruebas técnicas
 
@@ -229,7 +234,11 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F15-04 Distinguir a quién se envía electrónica y a quién PDF
 - [ ] F15-05 Prueba en el entorno de la SPFE, con evidencias
 
-## Fase 16 · Diseño de la API y elección del servicio
+## Fases 16 a 20 · El móvil
+
+**Hechas de otra forma, y no se marcan aquí.** Se escribieron cuando la 1.0 aún se podía cambiar. Las sustituye el [plan del móvil](../movil/docs/PLAN.md), con sus propias casillas. Quedan como antecedente.
+
+### Fase 16 · Diseño de la API y elección del servicio
 
 - [ ] F16-01 Volver a comparar servicios, con precios, región y contrato de ese mes
 - [ ] F16-02 Contrato OpenAPI, permisos y amenazas en `docs/API.md`
@@ -237,7 +246,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F16-04 Experimento E8: cifrado entre .NET y Android
 - [ ] F16-05 Aprobación del servicio y del gasto por el usuario
 
-## Fase 17 · API
+### Fase 17 · API
 
 - [ ] F17-01 Emparejar, credenciales y revocar
 - [ ] F17-02 Publicar y leer, con número de versión
@@ -247,7 +256,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F17-06 Guiones para crear, actualizar y borrar el servicio
 - [ ] F17-07 Revisión de seguridad
 
-## Fase 18 · Sincronización en el ordenador
+### Fase 18 · Sincronización en el ordenador
 
 - [ ] F18-01 Migración `NNN_movil.sql`
 - [ ] F18-02 Preparar, cifrar y publicar lo que cambia
@@ -257,7 +266,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F18-06 Móvil simulado, y pruebas con cortes, repeticiones y desorden
 - [ ] F18-07 Declaración responsable de la versión nueva
 
-## Fase 19 · App de Android: consultar
+### Fase 19 · App de Android: consultar
 
 - [ ] F19-01 Proyecto, versiones fijadas e integración continua
 - [ ] F19-02 Emparejar, claves y apertura con huella o PIN
@@ -266,7 +275,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [ ] F19-05 Ver y compartir el PDF original, con el aviso de aceptación
 - [ ] F19-06 Accesibilidad y prueba en el Samsung
 
-## Fase 20 · App de Android: cobros e instalación
+### Fase 20 · App de Android: cobros e instalación
 
 - [ ] F20-01 Cobrada, cobro parcial, deshacer y aviso de efectivo
 - [ ] F20-02 Envío sin conexión y estados del cobro

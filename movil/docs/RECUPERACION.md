@@ -130,4 +130,4 @@ Cada fila tiene su prueba automática, que se repite en cada cambio.
 | La firma de la app (`FactuDeskMobile-firma.zip`) | Con las hojas, en un USB |
 | Los instaladores y el APK | Donde quieras. Se pueden volver a crear |
 
-De lo que hay en el servidor, en el móvil o en la carpeta del Enlace **no hace falta copia**.
+De lo que hay en el servidor, en el móvil o en la carpeta del Enlace **no hace falta copia**. La lista entera, con lo que habrá que guardar cuando factures de verdad, en [ESTADO](../../docs/ESTADO.md#lo-que-no-está-en-github-y-hay-que-guardar).

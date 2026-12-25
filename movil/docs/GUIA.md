@@ -11,7 +11,7 @@ No hay que programar ni compilar nada. Marca cada casilla; si algo no sale como 
 | Archivo | Para qué | Si se ha perdido |
 |---|---|---|
 | `FactuDeskPruebas-win-Setup.exe` y su `LEEME.txt` | FactuDesk 1.0, edición de pruebas | [Se vuelve a crear](../../docs/INSTALACION.md#qué-hace-falta-para-compilar) |
-| `FactuDeskEnlace-win-Setup.exe` y su `LEEME.txt` | Une FactuDesk con el móvil | [Se vuelve a crear](INSTALACION.md#4-compilar-y-firmar) |
+| `FactuDeskEnlace-win-Setup.exe` | Une FactuDesk con el móvil | [Se vuelve a crear](INSTALACION.md#4-compilar-y-firmar) |
 | `FactuDeskMobile-*.apk` | La app | [Se vuelve a crear](INSTALACION.md#4-compilar-y-firmar), con la misma firma |
 | `FactuDeskMobile-firma.zip` | Solo para hacer versiones nuevas de la app. **Guárdala con las hojas de recuperación** | La versión siguiente no se podrá instalar encima: habrá que quitar la app y volver a conectarla |
 
@@ -45,7 +45,7 @@ Doble clic en `FactuDeskEnlace-win-Setup.exe`. Al acabar se abre una ventana de 
 | Paso | Qué hay que hacer |
 |---|---|
 | **1. La dirección de tu servidor** | Está en [Cloudflare](https://dash.cloudflare.com/?to=/:account/workers-and-pages): entra en `factudesk-movil` y copia la de *Visit*. Empieza por `https://` y acaba en `workers.dev`. Para pegar en la ventana, clic derecho |
-| **2. La clave de instalación** | El Enlace crea una y la deja copiada. En Cloudflare, dentro de `factudesk-movil`: *Settings → Variables and Secrets*, edita `CLAVE_INSTALACION`, borra lo que ponga, **pega con Ctrl + V** y pulsa *Deploy*. Vuelve a la ventana y pulsa Intro. No hay que guardarla: si algún día hace falta otra, se hace otra |
+| **2. La clave de instalación** | El Enlace crea una y la deja copiada. En Cloudflare, dentro de `factudesk-movil`: *Settings → Variables and Secrets*, edita `CLAVE_INSTALACION`, borra lo que ponga, **pega con Ctrl + V** y pulsa *Deploy*. Vuelve a la ventana y pulsa Intro. No hay que guardarla: [solo hace falta ahora](SEGURIDAD.md#la-clave-de-instalación). Al acabar, copia cualquier otra cosa para que no se quede en el portapapeles; si usas su [historial](https://support.microsoft.com/en-us/windows/apps/using-the-clipboard) (`Win + V`), bórrala ahí también |
 | **3. Que se haga solo** | Nada: lo programa él. Desde ahora, cada quince minutos y al encender el ordenador |
 | **4. El móvil** | **Espera en esta pantalla** y prepara el móvil con el apartado siguiente |
 

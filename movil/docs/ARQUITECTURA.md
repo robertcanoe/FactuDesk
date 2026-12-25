@@ -57,8 +57,14 @@ El diseño anterior metía la sincronización dentro del escritorio, con pantall
 - El Enlace solo trabaja con la versión exacta de la base de datos que conoce. Si algún día cambia, se para y lo dice.
 - Se ejecuta con la misma cuenta de Windows: la clave de la base de datos está protegida para ella y no sale de ahí.
 - Lo único que escribe son cobros y anulaciones de cobros. Una prueba compara la base de datos entera antes y después.
+- **No lleva dentro el módulo fiscal.** No puede crear registros, huellas ni códigos QR, ni hablar con la AEAT. El PDF que se comparte es el que hizo FactuDesk al emitir, guardado en su base de datos, que no deja cambiarlo.
 - FactuDesk puede estar abierto a la vez: SQLite pone en fila a quien escribe, y el programa vuelve a leer al cambiar de pantalla.
 - Una comprobación automática avisa si cambia cualquier archivo del escritorio.
+
+**Comprobado el 25-12-2026, con el módulo fiscal y los PDF de verdad:**
+
+- Dos FactuDesk iguales facturaron lo mismo en los mismos segundos, uno solo y otro con el móvil enviando cobros antes de cada factura. Las 41 facturas y los 46 registros, con su XML, su huella, su encadenado y su QR, salieron **idénticos**. También los PDF, salvo la hora a la que se crea cada archivo, que cambia igual sin móvil.
+- Se emitieron 120 facturas seguidas con el Enlace trabajando a la vez sin parar: ni un salto en la numeración, y ningún cobro perdido. La que más tardó, 0,2 segundos.
 
 **Más adelante, si el usuario lo aprueba,** una versión 1.1 podría llevar esto dentro, con su pantalla en Configuración. Sería una versión nueva con su propia declaración responsable. Hasta entonces, el Enlace es un programa aparte y FactuDesk no sabe que existe.
 

@@ -82,7 +82,22 @@ Los datos van en JSON (UTF-8) comprimido con gzip. Los PDF, tal cual. Al descomp
 
 **No hay que fotografiar el QR ni enseñárselo a nadie** ([por qué](#lo-que-no-cubre)).
 
-El ordenador se da de alta con una **clave de instalación** que se escribe al montar el servidor. Con ella se puede poner un ordenador nuevo en lugar del anterior; entonces se borra todo lo publicado, se desconectan los móviles y se estrena clave.
+### La clave de instalación
+
+Es lo que le dice al servidor a qué ordenador tiene que obedecer. Se usa **una vez**, al conectarlo.
+
+| | |
+|---|---|
+| **Quién la crea** | El Enlace, en tu ordenador, en el [segundo paso](GUIA.md#3-el-enlace): 256 bits al azar, que son 43 letras y números. Cada vez hace una distinta |
+| **Por dónde pasa** | El Enlace la deja en el portapapeles y tú la pegas en el panel de Cloudflare. Después se la enseña él al servidor, una vez y por HTTPS, para demostrar que es quien la creó. No sale en la ventana, y no viaja por correo, por este repositorio ni por Claude |
+| **Dónde se queda** | Solo en Cloudflare, como [secreto](https://developers.cloudflare.com/workers/configuration/secrets/): cifrada, y ni el panel ni la API la vuelven a enseñar. No está en ningún archivo del ordenador, ni en el móvil, ni en la base de datos del servidor. En el portapapeles sigue hasta que copies otra cosa |
+| **Qué permite** | Poner un ordenador en lugar del que haya. Entonces se borra todo lo publicado, se desconectan los móviles y se estrena la clave de los datos. **No permite leer nada** |
+| **Si se pierde** | Nada. No hay que guardarla: el Enlace hace otra |
+| **Si alguien la ha visto** | Se cambia en el panel por cuarenta letras y números al azar, sin apuntarlos. Lo que ya está conectado sigue conectado |
+
+El 25-12-2026 se siguió una de principio a fin: no aparece en ningún archivo del ordenador ni del servidor, deja de valer en cuanto se cambia, y quien tuviera la buena encontraría el servidor vacío.
+
+### Cuando el móvil se queda fuera
 
 El móvil distingue los dos motivos por los que puede quedarse fuera:
 

@@ -131,7 +131,7 @@ No hay que abrir nada en el ordenador: mientras tu sesión esté abierta, se pon
 **Aquí ya no manda el móvil, sino la ley.** La app y el Enlace valen igual para los datos reales, sin cambiar nada. Lo que falta es tuyo y de FactuDesk:
 
 - [ ] Todo lo que pide FactuDesk [antes de la primera factura real](../../docs/INSTALACION.md#antes-de-la-primera-factura-real): certificado digital, prueba con la AEAT, asesor y puerta de producción
-- [ ] Añadir el móvil y Cloudflare a tu [registro de actividades y a la información para clientes](SEGURIDAD.md#6-protección-de-datos)
+- [ ] Añadir el móvil y Cloudflare a tu registro de actividades y a la información para clientes. [El texto está escrito](../../docs/PROTECCION_DE_DATOS.md#si-usas-el-móvil)
 - [ ] La duda 13 de la [lista para el asesor](../../docs/LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar)
 
 Cuando esté:

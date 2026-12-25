@@ -10,17 +10,25 @@ Qué se protege, de quién y cómo. El formato exacto del cifrado (§3) lo cumpl
 | Un extraño llama a la API | Cada aparato tiene su credencial, de 256 bits al azar. El servidor solo guarda su huella SHA-256 |
 | El móvil hace más de lo que debe | Cada operación de la API dice qué papel la puede usar. Con la credencial del móvil no se puede publicar, borrar ni conectar otros aparatos. **La operación «emitir» no existe** |
 | El servidor devuelve datos manipulados o mezclados | Cada paquete va autenticado con su nombre y su versión, y el `resumen` lleva la suma de todos los demás |
-| El servidor devuelve datos antiguos | El móvil no acepta una versión anterior a la que ya tiene. Siempre se ve de cuándo son los datos |
+| El servidor devuelve datos antiguos | El móvil no cambia lo que enseña por algo que sea a la vez de una versión y de una fecha anteriores, tampoco después de cerrar la app; la fecha la pone el ordenador, dentro de lo cifrado. Lo nuevo se guarda aparte: nadie puede pisar los datos buenos que ya tiene. Siempre se ve de cuándo son |
+| Un dato se estropea en el servidor | El ordenador baja en cada pasada una lista y un PDF, por turnos, y vuelve a subir lo que no esté como lo dejó |
 | Se copia o se repite un cobro que viaja | Va atado a su identificador y al aparato que lo creó. Repetirlo no lo duplica |
-| Se pierde o roban el móvil | La clave de los datos solo se libera con la huella, la cara o el PIN del teléfono, y no se puede sacar de él. Se revoca desde el ordenador ([qué hacer](#7-si-pierdes-el-móvil)) |
+| Se pierde o roban el móvil | La clave de los datos solo se libera con la huella o el PIN del teléfono, y no se puede sacar de él. Se revoca desde el ordenador ([qué hacer](RECUPERACION.md#lo-has-perdido-o-te-lo-han-robado)) |
+| Alguien conecta un móvil a escondidas en tu ordenador | Si FactuDesk tiene PIN, el Enlace lo pide antes de enseñar el código. Al conectar uno dice cuántos hay y cómo se llaman |
 | Otra app del móvil curiosea | Los datos están en la carpeta privada de la app y cifrados. El PDF se comparte solo con la app que se elige, solo para leer y sin dejar copia en claro |
 | La copia automática de Android los sube a Google | Desactivada en esta app, también al cambiar de teléfono |
 | Alguien lee la red | Solo HTTPS. La versión que se instala no admite conexiones sin cifrar |
 | Se ve la pantalla en «Recientes» | La app se oculta en esa vista |
-| Otra app se hace pasar por esta | Android solo instala encima una versión con la misma firma. Quién tiene esa firma, en [INSTALACION](INSTALACION.md#4-compilar-y-firmar-la-app) |
+| El teclado aprende lo que se escribe y lo sube a la nube | La app le pide que no lo haga, en todos sus campos |
+| Otra app se hace pasar por esta | Android solo instala encima una versión con la misma firma. Quién tiene esa firma, en [INSTALACION](INSTALACION.md#4-compilar-y-firmar) |
 | Se cuela un secreto en el repositorio, que es público | Ni claves, ni credenciales, ni la firma de la app están en él. `comprobar_secretos.py` mira en cada cambio todos los archivos y la historia entera; también busca NIF y cuentas que no sean los inventados |
 
-**Lo que no cubre:** un teléfono ya infectado o desbloqueado en manos de otro, y que el proveedor deje de dar servicio. En lo segundo no se pierde nada: se publica en otro sitio.
+### Lo que no cubre
+
+- **Un teléfono infectado, o desbloqueado en manos de otro.** Tampoco impide las capturas de pantalla: la app las permite, para que puedas hacerlas tú. Si usas un asistente que mira la pantalla, ve lo que tú veas.
+- **Un programa malicioso en tu cuenta de Windows.** Puede leer lo mismo que FactuDesk y el Enlace, porque los dos se protegen con esa cuenta. Es el mismo riesgo que ya tiene FactuDesk sin el móvil.
+- **Que alguien fotografíe el código al conectar.** El código caduca en diez minutos, pero **la clave de los datos que lleva dentro, no**. Sola no sirve: hace falta además entrar en el servidor. Si alguien lo ha visto, *He perdido el móvil* la cambia.
+- **Que el proveedor deje de dar servicio.** No se pierde nada: [se publica en otro sitio](RECUPERACION.md#3-el-servidor).
 
 ## 2. Papeles y permisos
 
@@ -72,7 +80,7 @@ Los datos van en JSON (UTF-8) comprimido con gzip. Los PDF, tal cual. Al descomp
 3. La app lo lee, inventa su propia credencial y se registra con el código. Al servidor le manda la huella de la credencial, no la credencial.
 4. El código deja de valer. Si se corta la conexión justo entonces, repetirlo con la misma credencial funciona; con otra, no.
 
-**El QR da acceso a todo mientras vale.** No hay que fotografiarlo ni enseñarlo.
+**No hay que fotografiar el QR ni enseñárselo a nadie** ([por qué](#lo-que-no-cubre)).
 
 El ordenador se da de alta con una **clave de instalación** que se escribe al montar el servidor. Con ella se puede poner un ordenador nuevo en lugar del anterior; entonces se borra todo lo publicado, se desconectan los móviles y se estrena clave.
 
@@ -80,8 +88,8 @@ El móvil distingue los dos motivos por los que puede quedarse fuera:
 
 | Le dicen… | Qué hace |
 |---|---|
-| `DISPOSITIVO_REVOCADO`: lo has desconectado tú | Lo borra **todo**, también los cobros por enviar |
-| `ORDENADOR_SUSTITUIDO`: hay otro ordenador | Borra lo descargado, pero conserva los cobros que apuntaste, cifrados, para enviárselos al nuevo cuando lo conectes. No están en ningún otro sitio |
+| `DISPOSITIVO_REVOCADO`: lo has desconectado tú | Lo borra todo **menos los cobros que no hubieran salido**. Esos se quedan cerrados con la misma protección, dice cuántos son, y se envían si se vuelve a conectar. No están en ningún otro sitio |
+| `ORDENADOR_SUSTITUIDO`: hay otro ordenador | Borra lo descargado, pero conserva los cobros que apuntaste, cifrados, para enviárselos al nuevo cuando lo conectes |
 
 ## 5. En el teléfono
 
@@ -89,14 +97,16 @@ Dos claves en el *Android Keystore*, que no salen del aparato (en su chip de seg
 
 | Clave | Qué protege | Cuándo se puede usar |
 |---|---|---|
-| De los datos | La clave raíz | **Solo después de identificarse** con huella, cara o PIN |
+| De los datos | La clave raíz | **Solo después de identificarse** con la huella o el PIN. También con la cara, en los teléfonos cuya cámara Android da por segura; la del S23, que se sepa, no lo es ⚠ |
 | De la conexión | La dirección y la credencial del servidor | Con la app cerrada también, para enviar cobros en segundo plano |
 
-- Lo descargado se queda en el disco **tal como llega, cifrado**. Se abre en memoria y se olvida al bloquear.
+- Lo descargado se queda en el disco **tal como llega, cifrado**. Se abre en memoria y se olvida al bloquear. Fuera de eso solo hay una lista con los nombres de esos archivos y cuándo se publicaron.
 - El trabajo en segundo plano solo lleva y trae sobres cerrados. No puede leerlos.
-- Hace falta que el móvil tenga bloqueo de pantalla. Si se quita, Android destruye la clave de los datos y hay que volver a conectar. Lo apuntado que no hubiera salido se intenta entregar antes, cerrado; si no se puede, la app dice cuánto se ha perdido.
+- Hace falta que el móvil tenga bloqueo de pantalla. Si se quita, Android destruye la clave de los datos y hay que volver a conectar. Lo apuntado que no hubiera salido va cerrado para el ordenador desde el principio, así que sale igual en cuanto haya conexión. Hasta entonces solo queda eso en el móvil, y la app lo dice.
 - La app no lleva estadísticas de uso, anuncios ni avisos de fallos a terceros. Lo único que pide a la persona es la cámara, para leer el QR, y se puede pegar el código en su lugar. Lo demás se concede al instalar: internet, saber si hay conexión, la huella y poder trabajar en segundo plano.
-- El PDF se comparte desde la memoria, con una dirección que cambia cada vez y solo para la app que se elige. Deja de poder leerse cuando la app se cierra.
+- El PDF se comparte desde la memoria, con una dirección que cambia cada vez y solo para la app que se elige. Deja de poder leerse cuando la app se cierra o se borran los datos.
+- «Borrar los datos de este móvil» los borra en el momento, haya o no conexión. Después avisa al servidor.
+- Lo que esté a medio escribir (una búsqueda, la nota de un cobro) se le entrega a Android al salir de la app, para que siga ahí al volver. Android lo tiene en memoria, no en el disco.
 
 ## 6. Protección de datos
 
@@ -113,14 +123,20 @@ El **responsable del tratamiento es el autónomo**. Quien aloje el servidor es *
 | Registro de actividades (art. 30) | | Añadir el tratamiento cuando empiece |
 | Compartir la factura en formato electrónico | La app avisa si no consta que el cliente lo acepte (Reglamento de facturación, art. 9.2) | |
 
-**Qué puede ver quien aloja el servidor:** cuántos paquetes, PDF y cobros hay, su tamaño y su fecha, y desde qué dirección de internet se conectan los aparatos. No ve nombres, importes ni conceptos.
+**Qué puede ver quien aloja el servidor:** cuántos paquetes, PDF y cobros hay, su tamaño y su fecha; que los paquetes se llaman `clientes` o `facturas-2027`, y su versión; y desde qué dirección de internet se conectan los aparatos. No ve nombres, importes, conceptos ni cómo se llama tu móvil.
+
+**Qué queda escrito en cada sitio:**
+
+| | Datos | Registros |
+|---|---|---|
+| **Servidor** | Todo cifrado con una clave que no tiene | Ninguno: los de Cloudflare están apagados. Solo quedan sus cuentas de cuántas peticiones hubo y cuánto tardaron |
+| **Ordenador, carpeta del Enlace** | La clave, la credencial y los cobros del último año, protegidos por tu cuenta de Windows | Los fallos, sin nombres, importes ni direcciones |
+| **Móvil** | Los paquetes, los PDF y los cobros, cifrados | La app no escribe nada en el registro de Android. Las bibliotecas que lleva anotan cosas suyas; en cada cambio se comprueba, con la app instalada, que ahí no sale ningún dato |
+
+El **IBAN** no se publica como dato, pero si lo pones en tus facturas está dentro del PDF, cifrado como todo lo demás.
 
 **Conservación legal de las facturas:** los originales siguen en el ordenador. Lo del servidor y lo del móvil son copias de consulta.
 
 ## 7. Si pierdes el móvil
 
-1. **Desde el ordenador**, desconéctalo con el Enlace. Deja de poder entrar en ese momento, se cambia la clave y se publica todo de nuevo. Si el teléfono perdido se conecta, borra sus datos.
-2. **Sin el ordenador a mano**, [para el servicio](ALOJAMIENTO.md#4-cómo-está-montado-y-cómo-se-maneja) desde el panel de Cloudflare. El móvil perdido no podrá bajar nada nuevo.
-3. Bórralo a distancia con *SmartThings Find* de Samsung o *Encontrar mi dispositivo* de Google.
-
-Lo que ya tuviera descargado sigue cifrado, y solo se abre con tu huella, tu cara o tu PIN. Si alguien conociera el PIN, sería una brecha de datos: [qué hacer](../../docs/PROTECCION_DE_DATOS.md#si-se-pierden-o-se-filtran-datos).
+Los pasos, y qué pasa con los cobros que tuviera, están en [RECUPERACION](RECUPERACION.md#lo-has-perdido-o-te-lo-han-robado). Lo descargado sigue cifrado y solo se abre con tu huella o tu PIN. Si alguien conociera el PIN, sería una brecha de datos: [qué hacer](../../docs/PROTECCION_DE_DATOS.md#si-se-pierden-o-se-filtran-datos).

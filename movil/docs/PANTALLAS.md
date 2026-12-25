@@ -11,7 +11,7 @@ Para resolver de pie, delante de un cliente, lo que hoy obliga a volver a casa: 
 1. **Consulta y cobra. No factura.** No hay botones apagados ni opciones a medias. Quien busque cómo hacer una factura lee «Las facturas se hacen en el ordenador».
 2. **Siempre dice de cuándo son los datos:** «Datos del ordenador: hoy, 18:40».
 3. **Funciona sin conexión** con lo último que descargó.
-4. Se abre con la huella, la cara o el PIN del móvil.
+4. Se abre con la huella o el PIN del móvil. Con la cara, solo en los que Android da por seguros.
 5. Respeta el tamaño de letra, el tema oscuro y TalkBack. Nada que pulsar mide menos de 48 dp ni queda debajo de los botones del teléfono o de la cámara. Con el móvil tumbado, las secciones pasan de abajo a la izquierda, para que quepa la lista. Ninguna situación se distingue solo por el color.
 
 ## 2. Recorrido
@@ -39,7 +39,7 @@ flowchart LR
 | **Clientes** | Quién debe y cuánto. Buscar. Llamar, escribir o ver su dirección en el mapa |
 | **Presupuestos** | Esperando respuesta, aceptados, facturados y rechazados. Su PDF |
 | **Estadísticas** | Año contra año, mes a mes, mejores clientes, IVA y retenciones por trimestre, y cuánto se tarda en cobrar |
-| **Cobros del móvil** | Los que están por llegar, los apuntados y los que el ordenador no tiene claros, con su pregunta |
+| **Cobros del móvil** | Los que están por llegar, los apuntados y los que el ordenador no tiene claros, con su pregunta. También los que preguntó a otro móvil |
 | **Ajustes** | Conexión, bloqueo, tema, borrar los datos de este móvil, privacidad y licencias |
 
 | Inicio | Estadísticas | Una duda del ordenador |
@@ -58,7 +58,7 @@ Son capturas de las pruebas, con datos inventados. Las demás, también en oscur
 | Sin conexión | «Sin conexión. Estos datos son de ayer, 20:30» |
 | El servidor gratuito ha gastado lo de hoy | «El servidor gratuito ha llegado a su límite de hoy. Vuelve solo a las 2:00. Lo que apuntes se guarda y se enviará entonces» |
 | El ordenador lleva días apagado | «El ordenador lleva 8 días sin conectarse. Puede faltar lo último» |
-| Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos». Si algo no había salido, lo dice |
-| No cabe en el teléfono | «No se ha podido guardar: el teléfono no tiene espacio libre» |
+| Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos». Si algo no había salido, dice cuánto, que se guarda cerrado y que se enviará al volver a conectar |
+| No se puede guardar | «No se ha podido guardar. Mira si el teléfono tiene espacio libre e inténtalo otra vez» |
 | Datos de ejemplo | Una banda fija: «Datos de ejemplo: nada de esto es real» |
 | El cliente no ha aceptado factura electrónica | «No consta que acepte recibirla en formato electrónico. ¿La compartes de todas formas?» |

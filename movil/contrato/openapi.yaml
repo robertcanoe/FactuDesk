@@ -8,7 +8,7 @@ info:
     Cualquier operación puede contestar también 500 (ERROR_INTERNO), 503 (LIMITE_DIARIO, con Retry-After) y, si guarda algo, 507 (SIN_SITIO).
 servers:
   - url: https://{servidor}
-    variables: { servidor: { default: buzon.example, description: Cloudflare Workers, plan gratuito. Todavía no se ha desplegado } }
+    variables: { servidor: { default: buzon.example, description: En Cloudflare Workers, plan gratuito. La dirección no se publica } }
 security: [{ credencial: [] }]
 
 paths:
@@ -18,7 +18,7 @@ paths:
       summary: Si el servidor está en marcha y qué versión del contrato habla
       security: []
       responses:
-        '200': { description: En marcha, content: { application/json: { schema: { $ref: '#/components/schemas/Estado' }, example: { servicio: factudesk-movil, api: 1, version: 0.2.1 } } } }
+        '200': { description: En marcha, content: { application/json: { schema: { $ref: '#/components/schemas/Estado' }, example: { servicio: factudesk-movil, api: 1, version: 0.2.2 } } } }
 
   /v1/alta:
     post:
@@ -85,7 +85,7 @@ paths:
                 codigo: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: 128 bits al azar }
                 id: { $ref: '#/components/schemas/Id' }
                 huella: { $ref: '#/components/schemas/Huella' }
-                nombre: { type: string, contentEncoding: base64, maxLength: 684, description: 'Nombre del móvil, en un sobre cifrado' }
+                nombre: { type: string, contentEncoding: base64, maxLength: 680, description: 'Nombre del móvil, en un sobre cifrado' }
             example: { codigo: CCCCCCCCCCCCCCCCCCCCCC, id: AAAAAAAAAAAAAAAAAAAAAA, huella: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB, nombre: RkRNMQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA }
       responses:
         '200': { $ref: '#/components/responses/Aparato' }
@@ -272,6 +272,7 @@ paths:
     put:
       operationId: dejarOperacion
       summary: El móvil deja un cobro. Repetirlo no crea otro
+      description: Hasta 8.192 bytes. Si el móvil ya tiene mil sin recoger, contesta 507 (SIN_SITIO), y las demás esperan en él.
       parameters: [{ $ref: '#/components/parameters/Suma' }]
       requestBody: { $ref: '#/components/requestBodies/Sobre' }
       responses:

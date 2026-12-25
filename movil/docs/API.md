@@ -47,7 +47,7 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 | Código | Estado | Qué hace la app o el Enlace |
 |---|---|---|
 | `SIN_CREDENCIAL`, `CREDENCIAL_NO_VALIDA` | 401 | «El servidor no reconoce este móvil». **No borra nada:** puede ser un fallo del servidor. Se puede volver a conectar |
-| `DISPOSITIVO_REVOCADO` | 401 | Lo han desconectado a propósito: borra sus datos |
+| `DISPOSITIVO_REVOCADO` | 401 | Lo han desconectado a propósito: borra sus datos, menos los cobros que no hubieran salido |
 | `ORDENADOR_SUSTITUIDO` | 401 | Hay otro ordenador en lugar del anterior. Borra lo descargado, pero **conserva los cobros apuntados** para enviárselos al nuevo cuando se vuelva a conectar |
 | `SIN_PERMISO` | 403 | No debería pasar: sería un error de programación |
 | `NO_EXISTE` | 404 | Un PDF que no se ha subido: «Está en el ordenador» |
@@ -59,8 +59,8 @@ Siempre con la misma forma, y con un `codigo` que los programas entienden:
 | `PETICION_NO_VALIDA` | 400 | No debería pasar: sería un error de programación |
 | `DEMASIADAS_PETICIONES` | 429 | Espera lo que diga `Retry-After` |
 | `SIN_PREPARAR`, `ERROR_INTERNO` | 503, 500 | Lo intenta más tarde |
-| `LIMITE_DIARIO` | 503 | Se ha gastado lo gratuito de hoy. No insiste: espera lo que diga `Retry-After`, que es hasta las 00:00 UTC, y dice a qué hora vuelve |
-| `SIN_SITIO` | 507 | No caben más PDF. Las listas y los cobros, que ocupan poquísimo, siguen adelante |
+| `LIMITE_DIARIO` | 503 | Se ha gastado lo gratuito de hoy. No insiste: espera lo que diga `Retry-After`, y dice a qué hora vuelve. Es hasta las 00:00 UTC; si acaban de dar, cinco minutos, porque Cloudflare puede tardar en ponerlo a cero |
+| `SIN_SITIO` | 507 | No caben más PDF. Las listas y los cobros, que ocupan poquísimo, siguen adelante. También si un móvil tiene mil operaciones sin recoger: las demás esperan en él |
 
 Cuando se agotan las peticiones del día no llega a contestar el servidor, sino Cloudflare: 429 con `error_code: 1027`, si se le piden los errores con `Accept: application/problem+json`, o solo con el texto `error code: 1027`. La app y el Enlace entienden las dos formas y las tratan igual que `LIMITE_DIARIO`.
 
@@ -70,6 +70,7 @@ Cuando se agotan las peticiones del día no llega a contestar el servidor, sino 
 |---|---|
 | Un paquete o un PDF | 500 KB |
 | Una operación | 8 KB |
+| Operaciones sin recoger de cada móvil | 1.000 |
 | Móviles conectados a la vez | 5 |
 | Códigos de emparejamiento vivos | 5 |
-| Intentos fallidos desde una misma dirección | 20 cada 10 minutos |
+| Intentos fallidos desde una misma dirección | 20 cada 10 minutos. A quien tiene una credencial que vale no le afecta |

@@ -2,7 +2,7 @@
 
 App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. **También con el ordenador apagado y sin conexión.** No hace facturas.
 
-> **Versión 0.9.1: hecha y probada, sin estrenar.** Se instala y se usa con datos de ejemplo. El [servidor](docs/ALOJAMIENTO.md) está montado en Cloudflare, gratis, y también con datos de ejemplo. No está unida a ningún ordenador: FactuDesk 1.0 está [pendiente de validar](../docs/TODO.md#ahora) en el ordenador del usuario. Es para uso propio de su autor y no se publica en ninguna tienda.
+> **App 0.9.2, Enlace 0.3.0 y servidor 0.2.2: hechos, [auditados](docs/AUDITORIA.md) y sin estrenar.** El servidor está montado en Cloudflare, gratis y sin datos de nadie. Todo espera a que el usuario tenga su ordenador con Windows, donde también tiene que [validar FactuDesk 1.0](../docs/TODO.md#ahora). Ese día se sigue la **[GUIA](docs/GUIA.md)**. Es para uso propio de su autor y no se publica en ninguna tienda.
 
 ## Qué hay aquí
 
@@ -15,12 +15,15 @@ App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos,
 
 | Documento | Qué contiene |
 |---|---|
+| **[GUIA](docs/GUIA.md)** | **De un Windows recién puesto al primer cobro desde el Galaxy S23**, y qué falta por comprobar ese día |
+| [MANUAL](docs/MANUAL.md) | Cómo se usa la app |
+| [RECUPERACION](docs/RECUPERACION.md) | Cuando algo se pierde, se rompe o se cambia: el móvil, el ordenador, el servidor o la cuenta. Qué pasa con cada cobro |
+| [INSTALACION](docs/INSTALACION.md) | Actualizar sin perder nada, quitarlo, y crear y firmar los archivos |
+| [SEGURIDAD](docs/SEGURIDAD.md) | Riesgos, permisos, cifrado y protección de datos |
+| [AUDITORIA](docs/AUDITORIA.md) | Qué encontró la revisión independiente y qué se hizo con ello |
+| [ALOJAMIENTO](docs/ALOJAMIENTO.md) | Dónde vive el servidor, por qué no puede costar dinero y cómo se maneja |
 | [ARQUITECTURA](docs/ARQUITECTURA.md) | Las piezas, cómo se sincronizan, los conflictos y la compatibilidad con la 1.0 |
 | [API](docs/API.md) | Las operaciones, sus reglas y sus errores |
-| [SEGURIDAD](docs/SEGURIDAD.md) | Riesgos, permisos, cifrado y protección de datos |
-| [ALOJAMIENTO](docs/ALOJAMIENTO.md) | Dónde vive el servidor, por qué no puede costar dinero y cómo se maneja |
-| [MANUAL](docs/MANUAL.md) | Cómo se usa la app |
-| [INSTALACION](docs/INSTALACION.md) | Instalarla en el Samsung, ponerla en marcha, quitarla y firmarla |
 | [PANTALLAS](docs/PANTALLAS.md) | Qué se ve en cada una |
 | [PLAN](docs/PLAN.md) | Fases, criterios de aceptación, pruebas y qué falta |
 

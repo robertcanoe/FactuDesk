@@ -1,81 +1,81 @@
-# Instalar la app y ponerla en marcha
+# Instalar, actualizar y quitar
 
-La primera parte se puede hacer hoy, solo con el móvil. La segunda necesita un ordenador con Windows, FactuDesk 1.0 [validado](../../docs/TODO.md#ahora) y la clave del [servidor](ALOJAMIENTO.md), que ya está montado.
+Para ponerlo todo en marcha por primera vez, desde un Windows recién puesto, sigue la **[GUIA](GUIA.md)**. Aquí está lo de después: versiones nuevas, quitarlo, y cómo se crean los archivos.
 
-## 1. Instalarla en el Galaxy S23
+## 1. Los archivos, y cómo saber que son los buenos
 
-Necesitas el archivo `FactuDeskMobile-0.9.1.apk`. **No está en este repositorio**, que es público, ni en ninguna tienda. Vale para Android 9 o posterior; el S23 salió con Android 13 y ya tiene Android 17.
+| Archivo | Qué es |
+|---|---|
+| `FactuDeskEnlace-win-Setup.exe` | El Enlace, para el ordenador: Windows 11 de 64 bits y unos 250 MB. No pide permisos de administrador ni instalar nada más |
+| `FactuDeskMobile-0.9.2.apk` | La app. Vale para Android 9 o posterior; el S23 salió con Android 13 y ya tiene Android 17 |
 
-1. **Guarda el archivo en el móvil** y ábrelo desde *Mis archivos* → *Descargas*.
-2. Si dice que lo impide el **[Bloqueador automático](https://www.samsung.com/es/support/mobile-devices/protege-tu-dispositivo-galaxy-con-la-nueva-funcion-auto-blocker/)** de Samsung: *Ajustes → Seguridad y privacidad → Bloqueador automático*, y desactívalo. Solo deja instalar desde las tiendas.
-3. Android dirá que esa app no puede instalar otras. Toca **Ajustes**, activa el permiso para esa fuente, vuelve atrás y sigue.
-4. Si *Play Protect* avisa de que no conoce al desarrollador, es verdad: eres tú. **Más detalles → Instalar de todas formas**.
-5. **Al terminar, deja las protecciones como estaban:** vuelve a activar el Bloqueador y quita el permiso del paso 3.
-6. **Para que los cobros salgan aunque no abras la app**, sácala de las que Samsung «duerme»: *Ajustes → Batería → Límites de uso en segundo plano*, y añade FactuDesk a la lista de las que [nunca se suspenden](https://ushl.samsung.com/co/support/mobile-devices/sleeping-apps-on-your-galaxy-phone).
+**No están en este repositorio**, que es público, ni en ninguna tienda. Cada entrega dice su suma SHA-256, y se comprueba así:
 
-Los nombres exactos de los menús cambian según la versión de One UI. En emuladores de Android 9, 14, 16 y 17 se instala y funciona; el de Android 17, con la pantalla del S23. ⚠ En un Samsung de verdad no se ha podido probar.
-
-Ábrela y toca **«Probar con datos de ejemplo»**.
-
-**Comprobar que el archivo es el bueno.** Cada entrega dice su suma SHA-256 y la de su firma. En el ordenador:
-
-```text
-certutil -hashfile FactuDeskMobile-0.9.1.apk SHA256
+```powershell
+Get-FileHash .\FactuDeskEnlace-win-Setup.exe, .\FactuDeskMobile-0.9.2.apk | Format-List
 ```
 
-### Qué mirar en tu móvil
+## 2. Actualizar
 
-Es lo que no se ha podido comprobar aquí:
+**Regla única: se instala encima. Nunca se desinstala antes.** Desinstalar la app borra los cobros que no hubieran salido del móvil.
 
-- [ ] Se instala, y se ve bien con tu tamaño de letra y con el tema oscuro
-- [ ] Los datos de ejemplo se abren, y una factura se marca como cobrada en dos toques
-- [ ] El PDF se ve bien, y se comparte por WhatsApp y por correo
-- [ ] Las listas y los cambios de pantalla van fluidos
-- [ ] Con el móvil tumbado, el agujero de la cámara no tapa nada
-- [ ] Al conectarla, pide la huella, y la cámara lee el código
+Por orden, si hay de los tres: **primero el servidor, después el Enlace y al final la app.** Mezclar versiones unos días no estropea nada. Si algún día cambiara el formato de los datos, la app diría que hay que actualizarla y no enseñaría nada a medias.
 
-### Actualizarla
+### El Enlace
 
-Abre el archivo nuevo encima. Conserva los datos **solo si lleva la misma firma**. Con otra, Android no la deja instalar: habría que quitarla antes, y volver a conectarla.
+1. Haz una copia en FactuDesk: Configuración → Copias de seguridad → «Hacer copia ahora».
+2. Cierra la ventana del Enlace, si está abierta, y haz doble clic en el instalador nuevo.
+3. Abre *FactuDesk Enlace*. Arriba tiene que poner la versión nueva, tu servidor, «Se pone al día solo» y tu móvil conectado.
 
-**De momento se instala así, con el archivo, que es gratis (D-19).** Antes de que acabe 2027 cambiará: Google va a exigir en todo el mundo que las apps de fuera de su tienda estén registradas. Las opciones están en [ARCHITECTURE §16.8](../../docs/ARCHITECTURE.md#168-la-app-en-el-samsung). Alguna cuesta dinero, así que se decidirá entonces.
+Conserva la conexión, la clave, el móvil y la tarea que lo pone al día. Lo que recuerda está en otra carpeta que el instalador no toca. **Un cobro que esté de camino llega igual, y una sola vez:** se prueba en cada cambio, en Windows.
 
-## 2. Ponerla en marcha con tus datos
+### La app
 
-**Nada de esto se ha hecho todavía.** Por orden:
+1. Abre la app con conexión, y espera a que Inicio no diga «por llegar al ordenador». Aunque quedara alguno, no se perdería.
+2. Abre el `.apk` nuevo en el móvil, igual que la [primera vez](GUIA.md#instalarla), o [por el cable](GUIA.md#si-android-no-la-deja-instalar-por-el-cable). Android preguntará si quieres **actualizar**.
+3. Ábrela con la huella. Siguen tus datos y no hay que volver a conectarla.
 
-### 2.1 El servidor
+Si Android dice que **no se puede actualizar** o que hay un conflicto con otra, el archivo no lleva la misma firma. **No la desinstales:** ese archivo no es el bueno.
 
-Ya está [montado en tu cuenta de Cloudflare](ALOJAMIENTO.md), gratis y vacío de datos reales. Falta ponerle una **clave de instalación** que solo conozcas tú: [cómo se hace](ALOJAMIENTO.md#4-cómo-está-montado-y-cómo-se-maneja). Guárdala donde guardas las hojas de recuperación. La dirección (`https://…workers.dev`) está en el panel de Cloudflare.
+### El servidor
 
-### 2.2 El Enlace, en el ordenador de FactuDesk
+No hace falta entrar en Cloudflare. [Se publica](ALOJAMIENTO.md#4-cómo-está-montado-y-cómo-se-maneja) sin parar el servicio y conservando los datos, la clave y la dirección. Si cambia su base de datos, lo hace él solo la primera vez que alguien lo llama.
 
-Con la misma cuenta de Windows con la que usas FactuDesk, doble clic en `FactuDeskEnlace-win-Setup.exe`. No pide permisos de administrador ni hay que instalar nada más. Como tampoco lleva una firma comprada, Windows avisa igual que con [FactuDesk](../../docs/INSTALACION.md#instalar).
+### No se vuelve atrás
 
-Al terminar se abre solo y lleva de la mano, en cuatro pasos: la dirección del servidor, la clave de instalación (la crea él y la deja copiada para pegarla en Cloudflare), que se ponga al día solo cada 15 minutos, y el QR para el móvil. Se puede cerrar en cualquiera y volver a abrirlo desde el menú Inicio, donde se llama **FactuDesk Enlace**. Después de la primera vez es un menú.
+Si una versión sale mal, se arregla con otra más nueva. Android no deja instalar una app más antigua encima, y desinstalarla para ponerla borraría los cobros que no hubieran salido.
 
-Si no tienes el instalador, lo crea `dotnet run movil/enlace/publicar.cs`, con el [SDK de .NET 10](https://dotnet.microsoft.com/download). Como el de FactuDesk, no se publica en ningún sitio.
+### En 2027 cambia cómo se instala la app
 
-**Haz antes una copia de seguridad en FactuDesk**, y empieza con la [edición de pruebas](../../docs/INSTALACION.md#dos-ediciones). Si tienes las dos ediciones, añade `--edicion pruebas` o `--edicion real`.
+Google va a [exigir en todo el mundo](https://developer.android.com/developer-verification) que las apps de fuera de su tienda estén registradas, y esta no lo está. No ha dicho qué día en España. Leído en sus [preguntas frecuentes](https://developer.android.com/developer-verification/guides/faq) el 25-12-2026, para instalarla o actualizarla quedan dos caminos gratuitos y sin registro:
 
-Todo lo del menú se puede hacer también escribiendo órdenes: `FactuDeskEnlace ayuda` las explica. El programa está en `%LOCALAPPDATA%\FactuDeskEnlace\current`.
+- **[El cable](GUIA.md#si-android-no-la-deja-instalar-por-el-cable)**, desde un ordenador. Sin esperas.
+- **El procedimiento avanzado** del propio Android: se activa una sola vez en el móvil, y pide reiniciarlo y esperar un día.
 
-### 2.3 Antes de usarla con clientes de verdad
+Las demás opciones, en [ARCHITECTURE §16.8](../../docs/ARCHITECTURE.md#168-la-app-en-el-samsung).
 
-- [ ] FactuDesk 1.0 validado por ti y con su [puerta de producción](../../docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción) superada
-- [x] Contrato de encargado con quien aloja el servidor, y región en la UE ([detalles](ALOJAMIENTO.md#3-los-datos))
-- [ ] El tratamiento, en tu registro de actividades, y el encargado, en la información a tus clientes ([qué falta](SEGURIDAD.md#6-protección-de-datos))
-- [ ] La duda 13 de la [lista para el asesor](../../docs/LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar)
-- [ ] Unos días con la edición de pruebas: cobros sin cobertura, con el ordenador apagado y desde los dos sitios a la vez
-
-## 3. Quitarla
+## 3. Quitarlo
 
 - **Del móvil:** Ajustes de la app → «Borrar los datos de este móvil», y desinstálala.
-- **Del ordenador:** en FactuDesk Enlace, «Borrar lo publicado y desactivar el Enlace». Después, *Configuración → Aplicaciones → Aplicaciones instaladas → FactuDesk Enlace → Desinstalar*, y borra la carpeta `%LOCALAPPDATA%\FactuDeskEnlaceDatos`. **FactuDesk no nota nada:** los cobros que apuntaste desde el móvil siguen en él.
+- **Del ordenador:** *FactuDesk Enlace → 5*, «Borrar lo publicado y desactivar el Enlace». Antes de borrar recoge los cobros que hubiera. Después, *Configuración → Aplicaciones → Aplicaciones instaladas → FactuDesk Enlace → Desinstalar*, y borra la carpeta `%LOCALAPPDATA%\FactuDeskEnlaceDatos`.
 
-## 4. Compilar y firmar la app
+**FactuDesk no nota nada.** Los cobros que apuntaste desde el móvil siguen en él.
 
-Para quien la desarrolla. Cómo se compila y se prueba, en [android/README](../android/README.md).
+## 4. Compilar y firmar
+
+Para quien lo desarrolla. Cómo se prueba cada parte, en [android/README](../android/README.md) y [enlace/README](../enlace/README.md).
+
+### El Enlace
+
+```text
+dotnet run movil/enlace/publicar.cs
+```
+
+Hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download). El instalador queda en `publicado/enlace`. Compilado dos veces desde el mismo punto sale idéntico, también en Linux. Sin firma comprada, Windows avisa igual que con [FactuDesk](../../docs/INSTALACION.md#instalar).
+
+La versión está en `movil/enlace/Directory.Build.props`.
+
+### La app
 
 **La firma es lo que demuestra a Android que una versión nueva es de quien hizo la anterior.** Quien la tenga puede hacer una app que se instale encima de la tuya. No está en el repositorio ni debe estarlo.
 

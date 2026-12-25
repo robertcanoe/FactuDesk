@@ -16,13 +16,13 @@ Para salir: Ajustes → **«Salir de los datos de ejemplo»**.
 
 ## Conectarla con tu ordenador
 
-Antes hay que [ponerlo en marcha](INSTALACION.md#2-ponerla-en-marcha-con-tus-datos) en el ordenador.
+La primera vez, con la [GUIA](GUIA.md). Para conectar otro móvil:
 
-1. En el ordenador, escribe `FactuDeskEnlace emparejar`. Sale un código QR.
+1. En el ordenador, *FactuDesk Enlace → 2*, «Conectar un móvil». Sale un código QR.
 2. En el móvil, **«Conectar con el ordenador»**, y apunta la cámara al código.
 3. Pon la huella, o el PIN. Desde ahora la app se abre así.
 
-El código vale diez minutos y para un solo móvil. **No le hagas una foto ni se lo enseñes a nadie:** mientras vale, da acceso a todas tus facturas.
+El código vale diez minutos y para un solo móvil. **No le hagas una foto ni se lo enseñes a nadie:** lleva la clave de todas tus facturas. Si alguien lo ha visto, elige «He perdido el móvil» y vuelve a conectar.
 
 ## Quién te debe
 
@@ -42,13 +42,14 @@ No importa si no hay cobertura o el ordenador está apagado. Se queda guardado e
 
 ### Cuando el ordenador pregunta
 
-Si algo no le cuadra, no cambia ningún importe: te lo pregunta. En Inicio aparece un aviso, y se contesta con un toque.
+Si algo no le cuadra, no cambia ningún importe: te lo pregunta. En Inicio aparece un aviso, y se contesta con un toque. Si tienes más de un móvil, desde cualquiera.
 
 | Pregunta | Qué ha pasado |
 |---|---|
 | ¿Es el mismo cobro? | Ya hay uno igual, apuntado en el ordenador o desde otro móvil. Si es el mismo, se descarta y no se cobra dos veces |
 | Es más de lo que se debe | La factura se cobró o se corrigió entretanto |
 | La factura se corrigió | Puedes pasar el cobro a la factura nueva |
+| No se puede cobrar | La factura se anuló, o ya no está en el ordenador |
 
 ## Mandar una factura otra vez
 
@@ -56,12 +57,11 @@ En la factura, **«Compartir»**, y elige WhatsApp, el correo o lo que uses. Va 
 
 Las últimas facturas y las que están sin cobrar se pueden ver sin cobertura. Las más antiguas se descargan al abrirlas.
 
-## Si pierdes el móvil
+## Si pierdes el móvil, lo cambias o se rompe algo
 
-1. **En el ordenador**, `FactuDeskEnlace desconectar`. El móvil deja de poder entrar y borra los datos en cuanto se conecte.
-2. Bórralo a distancia con *SmartThings Find*, de Samsung, o *Encontrar mi dispositivo*, de Google.
+En el ordenador, *FactuDesk Enlace → 3*, «He perdido el móvil»: deja de poder entrar en ese momento, y borra tus datos en cuanto se conecte. Lo que tuviera está cifrado y solo se abre con tu huella o tu PIN.
 
-Lo que tuviera está cifrado y solo se abre con tu huella o tu PIN. Más en [Seguridad](SEGURIDAD.md#7-si-pierdes-el-móvil).
+Los pasos para cada caso, y qué pasa con los cobros que llevara, en [RECUPERACION](RECUPERACION.md).
 
 ## Si algo no va
 
@@ -69,10 +69,12 @@ Lo que tuviera está cifrado y solo se abre con tu huella o tu PIN. Más en [Seg
 |---|---|
 | «Sin conexión» | Nada. Puedes seguir usándola: se pondrá al día sola |
 | «El servidor gratuito ha llegado a su límite de hoy» | Nada. Vuelve solo a la hora que dice, y lo que apuntes se guarda y se enviará entonces. No cuesta dinero |
-| Un cobro tarda en llegar | Abre la app con conexión. Samsung «duerme» las que se usan poco para ahorrar batería: [sácala de esa lista](INSTALACION.md#1-instalarla-en-el-galaxy-s23) |
-| «El ordenador lleva 8 días sin conectarse» | Enciéndelo un rato. Si ya lo está, escribe en él `FactuDeskEnlace estado` |
+| Un cobro tarda en llegar | Abre la app con conexión. Samsung «duerme» las que se usan poco para ahorrar batería: [sácala de esa lista](GUIA.md#dejar-el-móvil-preparado) |
+| «El ordenador lleva 8 días sin conectarse» | Enciéndelo un rato. Si ya lo está, abre en él *FactuDesk Enlace*: dice qué pasa |
+| «El programa del ordenador es más nuevo que esta app» | [Instala la versión nueva](INSTALACION.md#la-app) encima, sin quitar esta |
 | «El servidor no reconoce este móvil» | Ajustes → «Volver a conectar», con un código nuevo |
-| «Este móvil ya no está conectado» | Se desconectó desde el ordenador. Conéctalo otra vez |
-| «Hay un ordenador nuevo en lugar del anterior» | Conéctala con el nuevo. Lo que hubieras apuntado se le envía |
-| «Se ha quitado el bloqueo de pantalla» | Ponle otra vez huella o PIN al teléfono, y vuelve a conectarla |
-| «El almacén de claves del teléfono no responde» | Vuelve a intentarlo. Si sigue igual, reinicia el teléfono. No se ha perdido nada |
+| «Este móvil ya no está conectado» | Se desconectó desde el ordenador. Conéctalo otra vez: si quedaba algún cobro sin enviar, sigue ahí y sale entonces |
+| «Hay un ordenador nuevo en lugar del anterior» | Si has cambiado tú de ordenador, conéctala con el nuevo: lo que hubieras apuntado se le envía. **Si no has sido tú, no la conectes** y [mira tu cuenta de Cloudflare](RECUPERACION.md#la-cuenta-de-cloudflare) |
+| «… que apuntaste con el ordenador anterior no se ha podido recuperar» | Se quitó el bloqueo de pantalla antes de conectar con el nuevo. Repasa en FactuDesk los cobros de esos días |
+| «Se ha quitado el bloqueo de pantalla» | Ponle otra vez huella o PIN al teléfono, y vuelve a conectarla. Si dice que lo último aún no ha salido del móvil, dale conexión: saldrá solo |
+| «El almacén de claves del teléfono no responde» | Vuelve a intentarlo. Si sigue igual, reinicia el teléfono. Si ni así, borra los datos de este móvil y vuelve a conectarlo |

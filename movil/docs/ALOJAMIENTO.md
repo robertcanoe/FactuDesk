@@ -13,7 +13,7 @@ El usuario prefiere que el servicio **se pare** antes que pagar. Lo garantizan, 
 | **La cuenta no tiene tarjeta** | Sin forma de pago no se puede contratar nada: Cloudflare la [exige](https://developers.cloudflare.com/billing/get-started/create-billing-profile/) para cualquier compra |
 | **El plan gratuito se para solo** | Al llegar a un límite da error hasta las 00:00 UTC. No pasa a otro plan: [el de pago](https://developers.cloudflare.com/workers/platform/pricing/) hay que comprarlo a mano |
 | **La configuración es una lista cerrada** | Una prueba automática falla si alguien añade a [`wrangler.jsonc`](../servidor/wrangler.jsonc) cualquier otro servicio, aunque sea sin querer |
-| **Publicar comprueba antes la cuenta** | Pide un ajuste que Cloudflare solo admite en el plan de pago. Si lo admite, si R2 está activado o si hay cualquier suscripción de pago, **no sube nada** |
+| **Publicar comprueba antes la cuenta, y después lo que ha quedado** | Pide un ajuste que Cloudflare solo admite en el plan de pago. Si lo admite, o si R2 está activado, **no sube nada**. Tampoco si ve una suscripción de pago, cuando tiene permiso para mirarlo. Al acabar vuelve a leer la configuración: si hay algo de más, lo dice |
 | **La app y el Enlace no insisten** | Al llegar al límite esperan y dicen a qué hora vuelve. Lo apuntado queda guardado |
 
 **Qué no hay que tocar en el panel de Cloudflare:** ni añadir una tarjeta, ni «Workers Paid», ni «Enable» o «Upgrade», ni R2, ni comprar un dominio. Nada de eso hace falta. Si algún día se quisiera, primero se decide.
@@ -25,18 +25,20 @@ Leídos en la documentación de Cloudflare el 24-12-2026: [Workers](https://deve
 
 | Límite al día | Plan gratuito | Un día normal | El primero, publicándolo todo | Un día imposible |
 |---|---|---|---|---|
-| Peticiones | 100.000 | 0,4 % | 2,7 % | 17,7 % |
-| Filas leídas | 5.000.000 | 1,6 % | 3,9 % | 6,4 % |
-| Filas escritas | 100.000 | 0,2 % | 4,1 % | 11,1 % |
+| Peticiones | 100.000 | 0,8 % | 3,6 % | 19,2 % |
+| Filas leídas | 5.000.000 | 3,3 % | 7,9 % | 10,4 % |
+| Filas escritas | 100.000 | 0,2 % | 4,2 % | 11,9 % |
 
 *Un día normal:* el ordenador encendido diez horas y la app abierta una. *Un día imposible:* todo encendido 24 horas, cinco móviles y cambios cada cuarto de hora.
 
 | Otros límites | Plan gratuito | Uso |
 |---|---|---|
 | Tamaño de la base de datos | 500 MB | 157 MB con dos mil PDF. El Enlace no pasa de la mitad: si no caben todos, deja los más recientes |
-| Cálculo por petición | 10 ms, con [algo de margen](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) de vez en cuando | Medido por Cloudflare en el servidor de verdad: 2 ms lo normal, 2,4 al guardar un PDF de 60 KB y 7,2 al guardar 500 KB, que es el máximo que se admite |
+| Cálculo por petición | 10 ms, con [algo de margen](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) de vez en cuando | Medido por Cloudflare en el servidor de verdad: 2 ms lo normal, 2,4 al guardar un PDF de 60 KB, 3,6 al listar mil y 7,2 al guardar 500 KB, que es el máximo que se admite. La primera petición después de un rato puede pasar de 10, y nunca ha fallado |
 
-Una factura en PDF ocupa unos 60 KB; con el logotipo más pesado que admite FactuDesk, 335. Las facturas de un año, con mil de cinco líneas, 170.
+Una factura en PDF ocupa unos 60 KB; con el logotipo más pesado que admite FactuDesk, 335. Las facturas de un año, con mil de cinco líneas, 170: como no pueden pasar de 500, **hay sitio para unas dos mil facturas al año**. Con más, el Enlace lo diría y habría que partirlas.
+
+En la documentación de Cloudflare no se ha encontrado ninguna norma que borre lo que lleva tiempo sin usarse. Se puede dejar montado hasta que haya ordenador.
 
 ### Qué pasa al llegar a uno
 
@@ -48,6 +50,12 @@ Una factura en PDF ocupa unos 60 KB; con el logotipo más pesado que admite Fact
 | Espacio | El servidor, con `SIN_SITIO` | Algún PDF no está en el móvil. Las cifras y los cobros, sí |
 
 Un desconocido que encontrara la dirección podría agotar las peticiones de un día llamando cien mil veces. No vería nada ni costaría nada: el servicio volvería a medianoche.
+
+### En España puede dejar de contestar durante el fútbol ⚠
+
+Un juzgado permite a LaLiga pedir a los operadores españoles que bloqueen direcciones de internet mientras hay partidos. Muchas son de Cloudflare, y las comparten miles de páginas que no tienen nada que ver: LaLiga tiene hasta [un buzón para los afectados](https://www.laliga.com/es-GB/noticias/laliga-pone-un-buzon-a-disposicion-de-los-clientes-de-cloudflare-afectados-por-los-bloqueos). Según [la](https://especialistasweb.es/cloudflare-laliga-bloqueos/) [prensa](https://seomanal.es/industria/laliga-bloquea-cloudflare-por-que-cae-tu-web-cuando-hay-futbol-y-que-hacer/), en diciembre de 2026 seguía pasando y está autorizado hasta el final de la temporada, en junio de 2027.
+
+**No se sabe si le tocará a este servidor**, y solo se puede comprobar desde una conexión española. Si le toca, no se pierde nada: la app dice «Sin conexión» y enseña lo último que bajó, los cobros esperan en el móvil y el ordenador lo vuelve a intentar cada cuarto de hora. Vuelve al acabar los partidos, y a veces basta con pasar del wifi a los datos del móvil. Si molestara de verdad, la salida es [alojarlo en otro sitio](#5-las-otras-opciones), y eso lo decide el usuario.
 
 ## 3. Los datos
 
@@ -63,14 +71,24 @@ Un programa, una base de datos y una dirección. Sin tareas programadas, sin reg
 
 | Para… | Se hace así |
 |---|---|
-| Publicar una versión nueva | `npm run -s preparar-despliegue`, en `servidor/`, escribe lo que hay que darle al conector de Cloudflare. Comprueba la cuenta, y conserva los datos, la clave y la dirección |
-| Poner la clave de instalación | En el panel: *Workers & Pages → factudesk-movil → Settings → Variables and Secrets → `CLAVE_INSTALACION`*. Al menos 32 caracteres al azar. **La que hay puesta no la conoce nadie**, a propósito: hasta que se cambie, ningún ordenador se puede dar de alta |
+| Publicar una versión nueva | `npm run -s preparar-despliegue`, en `servidor/`, escribe lo que hay que darle al conector de Cloudflare. Comprueba la cuenta, y conserva los datos, la clave y la dirección. La base de datos se pone al día sola, la primera vez que alguien llama |
+| Poner la clave de instalación | La crea el Enlace, y [dice dónde pegarla](GUIA.md#3-el-enlace): *Workers & Pages → factudesk-movil → Settings → Variables and Secrets → Edit*. Al menos 32 caracteres al azar. **La que hay puesta no la conoce nadie**, a propósito: hasta que se cambie, ningún ordenador se puede dar de alta |
 | Parar el servicio | En el panel: *Workers & Pages → factudesk-movil → Settings → Domains & Routes*, y desactivar `workers.dev`. Se vuelve a activar igual |
 | Borrarlo todo | `FactuDeskEnlace borrar-nube` en el ordenador, o borrar la base de datos en el panel |
 | Ver lo gastado | En el panel: *Workers & Pages → factudesk-movil → Metrics*, y lo mismo en *D1*. Cloudflare avisa por correo si D1 llega a su límite |
 | Quitarle el acceso a Claude | En el panel, en las [autorizaciones](https://dash.cloudflare.com/?to=/profile/access-management/authorization) del perfil: *Revoke* |
 
-La cuenta tiene la verificación en dos pasos. El acceso de Claude sirve para el programa y la base de datos, **no para la facturación**.
+La cuenta tiene la verificación en dos pasos. El acceso de Claude sirve para el programa y la base de datos, **no para la facturación**. Para el día a día no hace falta: ni el Enlace ni la app lo usan. Se puede quitar, y volver a ponerlo si algún día hay que publicar otra versión.
+
+**Qué credenciales existen**, comprobado el 25-12-2026:
+
+| | Dónde está | Para qué |
+|---|---|---|
+| La clave de instalación | Solo en Cloudflare, como secreto. El panel no la enseña | Dar de alta el ordenador, una vez |
+| La credencial del ordenador y la de cada móvil | En ellos, protegida por Windows o por el teléfono. El servidor guarda su huella | Hablar con el servidor |
+| La clave de los datos | En ellos. **En Cloudflare, nunca** | Cifrar y descifrar |
+
+No hay ninguna clave de la API de Cloudflare. La que se creó el 24-12-2026 se borró cinco minutos después, y el registro de auditoría de la cuenta no tiene ni una acción hecha con ella.
 
 ## 5. Las otras opciones
 

@@ -82,17 +82,28 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ### M10 · En Cloudflare, sin que pueda costar dinero
 
-- [x] Límites del plan gratuito leídos en su documentación, y consumo medido: un día normal gasta menos de un 2 %
+- [x] Límites del plan gratuito leídos en su documentación, y consumo medido: un día normal gasta menos de un 4 % de cada límite
 - [x] Al llegar a un límite se para, lo dice y no se pierde nada
 - [x] Ni la configuración ni la publicación admiten nada de pago
 - [x] Montado en la cuenta del usuario, con los datos en la UE. La cadena entera, probada allí con datos de ejemplo
 - [x] Revisada para el Galaxy S23: su pantalla, de pie y tumbado, con el zoom y la letra al máximo
 
+### M11 · Todo listo para el día del ordenador
+
+**Se acepta si** ese día no hay que programar nada: instalar, conectar y usar.
+
+- [x] Instalador del Enlace que lleva de la mano, probado en Windows con procesador Intel y ARM, sin permisos de administrador y con una cuenta con espacios, eñes y tildes
+- [x] [Auditoría independiente](AUDITORIA.md) de la app, el Enlace, el servidor y el protocolo. Lo encontrado, corregido y con su prueba
+- [x] Recuperación de cada pieza: el móvil, el ordenador, el servidor y la cuenta, sin perder cobros
+- [x] Actualizar la app, el Enlace y el servidor con un cobro a medio camino
+- [x] La versión final instalada lee ella sola el código con la cámara, en un teléfono simulado
+- [x] [Guía única](GUIA.md), con lo que solo se puede comprobar ese día
+
 ### Lo que solo puede hacer el usuario
 
 - [x] Decidir el alojamiento (D-18): Cloudflare Workers, plan gratuito
-- [ ] Instalar la app en su Galaxy S23 y probarla con los datos de ejemplo
-- [ ] Tener un ordenador con Windows, validar FactuDesk 1.0 y poner en marcha el Enlace
+- [ ] Tener un ordenador con Windows, validar FactuDesk 1.0 y seguir la [GUIA](GUIA.md)
+- [ ] Guardar los [códigos de recuperación de Cloudflare](RECUPERACION.md#la-cuenta-de-cloudflare)
 - [ ] Registro de actividades e información a los clientes
 
 ## 2. Pruebas
@@ -103,8 +114,9 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 | Integración | La app contra el servidor de verdad. El Enlace contra bases de datos hechas por FactuDesk 1.0 | Los mismos, con el servidor en marcha | En cada cambio |
 | Interfaz | Cada pantalla: se pulsa, se escribe y se lee, como una persona | Compose, sin emulador | En cada cambio |
 | En Android 9, 14, 16 y 17 | Las claves, los PDF y los archivos, por dentro. La versión final, instalada y usada desde fuera, como una persona | Emulador | En cada cambio |
+| La cámara | La versión final lee un código colgado en la pared de una casa dibujada | La cámara del emulador | En cada cambio |
 | De punta a punta | FactuDesk 1.0 → Enlace → servidor → app, y vuelta. Un cobro sin conexión, con la app cerrada | Los programas de verdad, y el emulador | En cada cambio |
 | Seguridad | Permisos, datos en claro, secretos y dependencias | Pruebas propias y auditorías | En cada cambio |
 | Al azar | Cobros y cortes de red sin orden | Semillas que se pueden repetir | En cada cambio, pocas; muchas, a mano |
 
-**Lo que no se puede probar aquí:** el Samsung del usuario, su huella, su cámara leyendo el QR, la instalación con las protecciones de Samsung, un servidor alojado de verdad y un ordenador con Windows en uso.
+**Lo que no se puede probar aquí** está en la [GUIA §9](GUIA.md#9-lo-que-no-se-ha-podido-comprobar-sin-el-ordenador-ni-el-móvil), con hasta dónde se ha llegado en cada cosa.

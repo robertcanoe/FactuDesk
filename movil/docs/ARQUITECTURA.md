@@ -89,7 +89,7 @@ Un **paquete** es un trozo de información con nombre, versión y contenido cifr
 | `ANULAR_COBRO` | Deshacer uno hecho desde el móvil |
 | `RESOLVER` | Contestar una duda del ordenador: «sí, apúntalo» o «no, descártalo» |
 
-Cada una lleva un identificador que crea el móvil. Se guarda cifrada en el teléfono **antes** de intentar enviarla, y no se borra hasta que el ordenador dice qué ha hecho con ella.
+Cada una lleva un identificador que crea el móvil, y si es de los datos de prueba o de los reales: el Enlace rechaza las que no sean de los suyos. Se guarda cifrada en el teléfono **antes** de intentar enviarla, y no se borra hasta que el ordenador dice qué ha hecho con ella.
 
 ### 3.3 El viaje completo de un cobro
 
@@ -127,7 +127,7 @@ Solo los cobros se escriben en dos sitios, así que solo ahí puede haber confli
 | 5 | ¿Hay un cobro apuntado en el ordenador o desde otro móvil en esa factura, del mismo importe y con tres días o menos de diferencia? | **Por revisar**: quizá es el mismo |
 | 6 | Si no | Se apunta |
 
-**«Por revisar» no cambia ningún importe.** Se pregunta una cosa cada vez, y no se vuelve a preguntar lo ya contestado. La duda **se resuelve en el móvil**: «Esta factura ya consta cobrada. ¿Es el mismo cobro?». Es un cambio sobre el diseño anterior, que lo preguntaba en el ordenador; así el Enlace no necesita ventanas y se contesta donde se sabe la respuesta.
+**«Por revisar» no cambia ningún importe.** Se pregunta una cosa cada vez, y no se vuelve a preguntar lo ya contestado. **Cada respuesta dice a qué pregunta contesta**, y solo vale si la factura tiene los mismos cobros que al preguntar: si entretanto alguien lo ha apuntado a mano, o se toca dos veces, no se apunta otro, se pregunta de nuevo. La duda **se resuelve en el móvil**, en cualquiera que esté conectado: «Esta factura ya consta cobrada. ¿Es el mismo cobro?». El cobro viaja entero con la pregunta, por si el móvil que lo apuntó se ha perdido. Es un cambio sobre el diseño anterior, que lo preguntaba en el ordenador; así el Enlace no necesita ventanas y se contesta donde se sabe la respuesta.
 
 Mirar lo que se debe y apuntar el cobro ocurre en la misma transacción: entre una cosa y otra no se puede colar un cobro hecho en el ordenador.
 
@@ -135,9 +135,12 @@ Mirar lo que se debe y apuntar el cobro ocurre en la misma transacción: entre u
 
 | Si… | Entonces |
 |---|---|
-| Se restaura una copia antigua de FactuDesk | El Enlace recuerda los de los últimos 12 meses. En cada pasada comprueba que siguen ahí y, si falta alguno, lo vuelve a apuntar con las mismas reglas |
+| Se restaura una copia antigua de FactuDesk | El Enlace recuerda los de los últimos 12 meses. En cada pasada comprueba que siguen ahí y, si falta alguno, lo vuelve a apuntar con las mismas reglas. Los que se anularon a mano, no. Si faltan facturas que el móvil tiene, no publica nada hasta que alguien diga que sí |
 | Se rompe el ordenador, con el Enlace dentro | El móvil también los guarda 12 meses. Al conectarlo al ordenador nuevo envía los que no aparezcan en sus facturas. Repetir uno que ya estaba no hace nada |
-| Se vacía el servidor | El Enlace lo publica todo otra vez, con versiones mayores, y el móvil envía lo que no tenga respuesta |
+| Se vacía el servidor, o vuelve a una copia anterior | El Enlace lo publica todo otra vez, y el móvil envía lo que no tenga respuesta. Los números de versión pueden empezar de nuevo: el móvil acepta también lo que lleve una fecha posterior |
+| Se estropea algo en el servidor | El Enlace baja en cada pasada una lista y un PDF, por turnos, y vuelve a subir lo que no esté como lo dejó |
+| Se corta el cambio de un ordenador a otro | El móvil guarda la clave anterior hasta que ha vuelto a cerrar todos los cobros con la nueva. Si se corta, lo termina al abrir la app |
+| Se desconecta el móvil con cobros sin enviar | Se quedan en él, cerrados, y salen al volver a conectarlo |
 
 ## 5. El servidor
 

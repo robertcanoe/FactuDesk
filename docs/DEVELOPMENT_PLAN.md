@@ -105,7 +105,7 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | H5 | 18 | Un móvil simulado consulta y cobra con el ordenador apagado, y todo cuadra al encenderlo |
 | H6 | 20 | La app, en el Samsung y en uso |
 
-### Situación a 23-12-2026
+### Situación a 25-12-2026
 
 «Hecha» quiere decir que cumple sus criterios de aceptación con pruebas que se repiten en cada cambio, en Windows y Linux. La última columna dice qué criterio **no** se ha podido comprobar, y por qué.
 

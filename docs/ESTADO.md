@@ -16,7 +16,7 @@ Hay tres listas, y cada cosa está solo en una:
 
 | Pieza | Versión | Cómo se ha probado |
 |---|---|---|
-| **FactuDesk**, el programa de facturas | 1.0.1, congelada en `3e998dc` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
+| **FactuDesk**, el programa de facturas | 1.0.2, congelada en `52d056d` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
 | **Enlace**, lo que lo une con el móvil | 0.3.0 | Igual, y con una cuenta sin permisos de administrador. Se conecta, se actualiza con un cobro a medias y se quita |
 | **App** para el Galaxy S23 | 0.9.3 | Instalada en Android 9, 14, 16 y 17 simulados: conectar, cobrar sin conexión, apagar el teléfono y leer el código con la cámara |
 | **Servidor** | 0.2.2 | Montado en Cloudflare, gratis y **vacío**. La cadena entera se ha usado allí con datos inventados |
@@ -31,7 +31,7 @@ Todo con la **edición de pruebas, datos inventados y sin certificado**. El orde
 
 | De | Qué falta ver |
 |---|---|
-| **FactuDesk 1.0** | Que tu Windows deje abrir el instalador, con sus protecciones y tu antivirus |
+| **FactuDesk 1.0.2** | Que tu Windows deje abrir el instalador, con sus protecciones y tu antivirus |
 | | La [prueba aislada](PRUEBA_AISLADA.md), y después unos días de uso. Que la prueben también otras dos personas |
 | | Una factura impresa en tu impresora: el QR mide entre 30 y 40 mm, y se lee con el móvil |
 | | Un correo enviado a ti mismo con tu cuenta, cuando acabes la prueba aislada |
@@ -71,7 +71,7 @@ El código, las pruebas, la documentación, las versiones exactas de cada biblio
 
 | Lo entregado | Sale del punto | Hecho con | Al repetirlo |
 |---|---|---|---|
-| El instalador de FactuDesk | `3e998dc` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
+| El instalador de FactuDesk | `52d056d` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
 | El instalador del Enlace | `16501a0` | SDK de .NET 10.0.116 | Idéntico |
 | La app | `45da2e5` | Java 21, Android 37.2 | El mismo programa, archivo por archivo, y la misma firma. La suma del archivo entero sí cambia: las herramientas de Google le añaden la lista de bibliotecas, cifrada de forma distinta cada vez |
 | Lo publicado en Cloudflare | `16501a0` | Node 24 | Idéntico |
@@ -79,7 +79,7 @@ El código, las pruebas, la documentación, las versiones exactas de cada biblio
 La suma SHA-256 de cada archivo, para saber que es el bueno:
 
 ```text
-411dc6d56e67cae47ce0bda730addd7305785acdaa51bbeaf04bbd142f229d71  FactuDeskPruebas-win-Setup.exe
+22443c2620d7cf239afbef2d1e35d5c36820977971e9a0967d0b3c990c2c1d9c  FactuDeskPruebas-win-Setup.exe
 571a90819413cbf37dd0a4a7f55a25c743229ad8637a6cc5629a21d9f29bf089  FactuDeskEnlace-win-Setup.exe
 f7b12d86d1a6759f8913f1b656c53c66fbb3476be6b1c3fae350b649da32d26b  FactuDeskMobile-0.9.3.apk
 ```

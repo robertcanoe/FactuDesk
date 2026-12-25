@@ -7,7 +7,7 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 **La versión 1.0 está programada y probada; no validada para facturar.** Las etapas 1 y 2 están hechas salvo lo que solo puede hacer el usuario: probar con la AEAT y su certificado, instalarlo en su ordenador, la revisión del asesor y suscribir la declaración. El resumen, en tres listas que no se mezclan, está en [docs/ESTADO.md](docs/ESTADO.md). El detalle, en [docs/TODO.md](docs/TODO.md) y en la
 [puerta de producción](docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 
-**La versión 1.0.1 de escritorio está congelada** desde el 25-12-2026, por decisión del usuario, en el punto `3e998dc`. Es la 1.0.0 del día anterior (`7c36bab`) con los fallos que encontró la revisión legal, que pidió corregir. Aún no tiene un ordenador con Windows; cuando lo tenga, hará él mismo la validación. Hasta entonces:
+**La versión 1.0.2 de escritorio está congelada** desde el 25-12-2026, por decisión del usuario, en el punto `52d056d`. Es la 1.0.0 del día anterior (`7c36bab`) con los fallos que encontraron una revisión legal y otra del código, que pidió corregir. Aún no tiene un ordenador con Windows; cuando lo tenga, hará él mismo la validación. Hasta entonces:
 
 - No se cambia nada en `src/`, `tests/`, `herramientas/`, `recursos/`, los archivos de compilación de la raíz ni `.github/workflows/ci.yml`. Ni funciones nuevas, ni arreglos, ni el instalador, ni el número de versión.
 - Si aparece un fallo, se anota en [docs/TODO.md](docs/TODO.md) y se le cuenta.
@@ -62,6 +62,7 @@ dotnet run --project tests/FactuDesk.Escritorio.Pruebas -- -method "*Primera_fac
 CAPTURAS=carpeta dotnet run --project tests/FactuDesk.Escritorio.Pruebas        guarda una imagen de cada pantalla
 dotnet run --project tests/FactuDesk.Aplicacion.Pruebas -- -explicit only -showLiveOutput       rendimiento con cinco mil facturas
 SEMILLA=7 PASOS=1000 dotnet run --project tests/FactuDesk.Fiscal.Pruebas -- -method "*de_trabajo_al_azar" -explicit only       operaciones al azar que tienen que cuadrar
+SEMILLA=7 PASOS=150 AVERIAS=6 dotnet run --project tests/FactuDesk.Fiscal.Pruebas -- -method "*de_trabajo_al_azar" -explicit only       lo mismo, rompiendo el ordenador y restaurando copias
 SEMILLA=7 PASOS=400 dotnet run --project tests/FactuDesk.Escritorio.Pruebas -- -method "*al_azar*" -explicit only              pulsar y escribir al azar
 FactuDesk.exe --autoprueba carpeta                                              comprueba un programa ya instalado
 PYTHON_COPIAS=python3 dotnet run --project tests/FactuDesk.Infraestructura.Pruebas   incluye abrir una copia sin el programa

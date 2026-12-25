@@ -6,9 +6,11 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ## Ahora
 
-**La versión 1.0.1 está congelada desde el 25-12-2026** (punto `3e998dc`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
+**La versión 1.0.2 está congelada desde el 25-12-2026** (punto `52d056d`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
 
-Es la 1.0.0 del 24-12-2026 (`7c36bab`) con los fallos que encontró una revisión legal. El usuario pidió corregirlos, y cada uno tiene una prueba que falla si se quita el arreglo:
+Es la 1.0.0 del 24-12-2026 (`7c36bab`) con los fallos que encontraron dos revisiones. El usuario pidió corregirlos, y cada uno tiene una prueba que falla si se quita el arreglo.
+
+**En la 1.0.1, los de una revisión legal:**
 
 - [x] Sin un certificado instalado y en vigor, la edición real no emite, ni anula, ni vuelve a comunicar ([por qué](LEGAL_REQUIREMENTS.md#69-certificado-electrónico))
 - [x] Una factura rechazada que ya se ha sustituido por otra deja de pedirse, y cuántas faltan por comunicar se ve siempre ([§6.6](LEGAL_REQUIREMENTS.md#66-respuestas))
@@ -18,6 +20,20 @@ Es la 1.0.0 del 24-12-2026 (`7c36bab`) con los fallos que encontró una revisió
 - [x] La declaración responsable lleva el código postal y el país. Sin ellos, la edición real no se compila ([cómo rellenarla](INSTALACION.md#tus-datos-de-productor))
 - [x] Los modelos de protección de datos dicen qué cambia con el móvil ([qué poner](PROTECCION_DE_DATOS.md#si-usas-el-móvil))
 - [x] Los dos textos del QR, tan grandes como los datos más grandes de la factura
+
+**En la 1.0.2, los que señaló otra IA al leer el código, y los que salieron al comprobarlos.** Casi todos están en [lo que pasa después de restaurar una copia](ARCHITECTURE.md#124-restaurar), que ahora recorre también una prueba de [averías al azar](EXPERIMENTS.md#las-pruebas-automáticas):
+
+- [x] Un abono puede devolver los suplidos, y nunca más de los que llevaba la factura
+- [x] El recargo de equivalencia solo se le puede poner a quien la ley permite ([§4.7](LEGAL_REQUIREMENTS.md#47-iva))
+- [x] Una anulación o una corrección que en la copia estaba por enviar ya no se da por enviada
+- [x] Una factura que se envió, se arregló o se anuló después de la copia queda como la tiene Hacienda, también si es de antes del día de la copia
+- [x] Una factura que Hacienda aceptó, y que en la copia consta rechazada, ya no se queda atascada
+- [x] Otra factura distinta con el mismo número no se da por buena
+- [x] Se dice qué números faltan porque Hacienda rechazó la factura, y se pueden escribir. Antes desaparecían sin avisar
+- [x] Una rectificativa recuperada ajusta lo que se debe, y siempre queda enlazada con la que corrige. Si esa falta, espera a que se escriba
+- [x] Una rectificativa que solo tiene el cliente se copia y se comunica como lo que es, no como una factura más
+- [x] Se pregunta también por la numeración del año nuevo, aunque la copia sea de diciembre
+- [x] El estado de una factura se entiende como lo escribe el esquema de la AEAT y como lo escribe su manual, que no coinciden
 
 **Pendiente: la validación en el ordenador del usuario.** Todavía no dispone de uno con Windows. Cuando lo tenga, hará él mismo las pruebas de instalación, funcionamiento y validación. Nada de lo que sigue está comprobado, y va en este orden:
 
@@ -131,7 +147,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [x] F4-02 Guardado automático, «Guardar borrador» y recuperación
 - [x] F4-03 Catálogo, precio con IVA incluido y operaciones
 - [x] F4-04 Casos especiales de IVA y más opciones
-- [x] F4-05 Plantilla PDF `A4-1` y marca de borrador
+- [x] F4-05 Plantilla PDF y marca de borrador. Hoy es la `A4-2`
 - [x] F4-06 Vista previa
 - [x] F4-07 Duplicar y descartar
 - [ ] F4-08 Primera prueba con dos personas
@@ -168,8 +184,8 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 - [x] F7-02 Destinos, programación y conservación escalonada
 - [x] F7-03 Hoja de recuperación, en dos ejemplares
 - [x] F7-04 Restauración y número de instalación nuevo
-- [~] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación. Falta la AEAT real
-- [x] F7-06 Facturas perdidas antes de enviarse
+- [~] F7-05 Conciliación con la AEAT, recorriendo 48 meses de fecha de operación, de lo nuevo y de lo que cambió después de la copia. Falta la AEAT real
+- [x] F7-06 Facturas perdidas antes de enviarse, o rechazadas
 - [x] F7-07 Exportación en formato abierto
 - [~] F7-08 **Simulacro en dos equipos**. Hecho con otra carpeta y otro usuario; falta con dos ordenadores
 - [x] F7-09 No aceptar destinos de copia sincronizados con una nube, y recordar la segunda copia fuera de casa
@@ -296,10 +312,11 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 
 ## Limitaciones conocidas
 
-Ninguna afecta a importes, numeración, registros ni copias.
+Ninguna afecta a los importes, la numeración, los registros ni las copias de lo que se emite.
 
 - Con Outlook.com, Hotmail y Microsoft 365 no se envía desde el programa: se abre el correo habitual y el PDF se arrastra
-- Una factura recuperada de Hacienda no trae sus líneas. El PDF se le puede añadir a mano
+- Una factura recuperada de Hacienda no trae sus líneas ni sus suplidos, porque Hacienda no los guarda: si llevaba alguno, lo pendiente de cobro sale de menos. El PDF se le puede añadir a mano
+- Una factura recuperada no se puede volver a comunicar tal cual. Si Hacienda le puso un aviso, se dice al recuperarla, y se arregla con «Corregir»
 - Si se empieza a mitad de año, los informes y el libro de ese año solo llevan lo hecho con FactuDesk. Lo anterior no se importa: hay que darle al asesor las dos listas
 - No sigue la opción «Tamaño del texto» de Windows, solo la escala de pantalla
 - Volver a ejecutar el instalador cuenta como reinstalar, y empieza otra cadena de registros. Actualizar desde dentro, no

@@ -16,7 +16,7 @@ Hay tres listas, y cada cosa está solo en una:
 
 | Pieza | Versión | Cómo se ha probado |
 |---|---|---|
-| **FactuDesk**, el programa de facturas | 1.0.1, congelada en `12f99c4` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
+| **FactuDesk**, el programa de facturas | 1.0.1, congelada en `3e998dc` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
 | **Enlace**, lo que lo une con el móvil | 0.3.0 | Igual, y con una cuenta sin permisos de administrador. Se conecta, se actualiza con un cobro a medias y se quita |
 | **App** para el Galaxy S23 | 0.9.3 | Instalada en Android 9, 14, 16 y 17 simulados: conectar, cobrar sin conexión, apagar el teléfono y leer el código con la cámara |
 | **Servidor** | 0.2.2 | Montado en Cloudflare, gratis y **vacío**. La cadena entera se ha usado allí con datos inventados |
@@ -71,15 +71,15 @@ El código, las pruebas, la documentación, las versiones exactas de cada biblio
 
 | Lo entregado | Sale del punto | Hecho con | Al repetirlo |
 |---|---|---|---|
-| El instalador de FactuDesk | `12f99c4` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
+| El instalador de FactuDesk | `3e998dc` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
 | El instalador del Enlace | `16501a0` | SDK de .NET 10.0.116 | Idéntico |
-| La app | `45da2e5` | Java 21, Android 37.2 | El mismo programa y la misma firma. De 4,9 millones de bytes de código cambian 84: el compilador de Google no numera siempre igual una pieza interna |
+| La app | `45da2e5` | Java 21, Android 37.2 | El mismo programa, archivo por archivo, y la misma firma. La suma del archivo entero sí cambia: las herramientas de Google le añaden la lista de bibliotecas, cifrada de forma distinta cada vez |
 | Lo publicado en Cloudflare | `16501a0` | Node 24 | Idéntico |
 
 La suma SHA-256 de cada archivo, para saber que es el bueno:
 
 ```text
-f636e7dd1e7affc2f439bfe446cb8b71dcfbf12a8ba227b4cbf1f0156d54a87c  FactuDeskPruebas-win-Setup.exe
+411dc6d56e67cae47ce0bda730addd7305785acdaa51bbeaf04bbd142f229d71  FactuDeskPruebas-win-Setup.exe
 571a90819413cbf37dd0a4a7f55a25c743229ad8637a6cc5629a21d9f29bf089  FactuDeskEnlace-win-Setup.exe
 f7b12d86d1a6759f8913f1b656c53c66fbb3476be6b1c3fae350b649da32d26b  FactuDeskMobile-0.9.3.apk
 ```

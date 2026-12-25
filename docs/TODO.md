@@ -6,7 +6,7 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ## Ahora
 
-**La versión 1.0.1 está congelada desde el 25-12-2026** (punto `12f99c4`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
+**La versión 1.0.1 está congelada desde el 25-12-2026** (punto `3e998dc`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
 
 Es la 1.0.0 del 24-12-2026 (`7c36bab`) con los fallos que encontró una revisión legal. El usuario pidió corregirlos, y cada uno tiene una prueba que falla si se quita el arreglo:
 

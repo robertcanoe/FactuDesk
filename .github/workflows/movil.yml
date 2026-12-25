@@ -188,6 +188,51 @@ jobs:
           path: movil/android/app/build/capturas
           retention-days: 5
 
+  camara:
+    name: La cámara lee el código
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+      - name: Permitir la virtualización
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Preparar la app mientras se descarga Android
+        run: |
+          movil/android/emulador.sh preparar 36 &
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ensayo.jks" -storepass ensayo-ensayo -alias ensayo -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ensayo
+          printf 'almacen=%s\nclave=ensayo-ensayo\nalias=ensayo\n' "$RUNNER_TEMP/ensayo.jks" > "$RUNNER_TEMP/firma.properties"
+          (cd movil/android && FACTUDESK_FIRMA="$RUNNER_TEMP/firma.properties" ./gradlew --console=plain :app:assembleRelease)
+          wait %1
+      - name: Encender un teléfono con cámara
+        run: CAMARA=virtualscene movil/android/emulador.sh arrancar 36
+      - name: Colgar el código en una pared, ir hasta él y leerlo
+        run: movil/android/probar_instalada.py movil/android/app/build/outputs/apk/release/app-release.apk --fotos "$RUNNER_TEMP/fotos" --camara
+      # Solo imágenes de una casa dibujada y un código inventado. En el registro, para verlas sin descargar nada
+      - name: Lo que veía, si no lo ha leído
+        if: failure()
+        run: |
+          pip install -q pillow
+          python3 - <<'EOF'
+          import base64, io, os, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path(os.environ["RUNNER_TEMP"], "fotos").glob("*.png")):
+              i = Image.open(f).convert("RGB")
+              i.thumbnail((500, 1000))
+              b = io.BytesIO()
+              i.save(b, "JPEG", quality=60)
+              print("FOTO", f.name, base64.b64encode(b.getvalue()).decode())
+          EOF
+
   emulador:
     name: App instalada en Android ${{ matrix.nombre }}
     strategy:
@@ -234,7 +279,12 @@ jobs:
       - name: Encender el teléfono
         run: movil/android/emulador.sh arrancar ${{ matrix.api }} ${{ matrix.pantalla }}
       - name: Claves, PDF y archivos en un Android de verdad
-        run: cd movil/android && ./gradlew --console=plain :app:connectedDebugAndroidTest
+        run: |
+          cd movil/android
+          ./gradlew --console=plain :app:connectedDebugAndroidTest || {
+            grep -rhoE 'testcase name="[^"]*"|<failure>.{0,300}' app/build/outputs/androidTest-results | grep -B 1 '<failure>'
+            exit 1
+          }
       - name: Instalar la versión final y usarla con los datos de ejemplo
         if: success() || failure()
         run: movil/android/probar_instalada.py "$RUNNER_TEMP/final.apk" --fotos "$RUNNER_TEMP/fotos"

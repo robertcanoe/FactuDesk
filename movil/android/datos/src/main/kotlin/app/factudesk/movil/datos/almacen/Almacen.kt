@@ -50,7 +50,12 @@ class Almacen(private val raiz: File) {
     fun conservar(resumen: String, vigentes: Map<String, Int>) {
         val descargado = File(paquetes, "$resumen.${vigentes.getValue(resumen)}").lastModified()
         val forman = vigentes.mapTo(HashSet()) { (nombre, version) -> "$nombre.$version" }
-        for (archivo in paquetes.nombres()) if (archivo !in forman && File(paquetes, archivo).lastModified() < descargado) File(paquetes, archivo).delete()
+        for (archivo in paquetes.nombres()) {
+            val cuando = File(paquetes, archivo).lastModified()
+            // En Android 9 las fechas no llevan milésimas: si empatan, decide la versión
+            val esAnterior = cuando < descargado || (cuando == descargado && (archivo.substringAfterLast('.').toIntOrNull() ?: 0) < (vigentes[archivo.substringBeforeLast('.')] ?: 0))
+            if (archivo !in forman && esAnterior) File(paquetes, archivo).delete()
+        }
     }
 
     // ── Los PDF ─────────────────────────────────────────────────────────────

@@ -154,6 +154,23 @@ class CortesTest {
     }
 
     @Test
+    fun `Lo de antes se borra aunque las fechas de los archivos no lleven milesimas`() {
+        val raiz = carpeta()
+        val a = Almacen(raiz)
+        for (v in 1..4) a.guardarPaquete("resumen", v, ByteArray(10))
+        a.guardarPaquete("clientes", 7, ByteArray(10))
+        a.guardarPaquete("clientes", 8, ByteArray(10))
+        for (f in File(raiz, "paquetes").listFiles()!!) f.setLastModified(1_800_000_000_000) // Como en Android 9: todos del mismo segundo
+        File(raiz, "paquetes/clientes.1").run { // De un servidor que ha vuelto a empezar: es lo siguiente, aunque su número sea menor
+            writeBytes(ByteArray(10))
+            setLastModified(1_800_000_001_000)
+        }
+        a.conservar("resumen", mapOf("resumen" to 3, "clientes" to 7))
+        assertEquals(listOf(4, 3), a.versiones("resumen"))
+        assertEquals(listOf(8, 7, 1), a.versiones("clientes"))
+    }
+
+    @Test
     fun `Un paquete estropeado o de otra clave no se ensena`() = runTest {
         val t = Telefono()
         val ordenador = OrdenadorDeEjemplo(Almacen(carpeta()), t.dispositivo, t.reloj)

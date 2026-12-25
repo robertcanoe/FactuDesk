@@ -2,6 +2,7 @@
 # Un emulador de Android sin ventana, para probar la app instalada.
 # Uso: emulador.sh preparar 36          descarga Android 16 y crea el aparato
 #      emulador.sh arrancar 36          lo pone en marcha y espera a que esté listo
+#      Con CAMARA=virtualscene delante, tiene una cámara que ve una casa dibujada. Sin ella, no tiene
 #      Con «s23» detrás, en los dos, tiene la pantalla del Galaxy S23: 1080 × 2340 a 480 puntos, y el agujero de la cámara arriba, en el centro
 set -euo pipefail
 que=$1 api=$2 pantalla=${3:-} imagen="system-images;android-$2;google_apis;x86_64"
@@ -22,7 +23,7 @@ if [ "$que" = preparar ]; then
     exit
 fi
 
-nohup "$ANDROID_HOME/emulator/emulator" -avd "prueba$api" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -memory 3072 > "$registro" 2>&1 &
+nohup "$ANDROID_HOME/emulator/emulator" -avd "prueba$api" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back "${CAMARA:-none}" -memory 3072 > "$registro" 2>&1 &
 emulador=$!
 for ((i = 0; ; i++)); do
     if [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then break; fi

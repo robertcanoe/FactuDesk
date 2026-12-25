@@ -4,6 +4,7 @@
 Uso, con un emulador o un móvil de pruebas conectado (borra los datos de la app):
     probar_instalada.py app.apk --fotos carpeta                     con los datos de ejemplo
     probar_instalada.py app.apk --fotos carpeta --codigo archivo    conectada de verdad, con el código que escribe punta-a-punta.sh
+    probar_instalada.py app.apk --fotos carpeta --camara            lee un código con la cámara del emulador (arrancado con CAMARA=virtualscene)
 """
 import argparse
 import os
@@ -17,6 +18,7 @@ import xml.etree.ElementTree as ET
 APP = "app.factudesk.movil"
 PIN = "1357"
 LECTURA = "/data/local/tmp/pantalla.xml"
+PREGUNTA_DE_ANDROID = "BiometricPrompt|ConfirmLock|ConfirmDeviceCredential|CredentialActivity"
 ADB = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 
 
@@ -125,7 +127,7 @@ class Pantalla:
 
     def poner_pin(self):
         """A la pregunta de Android, que es suya y no de la app."""
-        self.esperar_ventana("BiometricPrompt|ConfirmLock|ConfirmDeviceCredential|CredentialActivity")
+        self.esperar_ventana(PREGUNTA_DE_ANDROID)
         time.sleep(1.5)
         shell(f"input text {PIN}")
         shell("input keyevent 66")
@@ -231,6 +233,7 @@ def conectada(p: Pantalla, codigo: str):
     p.tocar("Apuntar cobro")
     p.esperar("Apuntado. ")
     paso("sin conexión enseña los datos y deja apuntar otro cobro")
+    nada_en_el_registro()
     cerrar_del_todo()
     sin_nada_legible()
     enviadas, pendientes = ordenes()  # El primero también espera si se ha cerrado la app antes de que saliera
@@ -244,6 +247,26 @@ def conectada(p: Pantalla, codigo: str):
             raise SystemExit("El cobro no ha salido solo al volver la conexión:\n" + shell(f"dumpsys jobscheduler {APP}")[:3000])
         time.sleep(3)
     paso("al volver la conexión lo envía sola, sin que nadie la haya abierto desde que se apagó el teléfono")
+
+
+def con_la_camara(p: Pantalla):
+    """La cámara del emulador está en una casa dibujada. Se cuelga el código en una pared, se va andando hasta allí, y la app tiene que leerlo ella sola."""
+    casa = pathlib.Path(os.environ["ANDROID_HOME"], "emulator/resources")
+    adb("emu", "virtualscene-image", "wall", str(pathlib.Path(__file__).with_name("codigo-de-prueba.png").resolve()))
+    shell(f"locksettings set-pin {PIN}")
+    p.tocar("Conectar con el ordenador")
+    p.tocar("While using the app")  # Lo pregunta Android, en el idioma del emulador
+    time.sleep(5)
+    p.foto("camara-antes")
+    print(adb("emu", "automation", "play", str(casa / "macros/Walk_to_image_room")).strip())
+    try:
+        p.esperar_ventana(PREGUNTA_DE_ANDROID, 90)
+    finally:
+        p.foto("camara")
+    paso("la cámara lee el código de la pared, y pide la huella o el PIN")
+    p.poner_pin()
+    p.esperar("No se ha podido conectar")  # Es de un servidor que no existe
+    paso("intenta conectar con el servidor que dice el código")
 
 
 def cerrar_del_todo():
@@ -291,12 +314,24 @@ def ordenes() -> tuple[int, int]:
     return lista.count(".ENVIADA"), lista.count(".PENDIENTE")
 
 
+NADA_DE_ESTO = ("Hotel Mar", "Comunidad Sol", "H12345674", "F-2027-0008", "%PDF-", "Ana Ejemplo", "10.0.2.2")
+
+
+def nada_en_el_registro():
+    """Lo que la app, y las bibliotecas que lleva, anotan en el registro de Android. En un teléfono se puede leer con un cable."""
+    anotado = adb("logcat", "-d", f"--pid={shell(f'pidof {APP}').strip()}")
+    for no in NADA_DE_ESTO:
+        if no in anotado:
+            raise SystemExit(f"«{no}» está en el registro de Android: " + next(linea for linea in anotado.splitlines() if no in linea))
+    paso(f"en las {len(anotado.splitlines())} líneas que ha dejado en el registro de Android no hay ningún dato")
+
+
 def sin_nada_legible():
     """Como quien copia el almacenamiento del teléfono: en ningún archivo de la app hay nada que se pueda leer."""
     copia = subprocess.run([ADB, "exec-out", f"tar -c -f - -C /data/data/{APP} . 2>/dev/null"], capture_output=True, timeout=120).stdout
     if len(copia) < 50_000:
         raise SystemExit(f"La copia de la app tendría que traer los paquetes y los PDF: {len(copia)} bytes")
-    for no in ("Hotel Mar", "Comunidad Sol", "H12345674", "F-2027-0008", "%PDF-", "Ana Ejemplo", "10.0.2.2"):
+    for no in NADA_DE_ESTO:
         if no.encode() in copia or no.encode("utf-16-le") in copia:
             raise SystemExit(f"«{no}» se puede leer en los archivos de la app")
     paso(f"en {len(copia) // 1024} KB de archivos no hay nada que se pueda leer")
@@ -314,6 +349,7 @@ def main():
     a.add_argument("apk")
     a.add_argument("--fotos", type=pathlib.Path, required=True)
     a.add_argument("--codigo", type=pathlib.Path)
+    a.add_argument("--camara", action="store_true")
     o = a.parse_args()
     p = Pantalla(o.fotos)
     adb("uninstall", APP, vale_fallar=True)
@@ -330,7 +366,9 @@ def main():
     tarda = re.search(r"TotalTime: (\d+)", abrir())
     paso(f"instalada la {version}; se abre en {tarda.group(1) if tarda else '?'} ms")
     try:
-        if o.codigo:
+        if o.camara:
+            con_la_camara(p)
+        elif o.codigo:
             conectada(p, o.codigo.read_text().strip())
         else:
             con_ejemplo(p)

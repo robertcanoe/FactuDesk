@@ -58,7 +58,8 @@ describe('El plan gratuito', () => {
       bytesPorPdf = ((await gastar('veinte PDF', ordenador, ...Array.from({ length: 20 }, subir))).tamano - antes) / 20;
       await (await banco.bd()).prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO documento SELECT printf('relleno-%05d', i), 'x', 1, 'x', 'x' FROM n`).bind(PDF - 21).run();
 
-      const mirar: [string, string][] = [['GET', '/v1/operaciones?desde=0'], ['GET', '/v1/documentos?limite=1000'], ['GET', '/v1/documentos?limite=1000&despues=relleno-00900'], ['GET', '/v1/paquetes']];
+      const mirar: [string, string][] = [['GET', '/v1/operaciones?desde=0'], ['GET', '/v1/documentos?limite=1000'], ['GET', '/v1/documentos?limite=1000&despues=relleno-00900'], ['GET', '/v1/paquetes'],
+        ['GET', '/v1/paquetes/clientes'], ['GET', '/v1/documentos/relleno-00001']]; // Los dos últimos, para comprobar que siguen enteros
       await gastar('el ordenador pasa y no hay nada', ordenador, ...mirar, publicar('resumen'));
       await gastar('el ordenador pasa y hay cambios', ordenador, ...mirar, subir(), subir(), publicar('clientes'), publicar('facturas-2027'), publicar('presupuestos-2027'), publicar('cobros-movil'), publicar('resumen'), ['DELETE', '/v1/operaciones?hasta=0']);
       await gastar('el móvil mira y no hay nada', movil, ['GET', '/v1/paquetes']);
@@ -68,16 +69,19 @@ describe('El plan gratuito', () => {
       await banco.cerrar();
     });
 
-    /** Cuántas veces pasa cada cosa. El Enlace pasa cada cuarto de hora; la app mira cada minuto si está abierta, y cada tres horas si no. */
+    /**
+     * Cuántas veces pasa cada cosa. El Enlace pasa ocho veces cada hora, porque la tarea de Windows tiene dos relojes: uno desde que se programó y otro desde
+     * que se entra en la cuenta. La app mira cada minuto si está abierta, y cada tres horas si no.
+     */
     const dias: Record<string, [masDe: number, veces: Record<string, number>]> = {
       'Un día normal: ordenador diez horas y app abierta una': [
-        2, { 'el ordenador pasa y no hay nada': 34, 'el ordenador pasa y hay cambios': 6, 'el móvil mira y no hay nada': 60, 'el móvil mira y hay cambios': 14, 'un cobro': 5, 'ver un PDF': 20 },
+        5, { 'el ordenador pasa y no hay nada': 74, 'el ordenador pasa y hay cambios': 6, 'el móvil mira y no hay nada': 60, 'el móvil mira y hay cambios': 14, 'un cobro': 5, 'ver un PDF': 20 },
       ],
       'El primer día: se publica todo': [
-        5, { 'las listas por primera vez': 1, 'un PDF': PDF, 'el ordenador pasa y no hay nada': 96, 'el móvil mira y hay cambios': 20, 'ver un PDF': 100 },
+        10, { 'las listas por primera vez': 1, 'un PDF': PDF, 'el ordenador pasa y no hay nada': 192, 'el móvil mira y hay cambios': 20, 'ver un PDF': 100 },
       ],
       'Un día imposible: todo encendido 24 horas con cinco móviles, y cambios en cada pasada': [
-        25, { 'el ordenador pasa y hay cambios': 96, 'el móvil mira y no hay nada': 5 * 1_440, 'el móvil mira y hay cambios': 5 * 96, 'un cobro': 1_000, 'ver un PDF': 5_000 },
+        30, { 'el ordenador pasa y hay cambios': 192, 'el móvil mira y no hay nada': 5 * 1_440, 'el móvil mira y hay cambios': 5 * 96, 'un cobro': 1_000, 'ver un PDF': 5_000 },
       ],
     };
     for (const [dia, [maximo, veces]] of Object.entries(dias)) {

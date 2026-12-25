@@ -153,9 +153,11 @@ class ServidorTest {
             // Si dice cuánto hay que esperar, se le hace caso. Y si acaban de dar las doce, no se espera hasta mañana
             espera = "300"
             assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-15T18:05:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
-            espera = "mucho"
             t.reloj.instante = Instant.parse("2027-06-16T00:01:00Z")
-            assertEquals(Viaje.LimiteDiario(Instant.parse("2027-06-16T00:06:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
+            for (rara in listOf("mucho", "-5", "0", "999999999")) {
+                espera = rara
+                assertEquals(rara, Viaje.LimiteDiario(Instant.parse("2027-06-16T00:06:00Z")), t.cartero.viajar(BuzonHttp("http://127.0.0.1:${http.address.port}", Credencial.nueva())))
+            }
         } finally {
             http.stop(0)
         }

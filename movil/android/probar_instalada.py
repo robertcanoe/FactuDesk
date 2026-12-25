@@ -233,13 +233,13 @@ def conectada(p: Pantalla, codigo: str):
     paso("sin conexión enseña los datos y deja apuntar otro cobro")
     cerrar_del_todo()
     sin_nada_legible()
-    enviadas, pendientes = ordenes()
-    if pendientes != 1:
-        raise SystemExit("Tendría que haber un cobro esperando a que vuelva la conexión")
+    enviadas, pendientes = ordenes()  # El primero también espera si se ha cerrado la app antes de que saliera
+    if pendientes == 0 or enviadas + pendientes != 2:
+        raise SystemExit(f"Tendría que haber algún cobro esperando a que vuelva la conexión: {enviadas} enviados y {pendientes} por enviar")
     apagar_y_encender()
     shell("svc wifi enable; svc data enable")  # El emulador, al encenderse, a veces recupera la red él solo
     limite = time.monotonic() + 240
-    while ordenes() != (enviadas + 1, 0):
+    while ordenes() != (2, 0):
         if time.monotonic() > limite:
             raise SystemExit("El cobro no ha salido solo al volver la conexión:\n" + shell(f"dumpsys jobscheduler {APP}")[:3000])
         time.sleep(3)

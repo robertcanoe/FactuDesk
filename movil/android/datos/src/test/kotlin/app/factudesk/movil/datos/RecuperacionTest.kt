@@ -8,6 +8,7 @@ import app.factudesk.movil.datos.cifrado.Uso
 import app.factudesk.movil.datos.cifrado.alAzar
 import app.factudesk.movil.datos.cifrado.sha256
 import app.factudesk.movil.datos.contrato.Empaquetado
+import app.factudesk.movil.datos.contrato.Operacion
 import app.factudesk.movil.datos.contrato.PaqueteCobrosMovil
 import app.factudesk.movil.datos.contrato.PaqueteFacturas
 import app.factudesk.movil.datos.contrato.PaqueteResumen
@@ -255,8 +256,12 @@ class RecuperacionTest {
         t.cartero.viajar(pc)
         t.libro.abrir()
         t.libro.apuntar(sinSalir)
-        // Y uno que no se puede leer, de una clave que ya no existe
-        Libro(t.almacen, Claves(alAzar(32)), t.dispositivo, t.reloj).apuntar(otro)
+        // Y dos que no se pueden leer, de una clave que ya no existe. Uno sí había salido
+        Libro(t.almacen, Claves(alAzar(32)), t.dispositivo, t.reloj).run {
+            apuntar(otro)
+            apuntar(otro.copy(uid = "00000000-0000-0000-0000-000000000008"))
+        }
+        t.almacen.cambiarOrden(t.almacen.ordenes().last(), OrdenGuardada.Estado.ENVIADA, t.reloj.ahora())
 
         val viejo = t.libro
         t.claves = Claves(alAzar(32))
@@ -268,7 +273,7 @@ class RecuperacionTest {
         } catch (_: IOException) {
             estorbo.delete()
         }
-        assertEquals("Solo falta el que no se puede leer", 1, t.reiniciar().libro.heredar(viejo))
+        assertEquals("Solo falta el que no se puede leer y no había salido", 1, t.reiniciar().libro.heredar(viejo))
         assertEquals("Repetirlo no cambia nada", 0, t.libro.heredar(viejo))
         // Lo descartado y lo que se contestó al ordenador anterior no le interesan al nuevo
         assertEquals(listOf(enviado.uid, sinSalir.uid), t.libro.ordenes().map { it.uid })
@@ -318,6 +323,18 @@ class RecuperacionTest {
         assertEquals(EstadoApunte.APUNTADO, t.libro.abrir()!!.apuntes.single().estado)
         t.cartero.viajar(pc)
         assertEquals(listOf(o.uid), pc.ordenes)
+    }
+
+    @Test
+    fun `La duda de un movil perdido se contesta desde el nuevo`() = runTest {
+        val pc = Escena()
+        pc.publicar()
+        t.cartero.viajar(pc)
+        val suyo = cobrar(t.libro.abrir()!!.pendientes().first(), Importe(99_999_900), reloj = t.reloj).copy(nota = "En mano")
+        pasan()
+        pc.publicar(respuestas = listOf(PaqueteCobrosMovil.Resuelta(suyo.uid, Respuesta.Estado.POR_REVISAR, t.reloj.ahora(), Respuesta.Motivo.SUPERA_LO_PENDIENTE, Operacion.de(suyo, Edicion.PRUEBAS))))
+        t.cartero.viajar(pc)
+        assertEquals(suyo, t.libro.abrir()!!.dudas.single().orden)
     }
 
     @Test

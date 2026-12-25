@@ -23,6 +23,7 @@ import app.factudesk.movil.dominio.FacturaCitada
 import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
 import app.factudesk.movil.dominio.Reloj
+import app.factudesk.movil.dominio.unoSolo
 import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.seguridad.ClavePerdidaException
 import app.factudesk.movil.seguridad.Cofre
@@ -478,11 +479,10 @@ class Sesion(
 
     suspend fun deshacer(cobro: String, factura: FacturaCitada) = apuntar { Orden.Deshacer(UUID.randomUUID().toString(), it, cobro, factura) }
 
-    /**
-     * A cada pregunta, una respuesta: su identificador sale de ella. Si no, tocar dos veces contestaría también a la siguiente, que no ha visto nadie, y
-     * podría apuntar un cobro repetido.
-     */
-    suspend fun responder(duda: Apunte, apuntarlo: Boolean) = apuntar { Orden.Responder(unoSolo(duda.uid, duda.pregunta), it, duda.uid, apuntarlo, duda.pregunta) }
+    suspend fun responder(duda: Apunte, apuntarlo: Boolean) = apuntar { ahora ->
+        val cartera = (estado.value as? EstadoSesion.Abierta)?.cartera ?: throw IOException("Está bloqueada")
+        cartera.contestar(duda, apuntarlo, ahora)
+    }
 
     /**
      * El cobro era de una factura que se ha sustituido: se apunta en la nueva y se quita de aquella. En ese orden, y siempre con el mismo identificador:
@@ -493,9 +493,6 @@ class Sesion(
         apuntar { Orden.Cobrar(unoSolo(cobro.uid, nueva.uid), it, nueva.citada(), cobro.importe, cobro.fecha, cobro.formaPago, cobro.nota) }
         responder(duda, apuntarlo = false)
     }
-
-    /** El mismo identificador para lo mismo, por muchas veces que se pida. */
-    private fun unoSolo(vararg de: Any?) = UUID.nameUUIDFromBytes(de.joinToString("|").encodeToByteArray()).toString()
 
     private suspend fun apuntar(orden: (Instant) -> Orden) = sinCortes {
         val a = abierto ?: throw IOException("Está bloqueada") // Callárselo sería dar por apuntado lo que no lo está

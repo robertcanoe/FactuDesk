@@ -87,7 +87,7 @@ Una prueba que no falla nunca no prueba nada. Se estropeó el código a propósi
 | Parte | Pasaban inadvertidos en la auditoría | Estropicios probados después | Pasan inadvertidos ahora |
 |---|---|---|---|
 | Servidor | 22 de 44 | 49 | 1: quitar un seguro que está puesto dos veces |
-| Enlace | 11 de 24 | 55 | Ninguno |
+| Enlace | 11 de 24 | 56 | Ninguno |
 | App | 19 de 32 | 107 | Ninguno |
 
-Las pruebas automáticas que se repiten en cada cambio: 76 del servidor, 133 del Enlace y 161 de la app, además de las que se hacen con todo instalado en Windows y en cuatro versiones de Android.
+Las pruebas automáticas que se repiten en cada cambio: 76 del servidor, 134 del Enlace y 162 de la app, además de las que se hacen con todo instalado en Windows y en cuatro versiones de Android.

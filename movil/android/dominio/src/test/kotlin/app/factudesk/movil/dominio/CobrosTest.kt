@@ -93,6 +93,25 @@ class CobrosTest {
     }
 
     @Test
+    fun `A cada pregunta una respuesta, pero una duda nunca se queda sin salida`() {
+        val o = cobrar("x", f, "407")
+        val duda = respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.POSIBLE_REPETIDO)
+        fun cartera(respuestas: Map<String, Respuesta>, vararg contestado: Orden) = Cartera(foto(f, respuestas = respuestas), listOf(o) + contestado)
+        val c = cartera(mapOf("x" to duda))
+        val primera = c.contestar(c.dudas.single(), apuntar = true, AHORA)
+        assertEquals(listOf("x", true, duda.en), listOf(primera.cobro, primera.apuntar, primera.pregunta))
+        assertEquals("Tocar otra vez, aunque sea lo contrario", primera.uid, c.contestar(c.dudas.single(), apuntar = false, AHORA).uid)
+        // A otra pregunta, otra respuesta
+        val siguiente = cartera(mapOf("x" to duda.copy(en = duda.en.plusSeconds(900))), primera)
+        assertTrue(siguiente.contestar(siguiente.dudas.single(), apuntar = true, AHORA).uid != primera.uid)
+        // Y si leyó la primera y sigue esperando a la misma, se puede volver a contestar
+        val sigue = cartera(mapOf("x" to duda, primera.uid to respuesta(Respuesta.Estado.APLICADA)), primera)
+        val segunda = sigue.contestar(sigue.dudas.single(), apuntar = true, AHORA)
+        assertTrue(segunda.uid != primera.uid)
+        assertEquals(EstadoApunte.POR_LLEGAR, cartera(sigue.foto.respuestas, primera, segunda).apuntes.single().estado)
+    }
+
+    @Test
     fun `De una factura no se cobra dos veces lo mismo, tampoco en lo cobrado del mes`() {
         fun abril(porLlegar: String, vararg ordenes: Orden, respuestas: Map<String, Respuesta> = emptyMap()): Importe {
             val cobrada = factura("F-2027-0007", "407", cobros = listOf(cobro("pc", "300", "2027-04-30")))

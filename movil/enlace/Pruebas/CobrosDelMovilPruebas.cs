@@ -390,6 +390,19 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
     });
 
     [Fact]
+    public Task Lo_que_llega_a_la_vez_que_la_duda_no_obliga_a_contestar_dos_veces() => ConAsync(async (pc, m) =>
+    {
+        pc.F.Cobrar(pc.F.Factura("F-2027-0008").Id, "2027-04-30", "100");
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0008", "100", "2027-04-30"));
+        await m.EnviarAsync(m.Cobro("F-2027-0008", "50", "2027-04-30"));
+        await ComprobarAsync(pc, m, "1043");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido); // Se pregunta ya con los 50 apuntados
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar, m.Respuestas[o.Uid].En));
+        await ComprobarAsync(pc, m, "943");
+        Responde(m, o, EstadoOperacion.Aplicada);
+    });
+
+    [Fact]
     public Task Es_otro_deja_de_valer_si_ya_se_ha_apuntado_a_mano() => ConAsync(async (pc, m) =>
     {
         // Dos pagos de 100, de verdad: uno en el ordenador y otro en el móvil

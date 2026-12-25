@@ -312,7 +312,7 @@ def mandar():
 def ordenes() -> tuple[int, int]:
     """Cuántas ha recibido ya el servidor y cuántas esperan en el teléfono."""
     lista = shell(f"ls /data/data/{APP}/no_backup/datos/ordenes", vale_fallar=True)
-    return lista.count(".ENVIADA"), lista.count(".PENDIENTE")
+    return lista.count(".ENVIADA") + lista.count(".CONFIRMADA"), lista.count(".PENDIENTE")
 
 
 NADA_DE_ESTO = ("Hotel Mar", "Comunidad Sol", "H12345674", "F-2027-0008", "%PDF-", "Ana Ejemplo", "10.0.2.2")

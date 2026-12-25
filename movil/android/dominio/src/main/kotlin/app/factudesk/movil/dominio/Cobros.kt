@@ -2,6 +2,10 @@ package app.factudesk.movil.dominio
 
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
+
+/** El mismo identificador para lo mismo, por muchas veces que se pida. */
+fun unoSolo(vararg de: Any?): String = UUID.nameUUIDFromBytes(de.joinToString("|").encodeToByteArray()).toString()
 
 /** A qué factura se refiere una orden. El ordenador comprueba que coinciden los tres datos. */
 data class FacturaCitada(val uid: String, val numero: String, val fecha: LocalDate)
@@ -140,6 +144,16 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
     /** Cobros hechos en este móvil que el ordenador aún no ha apuntado, y los que ha dejado por revisar. */
     val porLlegar get() = apuntes.count { it.estado == EstadoApunte.POR_LLEGAR }
     val dudas get() = apuntes.filter { it.estado == EstadoApunte.DUDA }
+
+    /**
+     * A cada pregunta, una respuesta: su identificador sale de ella. Si no, tocar dos veces contestaría también a la siguiente, que no ha visto nadie, y
+     * podría apuntar un cobro repetido. Solo hay otra si el ordenador ya leyó la primera y sigue esperando: una duda nunca puede quedarse sin salida.
+     */
+    fun contestar(duda: Apunte, apuntar: Boolean, ahora: Instant): Orden.Responder {
+        val espera = foto.respuestas[duda.uid]?.estado == Respuesta.Estado.POR_REVISAR
+        val uid = generateSequence(1) { it + 1 }.map { unoSolo(duda.uid, duda.pregunta, it) }.first { !espera || it !in foto.respuestas }
+        return Orden.Responder(uid, ahora, duda.uid, apuntar, duda.pregunta)
+    }
 
     /** Un cobro reciente e igual en la misma factura, lo tenga ya el ordenador o esté por llegar: quizá ya se apuntó. */
     fun parecido(factura: Factura, importe: Importe, fecha: LocalDate): Cobro? {

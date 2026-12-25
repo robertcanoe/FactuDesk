@@ -138,6 +138,7 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
             foreach (var r in recibidas)
                 if (Abrir(r, claves) is { } o) receptor.Atender(o, r.Dispositivo);
                 else ilegibles++;
+            receptor.Terminar();
             return faltaban;
         });
         return (estado.Operaciones.Count - antes, repuestos, ilegibles, recibidas.LastOrDefault()?.Numero ?? 0);

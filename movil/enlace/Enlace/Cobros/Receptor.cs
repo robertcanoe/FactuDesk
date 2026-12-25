@@ -21,6 +21,9 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
     public const string Procedencia = "Apuntado en el móvil";
     private const string Deshecho = "Deshecho desde el móvil";
 
+    /// <summary>Las dudas de esta pasada. Hasta que se publiquen no las ha visto nadie.</summary>
+    private readonly HashSet<Guid> _reciente = [];
+
     /// <summary>Hace lo que pide. Recibirlo otra vez no hace nada.</summary>
     public void Atender(Operacion o, string dispositivo)
     {
@@ -81,6 +84,19 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
 
     private bool Deshecha(Guid cobro) => estado.Operaciones.Any(a => EsDeshacer(a) && a.Operacion.Sobre == cobro);
 
+    /// <summary>
+    /// Al acabar de atender. Una duda se publica con todo lo que se haya apuntado en la misma pasada, y eso es lo que verá quien conteste: si con ella ha
+    /// llegado otro cobro de la misma factura, no hay que volver a preguntar.
+    /// </summary>
+    public void Terminar()
+    {
+        foreach (var a in estado.Operaciones.Where(a => a.Estado == EstadoOperacion.PorRevisar && _reciente.Contains(a.Operacion.Uid)).ToList())
+            estado.Cambiar(a with { Vistos = bd.Leer(s => Vigentes(s, a.Operacion)) });
+    }
+
+    /// <summary>Los cobros que cuentan en la factura.</summary>
+    private static List<Guid> Vigentes(ISesion s, Operacion o) => Cobrable(s, o) is { } f ? [.. s.Cobros.DeFactura(f.Id).Where(c => !c.Anulado).Select(c => c.Uid)] : [];
+
     private static FacturaResumen? Cobrable(ISesion s, Operacion o) =>
         o is { Factura: { } uid, Numero: { } numero, FechaFactura: { } emitida } && s.Facturas.PorNumero(numero, emitida.Year) is { Estado: EstadoFactura.Emitida } f && s.Facturas.Obtener(f.Id)!.Uid == uid ? f : null;
 
@@ -93,9 +109,10 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
     /// </param>
     private Apuntada Cobrar(Apuntada a, MotivoOperacion? aceptada = null) => bd.Escribir(s =>
     {
-        IReadOnlyList<Guid> hay = Cobrable(s, a.Operacion) is { } f ? [.. s.Cobros.DeFactura(f.Id).Where(c => !c.Anulado).Select(c => c.Uid)] : [];
+        var hay = Vigentes(s, a.Operacion);
         if (aceptada is { } m) a = a with { Aceptadas = hay.ToHashSet().SetEquals(a.Vistos) ? [.. a.Aceptadas, m] : [] };
         var (resultado, motivo) = Decidir(s, a);
+        if (resultado == EstadoOperacion.PorRevisar) _reciente.Add(a.Operacion.Uid);
         return a with { Estado = resultado, Motivo = motivo, Vistos = resultado == EstadoOperacion.PorRevisar ? hay : [], En = reloj.Ahora };
     });
 

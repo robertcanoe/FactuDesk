@@ -421,6 +421,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
         if (r.Repuestos > 0) _consola.Escribir($"{Formato.Plural(r.Repuestos, "cobro que faltaba", "cobros que faltaban")} en FactuDesk, apuntado de nuevo. ¿Has restaurado una copia?");
         if (r.PorRevisar > 0) _consola.Escribir($"{Formato.Plural(r.PorRevisar, "cobro espera", "cobros esperan")} una respuesta en el móvil.");
         if (r.Ilegibles > 0) _consola.Escribir($"{Formato.Plural(r.Ilegibles, "envío del móvil no se ha podido leer", "envíos del móvil no se han podido leer")}. El móvil lo repetirá. Si sigue pasando, puede que la app sea más nueva que este Enlace.");
+        if (r.Reparados > 0) _consola.Escribir("Algo de lo que había en el servidor no estaba como se publicó. Se ha vuelto a subir.");
         if (r.PdfSinSubir > 0) _consola.Escribir($"{r.PdfSinSubir} PDF no están en el móvil, porque el servidor no ha podido guardarlos. Las cifras y los cobros sí.");
         _consola.Escribir(r.Publicados + r.PdfSubidos == 0 ? "Todo al día." : $"Publicado: {Formato.Plural(r.Publicados, "lista", "listas")} y {r.PdfSubidos} PDF.");
     }

@@ -17,7 +17,8 @@ namespace FactuDesk.Enlace;
 /// <param name="PdfSubidos">PDF nuevos.</param>
 /// <param name="PdfSinSubir">PDF que el servidor no ha podido guardar. El móvil dirá que están en el ordenador.</param>
 /// <param name="Ilegibles">Lo que ha llegado y no se puede leer. No cuenta como contestado: el móvil lo vuelve a enviar.</param>
-public sealed record ResultadoPasada(int Recogidos, int PorRevisar, int Repuestos, int Publicados, int PdfSubidos, int PdfSinSubir = 0, int Ilegibles = 0);
+/// <param name="Reparados">Lo que estaba estropeado en el servidor y se ha vuelto a subir.</param>
+public sealed record ResultadoPasada(int Recogidos, int PorRevisar, int Repuestos, int Publicados, int PdfSubidos, int PdfSinSubir = 0, int Ilegibles = 0, int Reparados = 0);
 
 /// <summary>
 /// Una pasada completa: recoge los cobros del móvil, los apunta en FactuDesk y publica cómo queda todo. Se puede cortar en cualquier punto y
@@ -45,11 +46,64 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         ArgumentNullException.ThrowIfNull(servidor);
         var claves = new ClavesMovil(estado.Clave);
         var (recogidos, repuestos, ilegibles, ultima) = await RecogerAsync(estado, servidor, claves, ct).ConfigureAwait(false);
+        var reparados = await RepasarAsync(estado, servidor, claves, ct).ConfigureAwait(false);
         var (publicados, pdf, sinSubir) = await PublicarAsync(estado, servidor, claves, aunqueFalten, ct).ConfigureAwait(false);
 
         // Solo ahora: ya están en FactuDesk, en el estado y en lo publicado
         if (ultima > 0) await servidor.OlvidarOperacionesAsync(ultima, ct).ConfigureAwait(false);
-        return new ResultadoPasada(recogidos, estado.Operaciones.Count(a => a.Estado == EstadoOperacion.PorRevisar), repuestos, publicados, pdf, sinSubir, ilegibles);
+        return new ResultadoPasada(recogidos, estado.Operaciones.Count(a => a.Estado == EstadoOperacion.PorRevisar), repuestos, publicados, pdf, sinSubir, ilegibles, reparados);
+    }
+
+    /// <summary>
+    /// Baja una lista y un PDF de los que publicó, cada vez los siguientes, y mira que sigan enteros. Lo estropeado se vuelve a subir en esta misma pasada.
+    /// Aquí está todo y no se perdería nada, pero el móvil no podría leerlo, y sin mirarlo nadie sabría por qué.
+    /// </summary>
+    /// <returns>Cuántos estaban mal.</returns>
+    private static async Task<int> RepasarAsync(Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
+    {
+        var (turno, mal) = (estado.Repaso, 0);
+        estado.Repaso = turno == int.MaxValue ? 0 : turno + 1;
+        try
+        {
+            if (estado.Paquetes.Count > 0)
+            {
+                var (nombre, p) = estado.Paquetes.OrderBy(x => x.Key, StringComparer.Ordinal).ElementAt(turno % estado.Paquetes.Count);
+                if (await servidor.PaqueteAsync(nombre, ct).ConfigureAwait(false) is { } sobre && Convert.ToHexStringLower(SHA256.HashData(sobre)) != p.Suma)
+                {
+                    estado.Paquetes[nombre] = p with { Huella = "" }; // Así deja de estar al día
+                    mal++;
+                }
+            }
+
+            if (estado.Documentos.Count > 0)
+            {
+                var suma = estado.Documentos.Values.Select(d => d.Suma).Order(StringComparer.Ordinal).ElementAt(turno % estado.Documentos.Count);
+                var id = claves.IdDocumento(suma);
+                if (await servidor.DocumentoAsync(id, ct).ConfigureAwait(false) is { } sobre && !EsElOriginal(id, sobre, suma))
+                {
+                    await servidor.RetirarDocumentoAsync(id, ct).ConfigureAwait(false);
+                    mal++;
+                }
+            }
+        }
+        catch (Exception e) when (e is ServidorException or EnlaceException)
+        {
+            // Es una comprobación de más. Si el servidor no responde, lo dirá lo que viene ahora
+        }
+
+        return mal;
+
+        bool EsElOriginal(string id, byte[] sobre, string suma)
+        {
+            try
+            {
+                return Convert.ToHexStringLower(SHA256.HashData(claves.Abrir(Uso.Documentos, ClavesMovil.DeDocumento(id), sobre))) == suma;
+            }
+            catch (CryptographicException)
+            {
+                return false;
+            }
+        }
     }
 
     /// <summary>Solo recoge y apunta, sin publicar nada: lo último que se hace con una clave antes de dejar de usarla.</summary>

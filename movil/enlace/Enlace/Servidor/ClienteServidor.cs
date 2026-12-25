@@ -51,6 +51,7 @@ public sealed class ClienteServidor : IDisposable
 {
     private const int VersionApi = 1;
     private const int Intentos = 4;
+    private const int MaximoRespuesta = 16 * 1024 * 1024; // La más grande de las de verdad no llega a la décima parte
     private const int SinPeticionesHoy = 1027; // https://developers.cloudflare.com/workers/observability/errors/
     private const string TextoDeCloudflare = "error code: ";
     private const string OtraCosa = "Lo que hay en esa dirección no es el servidor de FactuDesk Mobile.";
@@ -63,7 +64,7 @@ public sealed class ClienteServidor : IDisposable
     {
         _http = new HttpClient(red ?? new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(15), PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
         {
-            BaseAddress = Comprobar(servidor), Timeout = TimeSpan.FromSeconds(60),
+            BaseAddress = Comprobar(servidor), Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = MaximoRespuesta,
         };
         _espera = espera ?? TimeSpan.FromSeconds(1);
         // Cloudflare no deja pasar a quien no dice quién es. Y si contesta él, que sea con un código y no con una página
@@ -116,6 +117,8 @@ public sealed class ClienteServidor : IDisposable
         using var _ = await PedirAsync(HttpMethod.Put, $"v1/paquetes/{nombre}", () => Sobre(sobre, ("X-Version", version.ToString(System.Globalization.CultureInfo.InvariantCulture))), ct).ConfigureAwait(false);
     }
 
+    public Task<byte[]?> PaqueteAsync(string nombre, CancellationToken ct) => BajarAsync($"v1/paquetes/{nombre}", ct);
+
     public Task RetirarPaqueteAsync(string nombre, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/paquetes/{nombre}", ct);
 
     public async Task<IReadOnlySet<string>> DocumentosAsync(CancellationToken ct)
@@ -135,6 +138,8 @@ public sealed class ClienteServidor : IDisposable
     {
         using var _ = await PedirAsync(HttpMethod.Put, $"v1/documentos/{id}", () => Sobre(sobre), ct).ConfigureAwait(false);
     }
+
+    public Task<byte[]?> DocumentoAsync(string id, CancellationToken ct) => BajarAsync($"v1/documentos/{id}", ct);
 
     public Task RetirarDocumentoAsync(string id, CancellationToken ct) => HacerAsync(HttpMethod.Delete, $"v1/documentos/{id}", ct);
 
@@ -162,6 +167,20 @@ public sealed class ClienteServidor : IDisposable
     private async Task HacerAsync(HttpMethod metodo, string ruta, CancellationToken ct)
     {
         using var _ = await PedirAsync(metodo, ruta, null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Nulo si no está.</summary>
+    private async Task<byte[]?> BajarAsync(string ruta, CancellationToken ct)
+    {
+        try
+        {
+            using var respuesta = await PedirAsync(HttpMethod.Get, ruta, null, ct).ConfigureAwait(false);
+            return await respuesta.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        }
+        catch (ServidorException e) when (e.Codigo == "NO_EXISTE")
+        {
+            return null;
+        }
     }
 
     private async Task<T> LeerAsync<T>(string ruta, CancellationToken ct)

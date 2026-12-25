@@ -48,6 +48,59 @@ public class ResistenciaPruebas : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Lo_que_se_estropea_en_el_servidor_se_repara_solo()
+    {
+        using var pc = await Ordenador.ActivarAsync(_servidor, Escenarios.JuegoDeDatos(new Infraestructura.Pdf.GeneradorPdf()));
+        await pc.PasarAsync();
+        using var m = await pc.EmparejarAsync();
+        await m.DescargarAsync();
+        Assert.Equal(0, (await pc.PasarAsync()).Reparados);
+
+        // Unas letras en medio de todo lo que hay, como si fallara el disco. Las sumas que constan siguen igual: mirando la lista, está todo bien
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_servidor.BaseDatos}"))
+        {
+            c.Open();
+            foreach (var tabla in new[] { "paquete", "documento" })
+            {
+                using var o = c.CreateCommand();
+                o.CommandText = $"UPDATE {tabla} SET contenido = substr(contenido, 1, 80) || 'AAAABBBB' || substr(contenido, 89)";
+                Assert.True(o.ExecuteNonQuery() >= 4);
+            }
+        }
+
+        await Assert.ThrowsAnyAsync<Exception>(m.DescargarAsync);
+        var reparados = 0;
+        for (var i = 0; i < Math.Max(pc.Estado.Paquetes.Count, pc.Estado.Documentos.Count); i++)
+        {
+            if (i == 2) pc.Reiniciar(); // El turno se recuerda: si no, siempre se miraría lo mismo
+            reparados += (await pc.PasarAsync()).Reparados;
+        }
+
+        Assert.InRange(reparados, pc.Estado.Documentos.Count + 1, pc.Estado.Documentos.Count + pc.Estado.Paquetes.Count);
+        await m.DescargarAsync();
+        Assert.Equal(119_300, m.Pendiente);
+        var pdf = m.Facturas.Values.Where(f => f.Pdf is not null).Select(f => f.Pdf!).ToList();
+        Assert.True(pdf.Count > 5);
+        foreach (var d in pdf) Assert.Equal(d.Tamano, (await m.PdfAsync(d)).Length);
+        Assert.Equal((0, 0, 0), await pc.PasarAsync() is var r ? (r.Reparados, r.Publicados, r.PdfSubidos) : default);
+    }
+
+    [Fact]
+    public async Task Que_no_se_pueda_repasar_no_impide_publicar()
+    {
+        var bajadas = 0;
+        using var pc = await Ordenador.ActivarAsync(_servidor, Escenarios.JuegoDeDatos(), () => new LimitesPruebas.RedQueContesta(p =>
+            p.Method == HttpMethod.Get && p.RequestUri!.AbsolutePath.StartsWith("/v1/paquetes/", StringComparison.Ordinal) && ++bajadas > 0 ? (HttpStatusCode.InternalServerError, "") : null));
+        await pc.PasarAsync();
+        pc.F.Cobrar(pc.F.Factura("F-2027-0007").Id, "2027-04-30", "407");
+        Assert.Equal((0, 1), await pc.PasarAsync() is var r ? (r.Reparados, r.Publicados) : default);
+        Assert.True(bajadas > 0);
+        using var m = await pc.EmparejarAsync();
+        await m.DescargarAsync();
+        Assert.Equal(78_600, m.Pendiente);
+    }
+
+    [Fact]
     public async Task Borrar_la_nube_no_pierde_lo_que_el_movil_ya_habia_enviado()
     {
         using var p = new Puesto().Con("FactuDeskPruebasDatos");

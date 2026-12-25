@@ -85,7 +85,7 @@ private data class Problema(val codigo: String? = null, val title: String = "", 
 
 private class Respuesta(val cuerpo: ByteArray, val version: Int?, private val suma: String?) {
     /** El cuerpo, después de comprobar que ha llegado entero. */
-    fun entero(): ByteArray = if (suma == null || suma == cuerpo.sha256()) cuerpo else throw FalloBuzon.SinConexion(IOException("Ha llegado incompleto"))
+    fun entero(): ByteArray = if (suma == null || suma == cuerpo.sha256()) cuerpo else throw FalloBuzon.MasTarde("Ha llegado incompleto")
 }
 
 private val tolerante = Json { ignoreUnknownKeys = true }

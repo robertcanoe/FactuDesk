@@ -55,6 +55,9 @@ public sealed class Estado
     public List<Apuntada> Operaciones { get; init; } = [];
     public DateTimeOffset? UltimaPublicacion { get; set; }
 
+    /// <summary>Por dónde va el repaso de lo publicado: en cada pasada se comprueba un paquete y un PDF.</summary>
+    public int Repaso { get; set; }
+
     public Apuntada? Buscar(Guid? uid) => Operaciones.FirstOrDefault(a => a.Operacion.Uid == uid);
 
     public void Cambiar(Apuntada nueva) => Operaciones[Operaciones.FindIndex(a => a.Operacion.Uid == nueva.Operacion.Uid)] = nueva;

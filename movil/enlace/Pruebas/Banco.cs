@@ -255,7 +255,7 @@ internal static class Escenarios
         e.Emitir(e.Facturas.Guardar(abono with { Lineas = [e.Linea("-1", "200")] }));
         e.Cobrar(f4.Id, "2027-03-20", "848");
         e.Reloj.Poner("2027-04-06");
-        var sustituta = e.Correcciones.PrepararRectificativa(f2.Id, Dominio.Correcciones.QueHaPasado.ImporteEquivocado, "El IVA correcto era el 10 %");
+        var sustituta = e.Correcciones.PrepararRectificativa(f2.Id, Dominio.Correcciones.QueHaPasado.IvaEquivocado, "El IVA correcto era el 10 %");
         e.Emitir(e.Facturas.Guardar(sustituta with { Lineas = [e.Linea("1", "250", "IVA_10")] }));
         e.Emitir("2027-04-15", e.Mar, [e.Linea("1", "500")], "2027-03-30");
         e.Reloj.Poner("2027-04-30");

@@ -36,7 +36,7 @@ public sealed class ServicioCorrecciones(IBaseDatos bd, IReloj reloj, IModuloFis
 
         if (s.Facturas.BorradorQueCorrige(facturaId) is { } previo && s.Facturas.Obtener(previo) is { } yaEmpezado)
         {
-            if (yaEmpezado.Tipo == decision.Tipo && yaEmpezado.Rectificacion == decision.Modo) return ServicioFacturas.Cargar(s, previo)!;
+            if (yaEmpezado.Tipo == decision.Tipo && yaEmpezado.Rectificacion == decision.Modo) return Seguir(s, ServicioFacturas.Cargar(s, previo)!, motivo, explicacion);
             s.Facturas.CambiarEstadoBorrador(previo, EstadoFactura.Descartada, reloj.Ahora); // Ha elegido otro motivo: el anterior ya no sirve
         }
 
@@ -94,12 +94,24 @@ public sealed class ServicioCorrecciones(IBaseDatos bd, IReloj reloj, IModuloFis
         return null;
     }
 
+    /// <summary>
+    /// Sigue con la rectificativa que ya estaba a medias. Dos respuestas distintas pueden llevar al mismo documento: lo que se haya escrito en él se
+    /// respeta, pero el motivo que se imprime es el que se acaba de elegir.
+    /// </summary>
+    private Factura Seguir(ISesion s, Factura borrador, QueHaPasado motivo, string explicacion)
+    {
+        var deFabrica = Enum.GetValues<QueHaPasado>().Any(m => MotivoHabitual(m) == borrador.MotivoRectificacion);
+        var nuevo = !string.IsNullOrWhiteSpace(explicacion) ? explicacion.Trim() : deFabrica ? MotivoHabitual(motivo) : borrador.MotivoRectificacion;
+        return nuevo == borrador.MotivoRectificacion ? borrador : ServicioFacturas.GuardarEn(s, borrador with { MotivoRectificacion = nuevo }, reloj);
+    }
+
     private static LineaDocumento EnNegativo(LineaDocumento l) => l.Clase == ClaseLinea.Suplido ? l with { Importe = -l.Importe } : l with { Cantidad = -l.Cantidad };
 
     private static string MotivoHabitual(QueHaPasado motivo) => motivo switch
     {
         QueHaPasado.DevolucionODescuento => "Devolución o descuento posterior",
-        QueHaPasado.ImporteEquivocado => "Error en los importes",
+        QueHaPasado.ImporteEquivocado => "Error en los datos de la factura",
+        QueHaPasado.IvaEquivocado => "Error en el IVA",
         QueHaPasado.DatosDelCliente => "Error en los datos del cliente",
         _ => "",
     };

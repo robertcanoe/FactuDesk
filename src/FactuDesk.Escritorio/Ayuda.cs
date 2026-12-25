@@ -75,7 +75,7 @@ public static class Ayuda
         new("hacienda", "Hacienda y VERI*FACTU",
         [
             "Cada factura que emites se comunica a la Agencia Tributaria en el momento. Por eso lleva un código QR: con él, tu cliente puede comprobar que está declarada.",
-            "Para comunicarlas hace falta tu certificado digital. El programa solo lo usa: no lo copia ni lo guarda.",
+            "Para comunicarlas hace falta tu certificado digital, instalado y sin caducar: sin él no se pueden emitir facturas reales. El programa solo lo usa: no lo copia ni lo guarda.",
             "Sin conexión, o si Hacienda no responde, se vuelve a intentar solo cada hora. No tienes que hacer nada y puedes seguir facturando.",
             "Si Hacienda pide revisar una factura, ábrela: te diremos qué ocurre y qué puedes hacer.",
         ]),
@@ -86,7 +86,7 @@ public static class Ayuda
             "2. Acredita quién eres: con el móvil y la aplicación de la FNMT, con tu DNI electrónico o en una oficina de la Seguridad Social o de Hacienda, con cita.",
             "3. Descárgalo desde el mismo ordenador. Se instala solo en Windows, y aquí aparecerá en la lista.",
             "Si ya lo tienes en un archivo, haz doble clic en él y sigue los pasos para instalarlo en Windows. Guarda ese archivo en un sitio seguro.",
-            "Dura cuatro años. Un mes antes de que caduque, el programa te avisará: renuévalo antes, porque se hace por internet sin ir a ninguna oficina.",
+            "Dura cuatro años. Un mes antes de que caduque, el programa te avisará: renuévalo antes, porque se hace por internet sin ir a ninguna oficina. Con él caducado no podrás facturar.",
         ]),
         new("impuestos", "Impuestos",
         [

@@ -108,6 +108,9 @@ public sealed class ServicioInicio(IBaseDatos bd, IReloj reloj, ICertificados ce
         return [.. avisos.OrderByDescending(a => a.Grave)];
     }
 
+    /// <summary>Lo que supone no tener un certificado que valga. La edición real no emite sin él.</summary>
+    private string SinEl => edicion.EsDePruebas ? "Tus facturas se guardan, pero no se comunican." : "Sin él no puedes facturar.";
+
     private void Certificado(ISesion s, Preferencias p, DateOnly hoy, List<AvisoInicio> avisos)
     {
         var porComunicar = s.Registros.ContarPendientes();
@@ -118,15 +121,15 @@ public sealed class ServicioInicio(IBaseDatos bd, IReloj reloj, ICertificados ce
         }
         else if (certificados.Buscar(huella) is not { } c)
         {
-            avisos.Add(new(true, "No encontramos tu certificado digital en este ordenador. Tus facturas se guardan, pero no se comunican.", AccionAviso.ElegirCertificado, "Elegir otro"));
+            avisos.Add(new(true, $"No encontramos tu certificado digital en este ordenador. {SinEl}", AccionAviso.ElegirCertificado, "Elegir otro"));
         }
         else if (c.Caducado(hoy))
         {
-            avisos.Add(new(true, $"Tu certificado caducó el {Formato.Fecha(c.CaducaEl)}. Tus facturas se guardan, pero no se comunican.", AccionAviso.ElegirCertificado, "Elegir otro"));
+            avisos.Add(new(true, $"Tu certificado caducó el {Formato.Fecha(c.CaducaEl)}. {SinEl}", AccionAviso.ElegirCertificado, "Elegir otro"));
         }
         else if (c.DiasQueLeQuedan(hoy) <= DiasAvisoCertificado)
         {
-            avisos.Add(new(false, $"Tu certificado caduca {(c.DiasQueLeQuedan(hoy) == 0 ? "hoy" : $"en {Formato.Plural(c.DiasQueLeQuedan(hoy), "día", "días")}")}. Sin él no podremos comunicar tus facturas.", AccionAviso.ElegirCertificado, "Cómo renovarlo"));
+            avisos.Add(new(false, $"Tu certificado caduca {(c.DiasQueLeQuedan(hoy) == 0 ? "hoy" : $"en {Formato.Plural(c.DiasQueLeQuedan(hoy), "día", "días")}")}. {(edicion.EsDePruebas ? "Sin él no podremos comunicar tus facturas." : "Sin él no podrás facturar.")}", AccionAviso.ElegirCertificado, "Cómo renovarlo"));
         }
     }
 

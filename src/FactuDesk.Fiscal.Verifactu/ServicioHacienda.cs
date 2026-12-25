@@ -73,19 +73,21 @@ public sealed class ServicioHacienda(IBaseDatos bd, ModuloVerifactu modulo, ICer
             Entorno = modulo.Entorno, CertificadoElegido = huella is not null, Certificado = huella is null ? null : certificados.Buscar(huella), Pendientes = s.Registros.ContarPendientes(),
             MasAntiguo = s.Registros.PendienteMasAntiguo(), UltimaRespuesta = ultimo is { Estado: EstadoEnvio.Respondido } ? ultimo.TerminadoEn : null,
             UltimoProblema = ultimo is { Estado: EstadoEnvio.SinRespuesta or EstadoEnvio.Rechazado } && s.Registros.ContarPendientes() > 0 ? ExplicarEnvio(ultimo) : null,
-            PorResolver = [.. s.Registros.PorResolver(200).Where(r => r.CodigoError != 2004).Select(r => Explicar(s, r))],
+            PorResolver = [.. s.Registros.PorResolver(200).Select(r => Explicar(s, r))],
         };
     });
 
-    /// <summary>Qué pasa con una factura, si Hacienda ha puesto alguna pega.</summary>
+    /// <summary>Qué pasa con una factura, si Hacienda ha puesto alguna pega. Si otra ya la sustituye, en esta no queda nada que hacer.</summary>
     public FacturaPorResolver? Problema(long facturaId) => bd.Leer(s =>
-        s.Registros.DeFactura(facturaId) is { Count: > 0 } r && r[^1].Resultado is ResultadoRegistro.Incorrecto or ResultadoRegistro.AceptadoConErrores ? Explicar(s, r[^1]) : null);
+        s.Registros.DeFactura(facturaId) is { Count: > 0 } r && r[^1].Resultado is ResultadoRegistro.Incorrecto or ResultadoRegistro.AceptadoConErrores
+        && !s.Facturas.QueCorrigen(facturaId).Any(c => s.Facturas.Obtener(c.Id)!.Rectificacion == ModoRectificacion.Sustitucion) ? Explicar(s, r[^1]) : null);
 
     /// <summary>Vuelve a comunicar una factura con problemas, sin cambiarla.</summary>
     /// <param name="nifCorrecto">El usuario ha comprobado que el NIF está bien aunque no figure en el censo.</param>
     public void VolverAComunicar(long facturaId, bool nifCorrecto) => bd.Escribir(s =>
     {
         var f = s.Facturas.Obtener(facturaId) ?? throw new ReglaNegocioException("Esa factura ya no existe.");
+        if (modulo.PorQueNoSePuedeEmitir(s) is { } impedimento) throw new ReglaNegocioException(impedimento);
         var emisor = s.Emisores.Version(f.EmisorVersionId!.Value)!;
         s.Registros.Insertar(f.Estado == EstadoFactura.Anulada ? modulo.GenerarAnulacion(s, f, emisor) : modulo.GenerarSubsanacion(s, f, emisor, nifCorrecto));
         s.Auditoria.Anotar("FACTURA_COMUNICADA_DE_NUEVO", "factura", facturaId, new { NifCorrecto = nifCorrecto });

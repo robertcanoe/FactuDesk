@@ -9,8 +9,11 @@ public enum QueHaPasado
     /// <summary>El cliente devuelve algo, se le hace un descuento o se cancela el trabajo.</summary>
     DevolucionODescuento,
 
-    /// <summary>Precio, cantidad o IVA equivocados.</summary>
+    /// <summary>Precio, cantidad u otro dato mal escritos. Para la AEAT no es un error de derecho: va con el «resto de causas».</summary>
     ImporteEquivocado,
+
+    /// <summary>Se puso un IVA que no correspondía: un error de derecho.</summary>
+    IvaEquivocado,
 
     /// <summary>Nombre, NIF o dirección del cliente equivocados.</summary>
     DatosDelCliente,
@@ -43,8 +46,10 @@ public static class DecisorCorreccion
     {
         QueHaPasado.DevolucionODescuento => new(ViaCorreccion.Rectificativa, esSimplificada ? TipoFactura.R5 : TipoFactura.R1, ModoRectificacion.Diferencias,
             "Haremos una factura rectificativa en negativo por la parte que se devuelve o se descuenta. La original se conserva."),
-        QueHaPasado.ImporteEquivocado => new(ViaCorreccion.Rectificativa, esSimplificada ? TipoFactura.R5 : TipoFactura.R1, ModoRectificacion.Sustitucion,
-            "Haremos una factura rectificativa que sustituye a esta, con los importes correctos. La original se conserva."),
+        QueHaPasado.ImporteEquivocado => new(ViaCorreccion.Rectificativa, esSimplificada ? TipoFactura.R5 : TipoFactura.R4, ModoRectificacion.Sustitucion,
+            "Haremos una factura rectificativa que sustituye a esta, con los datos correctos. La original se conserva."),
+        QueHaPasado.IvaEquivocado => new(ViaCorreccion.Rectificativa, esSimplificada ? TipoFactura.R5 : TipoFactura.R1, ModoRectificacion.Sustitucion,
+            "Haremos una factura rectificativa que sustituye a esta, con el IVA correcto. La original se conserva."),
         QueHaPasado.DatosDelCliente => new(ViaCorreccion.Rectificativa, esSimplificada ? TipoFactura.R5 : TipoFactura.R4, ModoRectificacion.Sustitucion,
             "Haremos una factura rectificativa que sustituye a esta, con los datos correctos del cliente. La original se conserva."),
         QueHaPasado.NoDebioExistir => new(ViaCorreccion.Anulacion, null, null,

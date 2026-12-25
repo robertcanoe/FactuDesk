@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace FactuDesk.Fiscal.Verifactu;
@@ -43,11 +44,13 @@ internal static class Espacios
 /// Quien produce el programa. En este proyecto, el mismo autónomo que lo usa. Sus datos se leen al compilar de un archivo que no está en
 /// el repositorio; en la edición de pruebas son ficticios.
 /// </summary>
-public sealed record DatosProductor
+public sealed partial record DatosProductor
 {
     public string NombreRazon { get; init; } = "";
     public string Nif { get; init; } = "";
     public string Direccion { get; init; } = "";
+
+    /// <summary>Con el código postal delante y sin el país, que se añade al escribir la declaración: «14001 Córdoba».</summary>
     public string Localidad { get; init; } = "";
     public string NombreSistema { get; init; } = "FactuDesk";
 
@@ -55,7 +58,7 @@ public sealed record DatosProductor
     public string IdSistema { get; init; } = "";
     public string Version { get; init; } = "";
 
-    /// <summary>Fecha y lugar en que se suscribe la declaración responsable de esta versión.</summary>
+    /// <summary>Fecha y lugar en que se suscribe la declaración responsable de esta versión. El lugar es la localidad y el país: «Córdoba (España)».</summary>
     public DateOnly? FechaDeclaracion { get; init; }
     public string LugarDeclaracion { get; init; } = "";
 
@@ -68,8 +71,15 @@ public sealed record DatosProductor
         if (NombreSistema.Trim().Length is 0 or > 30) faltas.Add("Nombre del programa");
         if (IdSistema.Length != 2 || !IdSistema.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c))) faltas.Add("Código del programa");
         if (Version.Length is 0 or > 50) faltas.Add("Versión");
-        if (string.IsNullOrWhiteSpace(Direccion) || string.IsNullOrWhiteSpace(Localidad)) faltas.Add("Dirección del productor");
-        if (FechaDeclaracion is null || string.IsNullOrWhiteSpace(LugarDeclaracion)) faltas.Add("Fecha y lugar de la declaración responsable");
+        if (string.IsNullOrWhiteSpace(Direccion) || !ConCodigoPostal().IsMatch(Localidad)) faltas.Add("Dirección del productor, con su código postal"); // Orden HAC/1177/2024, art. 15.1.j
+        if (FechaDeclaracion is null || !ConPais().IsMatch(LugarDeclaracion)) faltas.Add("Fecha y lugar de la declaración responsable, con el país"); // Art. 15.1.l
         return faltas;
     }
+
+    // Las mismas que comprueba FactuDesk.Escritorio.csproj antes de compilar la edición real
+    [GeneratedRegex(@"^\d{5} +\S")]
+    private static partial Regex ConCodigoPostal();
+
+    [GeneratedRegex(@"^[^(,]*\w[^(,]*[(,] *\w")]
+    private static partial Regex ConPais();
 }

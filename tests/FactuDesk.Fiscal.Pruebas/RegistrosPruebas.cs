@@ -20,7 +20,7 @@ internal static class Montaje
     /// <summary>Productor ficticio: la misma Ana Ejemplo que factura, como en el proyecto real.</summary>
     public static readonly DatosProductor Productor = new()
     {
-        NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "C/ Inventada 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new DateOnly(2027, 1, 1), LugarDeclaracion = "Córdoba",
+        NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "C/ Inventada 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new DateOnly(2027, 1, 1), LugarDeclaracion = "Córdoba (España)",
     };
 
     public static Entorno Crear(MarcaDePrueba? marca = null, EntornoAeat entorno = EntornoAeat.Pruebas, DatosProductor? productor = null) =>
@@ -112,10 +112,23 @@ public class RegistrosPruebas
         using var e = Montaje.Crear();
         var f = e.Emitir("2027-01-20", e.Marta, [e.Linea("1", "250")], "2027-01-18");
         e.Reloj.Poner("2027-02-10");
-        var r = e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.ImporteEquivocado, "x") with { Lineas = [e.Linea("1", "250", "IVA_10")] }));
+        var r = e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.IvaEquivocado, "x") with { Lineas = [e.Linea("1", "250", "IVA_10")] }));
         var x = e.Registros(r.Id).Single().Xml();
         Assert.Equal(("R1", "S", "250.00", "52.50", "F-2027-0001", "18-01-2027", "25.00"), (x.Valor("TipoFactura"), x.Valor("TipoRectificativa"), x.Valor("ImporteRectificacion/BaseRectificada"),
             x.Valor("ImporteRectificacion/CuotaRectificada"), x.Valor("FacturasRectificadas/IDFacturaRectificada/NumSerieFactura"), x.Valor("FechaOperacion"), x.Valor("CuotaTotal")));
+    }
+
+    /// <summary>R1 es para los errores de derecho, como un IVA que no era. Un precio mal escrito va con el «resto de causas»: R4.</summary>
+    [Theory]
+    [InlineData(QueHaPasado.ImporteEquivocado, "R4")]
+    [InlineData(QueHaPasado.IvaEquivocado, "R1")]
+    [InlineData(QueHaPasado.DatosDelCliente, "R4")]
+    [InlineData(QueHaPasado.DevolucionODescuento, "R1")]
+    public void Cada_correccion_se_comunica_con_su_clave(QueHaPasado motivo, string clave)
+    {
+        using var e = Montaje.Crear();
+        var f = e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100")));
+        Assert.Equal(clave, e.Registros(e.Emitir(e.Correcciones.PrepararRectificativa(f.Id, motivo, "x")).Id).Single().Xml().Valor("TipoFactura"));
     }
 
     [Fact]
@@ -227,15 +240,42 @@ public class RegistrosPruebas
         Assert.Null(e.Registros(pendiente.Id)[^1].Xml().Valor("SinRegistroPrevio"));
     }
 
+    /// <summary>Orden HAC/1177/2024, arts. 4.b y 5. Sin un certificado válido e instalado el programa no puede usarse, y la AEAT lo repite en sus aclaraciones (apdos. 2 y 10).</summary>
     [Fact]
-    public void En_produccion_no_se_emite_sin_certificado_sin_declaracion_ni_para_otro()
+    public void En_produccion_no_se_emite_sin_un_certificado_que_valga()
     {
         using var e = Montaje.Crear(entorno: EntornoAeat.Produccion);
         var b = e.Borrador(e.Norte, e.Linea("1", "100"));
-        Assert.Contains("certificado digital", Assert.Throws<Dominio.ReglaNegocioException>(() => e.Emitir(b)).Message, StringComparison.Ordinal);
-        e.Configuracion.Cambiar(p => p.CertificadoHuella = "AA"); // Aunque caduque: la factura es válida y se comunica después
-        Assert.StartsWith("https://www2.agenciatributaria.gob.es/", e.Registros(e.Emitir(b).Id).Single().UrlQr, StringComparison.Ordinal);
+        void NoDeja(string contiene)
+        {
+            Assert.Contains(contiene, Assert.Throws<Dominio.ReglaNegocioException>(() => e.Emitir(b)).Message, StringComparison.Ordinal);
+            var aviso = Assert.Single(e.Facturas.Revisar(b), a => a.Texto.Contains("certificado", StringComparison.OrdinalIgnoreCase)); // Se dice antes de emitir, y una sola vez
+            Assert.Equal((NivelAviso.Impide, true), (aviso.Nivel, aviso.Texto.Contains(contiene, StringComparison.Ordinal)));
+        }
 
+        NoDeja("Falta elegir tu certificado digital");
+        e.Configuracion.Cambiar(p => p.CertificadoHuella = "AA");
+        NoDeja("No encontramos tu certificado digital en este ordenador");
+        e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana", "89890001K", new DateOnly(2027, 1, 14), "x"));
+        NoDeja("Tu certificado digital caducó el 14/01/2027");
+
+        e.Reloj.Poner("2027-01-14"); // El último día aún vale
+        var f = e.Emitir(b);
+        Assert.StartsWith("https://www2.agenciatributaria.gob.es/", e.Registros(f.Id).Single().UrlQr, StringComparison.Ordinal);
+
+        // Anular y volver a comunicar también generan registros
+        e.Reloj.Poner("2027-01-15");
+        e.Responder(f.Id, ResultadoRegistro.Incorrecto, 1109);
+        var aeat = new ServidorAeatDePrueba(() => e.Reloj.Ahora);
+        using var hacienda = new ServicioHacienda(e.Bd, e.Modulo(), e.Certificados, aeat, e.Reloj);
+        Assert.All((Action[])[() => e.Correcciones.Anular(f.Id, "x"), () => hacienda.VolverAComunicar(f.Id, nifCorrecto: false)],
+            accion => Assert.Contains("caducó", Assert.Throws<Dominio.ReglaNegocioException>(accion).Message, StringComparison.Ordinal));
+        Assert.Single(e.Registros(f.Id));
+    }
+
+    [Fact]
+    public void En_produccion_no_se_emite_sin_declaracion_ni_para_otro()
+    {
         using var sinDeclaracion = Montaje.Crear(entorno: EntornoAeat.Produccion, productor: Montaje.Productor with { FechaDeclaracion = null, IdSistema = "ñ1" });
         Assert.Contains("Código del programa, Fecha y lugar de la declaración", sinDeclaracion.Bd.Leer(sinDeclaracion.Modulo().PorQueNoSePuedeEmitir), StringComparison.Ordinal);
         using var deOtro = Montaje.Crear(entorno: EntornoAeat.Produccion, productor: Montaje.Productor with { Nif = "12345678Z" });
@@ -243,14 +283,19 @@ public class RegistrosPruebas
     }
 
     [Fact]
-    public void Avisa_del_certificado_y_del_reloj_sin_impedir()
+    public void La_edicion_de_pruebas_avisa_del_certificado_y_del_reloj_sin_impedir()
     {
         using var e = Montaje.Crear();
-        List<string> Avisos() => [.. e.Bd.Leer(e.Modulo().Avisos).Select(a => $"{a.Nivel}: {a.Texto}")];
-        Assert.StartsWith("Atencion: No hay certificado", Avisos()[0], StringComparison.Ordinal);
+        List<string> Avisos()
+        {
+            Assert.Null(e.Bd.Leer(e.Modulo().PorQueNoSePuedeEmitir));
+            return [.. e.Bd.Leer(e.Modulo().Avisos).Select(a => $"{a.Nivel}: {a.Texto}")];
+        }
+
+        Assert.Equal(["Atencion: Falta elegir tu certificado digital. Está en Configuración, Hacienda. Mientras tanto, la factura quedará por comunicar."], Avisos());
         e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana", "89890001K", new DateOnly(2027, 1, 14), "x"));
         e.Configuracion.Cambiar(p => { p.CertificadoHuella = "AA"; p.DesfaseReloj = 7300; });
-        Assert.Equal(["Atencion: Tu certificado caducó el 14/01/2027. La factura será válida, pero quedará por comunicar.", "Atencion: La última vez que hablamos con Hacienda, el reloj de tu ordenador iba 2 horas adelantado. Compruébalo."], Avisos());
+        Assert.Equal(["Atencion: Tu certificado digital caducó el 14/01/2027. Renuévalo y elige el nuevo en Configuración, Hacienda. Mientras tanto, la factura quedará por comunicar.", "Atencion: La última vez que hablamos con Hacienda, el reloj de tu ordenador iba 2 horas adelantado. Compruébalo."], Avisos());
         e.Reloj.Poner("2027-01-14");
         e.Configuracion.Cambiar(p => p.DesfaseReloj = -30);
         Assert.Equal(["Correcto: Certificado válido"], Avisos());

@@ -102,6 +102,10 @@ Un PDF ocupa unos 60 KB. Con trescientas facturas al año, la base de datos crec
 ✓ El Excel del libro de facturas expedidas, **con datos inventados**, pasó por el validador público de libros registro de la AEAT: «Fichero validado correctamente», para IVA y para Renta, primer y segundo trimestre. El primer intento se rechazó por un epígrafe que no existe: desde
 entonces el programa solo deja elegir los de la lista oficial. Queda un aviso porque la hoja de gastos va vacía, y es correcto: el programa no lleva gastos.
 
+✓ **El 25-12-2026, con lo que cambia de trimestre y de año,** también con datos inventados: dos trabajos de diciembre facturados en enero, una rectificativa `R4` de una factura del año anterior, otra `R1` y una tercera que sustituye a una rectificativa. Los dos libros, el de 2025 y el de 2026,
+«Fichero validado correctamente». Hasta la 1.0.0 el validador los rechazaba: elegía las facturas por la fecha de emisión y no por la del trabajo, y restaba la sustituida con su fecha antigua. La regla que aplica es esta: el trimestre de cada fila tiene que ser el de la operación o, si no la lleva, el de expedición;
+en las rectificativas, siempre el de expedición. Una prueba automática la comprueba en cada cambio.
+
 Esto valida el formato del libro. **No tiene nada que ver con VERI\*FACTU.**
 
 ## Las pruebas automáticas

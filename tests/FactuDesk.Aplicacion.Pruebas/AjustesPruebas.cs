@@ -214,6 +214,22 @@ public class AjustesPruebas
         Assert.Contains("para Marta Gil Pérez", avisos[^1].Texto, StringComparison.Ordinal);
     }
 
+    /// <summary>La edición real no factura sin certificado, y lo dice en Inicio. La de pruebas sí deja, y avisa de que no se comunica.</summary>
+    [Fact]
+    public void El_Inicio_dice_lo_que_supone_quedarse_sin_certificado()
+    {
+        using var e = new Entorno();
+        var real = new ServicioInicio(e.Bd, e.Reloj, e.Certificados, new EdicionPrograma(false, "1.0.1"));
+        (string Prueba, string Real) Avisos() => (Texto(e.Inicio), Texto(real));
+        static string Texto(ServicioInicio inicio) => inicio.Resumen().Avisos.Single(a => a.Accion == AccionAviso.ElegirCertificado).Texto;
+        e.Configuracion.Cambiar(p => p.CertificadoHuella = "AA");
+        Assert.Equal(("No encontramos tu certificado digital en este ordenador. Tus facturas se guardan, pero no se comunican.", "No encontramos tu certificado digital en este ordenador. Sin él no puedes facturar."), Avisos());
+        e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana Ejemplo Ficticio", "89890001K", F("2027-01-20"), "FNMT"));
+        Assert.Equal(("Tu certificado caduca en 5 días. Sin él no podremos comunicar tus facturas.", "Tu certificado caduca en 5 días. Sin él no podrás facturar."), Avisos());
+        e.Reloj.Poner("2027-01-21");
+        Assert.Equal(("Tu certificado caducó el 20/01/2027. Tus facturas se guardan, pero no se comunican.", "Tu certificado caducó el 20/01/2027. Sin él no puedes facturar."), Avisos());
+    }
+
     /// <summary>Lo que se debe a un cliente se olvida con más facilidad que lo que él debe.</summary>
     [Fact]
     public void El_Inicio_recuerda_el_dinero_que_hay_que_devolver()

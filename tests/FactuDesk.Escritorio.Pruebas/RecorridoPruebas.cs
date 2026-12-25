@@ -6,6 +6,8 @@ using Avalonia.Input;
 using FactuDesk.Aplicacion.Cobros;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Correo;
+using FactuDesk.Dominio.Clientes;
+using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Escritorio.Modelos;
 
 namespace FactuDesk.Escritorio.Pruebas;
@@ -204,7 +206,7 @@ public class RecorridoPruebas
         e.Aeat.SinConexion = true;
         e.Factura(e.Cliente(), 100);
         await e.AbrirAsync();
-        await Escenario.HastaAsync(() => e.SeLee("1 por comunicar"));
+        await Escenario.HastaAsync(() => e.SeLeeEntero("Sin conexión") && e.SeLeeEntero("1 por comunicar"));
         await e.PulsarAsync("Estado con Hacienda: Sin conexión · 1 por comunicar");
         await Escenario.HastaAsync(() => e.Pagina is ModeloHacienda);
         await e.PulsarAsync("Comunicar ahora");
@@ -213,7 +215,7 @@ public class RecorridoPruebas
         e.Aeat.SinConexion = false;
         e.Aeat.CodigoHttp = System.Net.HttpStatusCode.Forbidden; // Ahora sí hay conexión, pero no admite el certificado: esperar no lo arregla
         await e.PulsarAsync("Comunicar ahora");
-        await Escenario.HastaAsync(() => e.SeLee("Hacienda no lo admite") && !e.SeLee("Sin conexión"));
+        await Escenario.HastaAsync(() => e.SeLeeEntero("Hacienda no lo admite") && e.SeLeeEntero("1 por comunicar") && !e.SeLee("Sin conexión"));
         e.Captura("B2-hacienda-no-lo-admite");
         e.Aeat.CodigoHttp = null;
         await e.PulsarAsync("Comunicar ahora");
@@ -221,6 +223,43 @@ public class RecorridoPruebas
         await e.PulsarAsync("Cómo conseguirlo");
         await Escenario.HastaAsync(() => e.M.HayDialogo);
         await e.TeclaAsync(Key.Escape);
+    }
+
+    /// <summary>Cuántas faltan por comunicar se ve mientras quede alguna, aunque haya otro aviso (Orden HAC/1177/2024, art. 16.4). Y lo que ya se corrigió no se vuelve a pedir.</summary>
+    [AvaloniaFact]
+    public async Task Abajo_a_la_izquierda_se_lee_siempre_cuantas_faltan_por_comunicar()
+    {
+        await using var e = new Escenario().Estrenado();
+        e.Aeat.FueraDelCenso.Add("12345678Z");
+        var marta = e.Cliente("Marta Gil Pérez", "12345678Z", TipoCliente.Particular);
+        var id = e.Factura(marta, 100);
+        await e.AbrirAsync();
+        await Escenario.HastaAsync(() => e.SeLeeEntero("1 por revisar") && !e.SeLee("por comunicar"));
+
+        e.Aeat.SinConexion = true;
+        e.P.Clientes.Guardar(marta with { IdNumero = "87654321X" });
+        for (var i = 0; i < 12; i++) e.Factura(e.P.Clientes.Listar(new FiltroClientes()).Count == 1 ? e.Cliente() : e.P.Clientes.Obtener(marta.Id)!, 100);
+        e.M.Refrescar();
+        await e.CalmaAsync();
+        Assert.True(e.SeLeeEntero("1 por revisar") && e.SeLeeEntero("12 por comunicar"), e.Texto);
+        e.Captura("B3-por-revisar-y-por-comunicar");
+        await e.IrAAsync("Configuración");
+        Assert.True(e.SeLee("1 por revisar · 12 por comunicar"), e.Texto);
+
+        // Se corrige: ya no hay nada que revisar, solo que enviar
+        await e.IrAAsync("Clientes");
+        e.P.Facturas.Emitir(e.P.Correcciones.PrepararRectificativa(id, QueHaPasado.DatosDelCliente, "").Id, 1);
+        e.M.Refrescar();
+        await e.CalmaAsync();
+        Assert.True(e.SeLeeEntero("13 por comunicar") && !e.SeLee("por revisar"), e.Texto);
+        e.Aeat.SinConexion = false;
+        await e.PulsarAsync("Estado con Hacienda: 13 por comunicar");
+        await e.PulsarAsync("Comunicar ahora");
+        await Escenario.HastaAsync(() => e.SeLeeEntero("Hacienda al día"));
+        await e.M.IrAsync(new ModeloDetalleFactura(e.P, e.M, id));
+        Assert.True(e.SeLee("Corregida por la R-2027-0001") && !e.SeLee("Hacienda no encuentra a tu cliente"), e.Texto);
+        await e.IrAAsync("Inicio");
+        Assert.False(e.SeLee("Hacienda pide revisar"), e.Texto);
     }
 
     [AvaloniaFact]

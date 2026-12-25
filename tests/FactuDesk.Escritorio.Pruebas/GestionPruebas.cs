@@ -7,6 +7,7 @@ using FactuDesk.Dominio.Clientes;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Dominio.Presupuestos;
 using FactuDesk.Escritorio.Modelos;
+using FactuDesk.Fiscal.Verifactu.Pruebas;
 
 namespace FactuDesk.Escritorio.Pruebas;
 
@@ -85,6 +86,34 @@ public class GestionPruebas
         Assert.True(e.SeLee("Corregida por la R-2027-0001"), e.Texto);
         Assert.Equal(242m, e.P.Cobros.Pendiente(id));
         Assert.Equal("Carteles", editor.Lineas[0].Descripcion);
+    }
+
+    /// <summary>Un precio y un IVA equivocados se corrigen igual, pero a Hacienda se le comunican con claves distintas. El programa no pregunta por ellas.</summary>
+    [AvaloniaTheory]
+    [InlineData("Puse mal el precio, la cantidad u otro dato", "R4", "Error en los datos de la factura")]
+    [InlineData("Puse un IVA que no era", "R1", "Error en el IVA")]
+    public async Task Corregir_un_importe_sustituye_la_factura(string respuesta, string clave, string motivo)
+    {
+        await using var e = new Escenario().Estrenado();
+        var id = e.Factura(e.Cliente(retiene: false), 400, "Carteles");
+        await e.AbrirAsync();
+        await AbrirFacturaAsync(e, "F-2027-0001");
+        await e.PulsarAsync("Más acciones");
+        await e.PulsarAsync("Corregir…");
+        await e.PulsarAsync(respuesta);
+        e.Captura($"34-corregir-{clave}");
+        await e.PulsarAsync("Continuar");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor { EsRectificativa: true });
+        if (clave == "R1") await e.DesplegarYElegirAsync("IVA", "IVA 10 %");
+        else await e.EscribirAsync("Precio sin IVA", "300");
+        await e.PulsarAsync("Vista previa y emitir");
+        await e.PulsarAsync("Emitir factura rectificativa");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: R-2027-0001") && e.Aeat.Registro.Count == 2);
+        var nueva = e.P.Facturas.Listar(new FiltroFacturas()).Single(f => f.NumSerie == "R-2027-0001");
+        Assert.Equal((clave == "R1" ? 440m : 363m, motivo), (nueva.TotalFactura, e.Ver(nueva.Id).MotivoRectificacion));
+        var xml = e.Aeat.Registro.Single(r => r.Key.Num == "R-2027-0001").Value.Xml;
+        Assert.Equal((clave, "S", "F-2027-0001"), (xml.Valor("TipoFactura"), xml.Valor("TipoRectificativa"), xml.Valor("FacturasRectificadas/IDFacturaRectificada/NumSerieFactura")));
+        Assert.Equal(0m, e.P.Cobros.Pendiente(id));
     }
 
     [AvaloniaFact]

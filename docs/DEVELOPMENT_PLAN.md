@@ -418,7 +418,7 @@ docs/evidencias/                       Respuestas del entorno de pruebas, con NI
 - Sin red se emiten cinco facturas; al volver, se envían en orden y con `Incidencia = S`.
 - Se respeta el tiempo de espera que indica la AEAT.
 - Nunca pasa más de una hora entre reintentos, y siempre se ve cuántas faltan.
-- Un certificado caducado no impide emitir, y se avisa.
+- Sin un certificado instalado y en vigor, la edición real no emite, y dice por qué. La de pruebas sí, y avisa.
 - Un cliente con NIF correcto pero ausente del censo queda comunicado, con la [subsanación prevista](LEGAL_REQUIREMENTS.md#67-subsanar-y-anular-combinaciones-válidas).
 - Ningún envío bloquea la pantalla.
 

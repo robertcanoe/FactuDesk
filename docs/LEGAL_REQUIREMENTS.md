@@ -277,6 +277,8 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
 - **[R]** La AEAT publica un **formato XLSX normalizado** (`LSI.xlsx`, actualizado el 1-1-2026) que sirve para atender
   requerimientos y para **importar los datos en los modelos 303 y 130 y en Renta Web**. El programa exportará la hoja
   `EXPEDIDAS_INGRESOS` en ese formato: ahorra trabajo real al autónomo o a su asesor.
+- **[O]** Cada factura se anota en el trimestre **en que se declara**: el de la operación, aunque se expida en el siguiente (RIVA arts. 63.3 y 69.1). Una de enero por un trabajo de diciembre va en el libro del año anterior. Las rectificativas, en el que se expiden ([duda 3](#12-dudas-abiertas-y-puntos-sin-verificar)).
+- **De una sustitución, las dos caras.** El formato pide comunicar «la errónea con importes negativos y la rectificativa». La negativa lleva la fecha de la rectificativa: con la suya, si es de otro trimestre, el [validador](EXPERIMENTS.md#e7--el-libro-de-facturas-en-el-validador-de-la-aeat) no admite el archivo.
 - El programa **no** lleva gastos, facturas recibidas ni bienes de inversión. Debe decirlo con claridad en Informes.
 
 ### 4.10 Plazos de conservación
@@ -434,7 +436,7 @@ Para las etapas 3 y 4 del [plan](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependenci
 | ¿Se vuelve a firmar la declaración al añadir la sincronización? | Si va dentro de FactuDesk, **sí**, como en cualquier versión nueva. Hoy va aparte y FactuDesk no cambia | Art. 13.2 |
 | ¿Se conservarán las facturas en la nube? | No: los originales siguen en el ordenador. La API guarda una copia de consulta, que se puede borrar y volver a crear | [§4.10](#410-plazos-de-conservación) ⚠ |
 | ¿Se pueden guardar ahí datos de clientes? | Sí: con contrato de encargado, en la UE y cifrados | RGPD arts. 28, 32 y 44 |
-| ¿Compartir el PDF por WhatsApp o correo es entregar la factura? | Es entregarla en formato electrónico: el cliente tiene que haberlo aceptado y, si es un particular, expresamente. La app lo avisa | ROF art. 9.2; [§4.15](#415-clientes-particulares-y-normativa-andaluza) |
+| ¿Compartir el PDF por WhatsApp o correo es entregar la factura? | Es entregarla en formato electrónico: el cliente tiene que haberlo aceptado y, si es un particular, expresamente. La app lo pregunta antes, y también avisa si la factura está anulada | ROF art. 9.2; [§4.15](#415-clientes-particulares-y-normativa-andaluza) |
 
 ### Un repositorio público no es un programa ofrecido, pero hay que dejarlo claro
 
@@ -606,6 +608,11 @@ El parámetro `formato=json` sirve para consultas de programas y **nunca** debe 
 Si falla la estructura del mensaje o la cabecera, llega un `SOAPFault` y se rechaza todo el envío: es un fallo del programa o de la
 configuración, no de la factura.
 
+**Una factura con un problema deja de estar «por revisar» cuando se emite la que la sustituye.** Desde entonces cuenta la nueva. La AEAT da el error por solucionado al recibir bien la rectificativa
+([aclaraciones a desarrolladores](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf), apdo. 16). Un abono no lo soluciona: no corrige el dato equivocado.
+
+**[O]** Cuántos registros faltan por remitir se ve **siempre**, mientras quede alguno, haya o no otro aviso (Orden, art. 16.4).
+
 ### 6.7 Subsanar y anular: combinaciones válidas
 
 | Situación | Registro nuevo | Campos |
@@ -643,9 +650,10 @@ Evitan casi todos los rechazos:
 ### 6.9 Certificado electrónico
 
 - Debe ser cualificado y pertenecer al autónomo, a un apoderado o a un colaborador social (error 4112 en otro caso).
+- **[O]** **Sin un certificado válido e instalado no se emite, ni se anula, ni se vuelve a comunicar.** Lo piden los arts. 4.b y 5 de la Orden, y la AEAT lo aclara a los desarrolladores: sin él, el programa «no puede estar operativo y ser usado» (apdos. 2 y 10). Quedarse sin internet es distinto, y no impide facturar. La edición de pruebas sí deja, para poder practicar.
 - El certificado de persona física de la FNMT sirve. El DNI electrónico también es cualificado, pero no es práctico: exige lector y PIN en
   cada envío.
-- Se usa desde el almacén de certificados de Windows, sin exportar la clave. **[R]** Avisar 60, 30 y 7 días antes de que
+- Se usa desde el almacén de certificados de Windows, sin exportar la clave. **[R]** Avisar un mes antes de que
   caduque.
 
 ### 6.10 Comprobar el NIF de un cliente
@@ -671,7 +679,8 @@ El programa no pregunta «¿R1 o R4?». Pregunta qué ha pasado y elige:
 | Qué dice el usuario | Procedimiento | Clave | Modalidad |
 |---|---|---|---|
 | «El cliente devuelve algo, le hago un descuento o cancelamos el trabajo» | Factura rectificativa | `R1` | Por diferencias, en negativo |
-| «Puse mal el precio, la cantidad o el IVA» | Factura rectificativa | `R1` ⚠ | Por sustitución |
+| «Puse mal el precio, la cantidad u otro dato» | Factura rectificativa | `R4` | Por sustitución |
+| «Puse un IVA que no era» | Factura rectificativa | `R1` | Por sustitución |
 | «El nombre, el NIF o la dirección del cliente están mal» | Factura rectificativa | `R4` | Por sustitución |
 | «El cliente ha entrado en concurso» | Rectificativa con requisitos y plazos | `R2` | **No automatizado en v1**: remite al asesor |
 | «No me paga y quiero recuperar el IVA» | Rectificativa con requisitos y plazos (6 meses o 1 año, reclamación acreditada, comunicación a la AEAT) | `R3` | **No automatizado en v1**: remite al asesor |
@@ -689,8 +698,8 @@ Reglas:
   responden a ninguna operación. La AEAT insiste en que debe ser «muy poco frecuente».
 - **[O]** El número de una factura anulada **no se reutiliza**. La factura sigue apareciendo en los listados, marcada como
   anulada.
-- ⚠ La AEAT asigna `R1` al «error fundado en derecho» y a las causas del art. 80 (Uno, Dos y Seis) de la LIVA, y `R4` al resto y a los datos no
-  monetarios erróneos. Un error aritmético podría encajar en `R4`. **Confirmar el criterio con el asesor.**
+- La AEAT asigna `R1` al «error fundado en derecho» y a las causas del art. 80 (Uno, Dos y Seis) de la LIVA, y `R4` al «resto de causas». Un precio o una cantidad mal escritos no son un error de derecho: van con
+  `R4`. Un tipo de IVA que no correspondía sí lo es: `R1`. ⚠ Sus validaciones no miran este dato, así que nadie avisaría de un error. **Confirmar la frontera con el asesor.**
 
 ---
 
@@ -702,7 +711,7 @@ Lista de control para la plantilla PDF. Todo es del ROF art. 6.1, salvo los dos 
 - [ ] Fecha de expedición
 - [ ] Nombre completo o razón social **del emisor y del cliente**
 - [ ] NIF del emisor y del cliente
-- [ ] Domicilio del emisor y del cliente
+- [ ] Domicilio del emisor y del cliente. El del cliente, con su localidad: sin ella no se emite. Si falta el código postal, se avisa
 - [ ] Descripción de cada operación, con **precio unitario sin IVA**, cantidad y descuentos
 - [ ] Base imponible, separada por tipo de IVA y por operaciones exentas o con inversión del sujeto pasivo
 - [ ] Tipo de IVA
@@ -751,7 +760,7 @@ mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([exp
 | L-05 | Huella SHA-256 y encadenamiento | [O] | Hecho. Coincide con los tres ejemplos oficiales | Que lo acepte la AEAT |
 | L-06 | QR con tamaño, posición y textos exigidos | [O] | Hecho. 35 mm en el PDF y al imprimir con Windows, y se lee | Medirlo en papel, y cotejarlo en la AEAT |
 | L-07 | Envío automático a la AEAT con control de flujo | [O] | Hecho contra la imitación | **La AEAT real** |
-| L-08 | Cola sin conexión, reintento cada hora como máximo y aviso con el número de pendientes | [O] | Hecho. Incluye respuestas que se pierden | La AEAT real |
+| L-08 | Cola sin conexión, reintento cada hora como máximo y aviso con el número de pendientes, siempre a la vista | [O] | Hecho. Incluye respuestas que se pierden | La AEAT real |
 | L-09 | Factura emitida inmutable, también en la base de datos | [O] | Hecho, con disparadores y huella del contenido | |
 | L-10 | Rectificativas, anulaciones y subsanaciones | [O] | Hecho contra la imitación | La AEAT real, y las dudas 2 y 3 |
 | L-11 | Declaración responsable visible y por versión | [O] | Hecho: a la vista en el programa, en PDF y papel. Sin datos completos no se puede compilar la edición real | **Tus datos y tu firma** |
@@ -761,7 +770,7 @@ mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([exp
 | L-15 | Seguridad de los datos personales | [O] | Hecho para la versión 1: cifrado, copias, PIN, registro sin datos personales | Dudas 5 |
 | L-16 | Tipos de IVA con fecha de vigencia | [T] | Hecho | |
 | L-17 | Total factura distinto de total a pagar | [T] | Hecho | |
-| L-18 | Exportar el libro de facturas expedidas en el formato de la AEAT | [R] | Hecho. **El validador público de la AEAT dio por correcto** un libro con datos inventados, para IVA y Renta | |
+| L-18 | Exportar el libro de facturas expedidas en el formato de la AEAT | [R] | Hecho. **El validador público de la AEAT dio por correctos** varios libros con datos inventados, para IVA y Renta, también con facturas y correcciones que cambian de trimestre y de año | |
 | L-19 | Validar el NIF contra el censo de la AEAT | [R] | Hecho contra la imitación. Si no se puede preguntar, no estorba | La AEAT real, y la duda 7 |
 | L-20 | Conservar los borradores descartados y las versiones enviadas de los presupuestos | [R] ⚠ | Hecho | |
 | L-21 | Registro de auditoría de operaciones | [R] | Hecho | |
@@ -773,7 +782,7 @@ mensaje con sus esquemas oficiales, y falta repetirlo con el servicio real ([exp
 | L-27 | Factura en papel para particulares, y en formato electrónico solo con su aceptación expresa | [O] | Hecho: sin ella no deja enviarla | |
 | L-28 | Información sobre hojas de quejas en presupuestos y facturas, si no hay local | [O] | Hecho | |
 | L-29 | Información básica de protección de datos al cliente | [O] | Hecho | Que revises el texto (duda 5) |
-| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | El escritorio no guarda nada fuera. Para el móvil, hecho: [datos en la UE y contrato de Cloudflare](../movil/docs/ALOJAMIENTO.md#3-los-datos) | Citarlo al informar a los clientes, si se usa |
+| L-30 | Contrato de encargado y datos en la UE cuando los guarda un tercero | [O] | El escritorio no guarda nada fuera. Para el móvil, hecho: [datos en la UE y contrato de Cloudflare](../movil/docs/ALOJAMIENTO.md#3-los-datos) | Si se usa, [cambiar los dos modelos](PROTECCION_DE_DATOS.md#si-usas-el-móvil) |
 | L-31 | Ni la API ni el móvil emiten, cambian o fabrican facturas, registros, PDF o QR | [T] | Hecho y [comprobado](../movil/docs/ARQUITECTURA.md#2-compatibilidad-con-factudesk-10) | La duda 13 |
 
 > **Pasar las pruebas técnicas no certifica nada.** La Agencia Tributaria no homologa programas: quien responde es el productor, con su declaración. Qué falta antes de facturar está en la [puerta de producción](DEVELOPMENT_PLAN.md#4-puerta-de-producción).
@@ -807,7 +816,7 @@ La última columna dice si hay que resolverla **antes de la primera factura real
 | N.º | Duda | Quién la resuelve | ¿Antes de facturar? |
 |---|---|---|---|
 | 1 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? ¿Está en el SII? ¿Hay normas propias del sector? (D-04) | Usuario y asesor | **Sí** |
-| 2 | Clave `R1` o `R4` para errores de precio o cantidad | Asesor o consulta a la AEAT | **Sí** |
+| 2 | La frontera entre `R1` y `R4`. Aquí, `R4` para un precio o una cantidad mal escritos, y `R1` para un IVA equivocado | Asesor o consulta a la AEAT | **Sí** |
 | 3 | En qué trimestre de IVA se declara una rectificativa: aquí, en el que se expide | Asesor | **Sí** |
 | 4 | Cadena al restaurar una copia, y facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. Lo propuesto es una **interpretación prudente** | Consulta a la AEAT | **Sí**: puede hacer falta el primer día |
 | 5 | Texto al pie y registro de actividades de tratamiento ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd)) | Asesor | **Sí** |
@@ -815,7 +824,6 @@ La última columna dice si hay que resolverla **antes de la primera factura real
 | 7 | ¿La comprobación de NIF acepta el nombre delante de los apellidos? | Fase 6 | **Sí** |
 | 8 | ¿Admite el servicio de la AEAT el QR de una rectificativa, con importe negativo? | Entorno de pruebas, fase 5 | **Sí** |
 | 9 | Clave de régimen `01` en ventas con recargo de equivalencia | Entorno de pruebas, fase 6 | Solo si vende a minoristas |
-| 10 | ¿Se puede seguir emitiendo con el certificado caducado, y enviar después? | Consulta a la AEAT | No: se avisa con tiempo para renovarlo |
 | 11 | Alcance exacto de la conservación de presupuestos y borradores | Asesor | No: por prudencia, se conservan |
 | 12 | Recurso de inconstitucionalidad 1586-2026 contra una disposición del RDL 15/2025. Los plazos vigentes vienen ya del RDL 43/2026 | Comprobar; efecto probable, nulo | No |
 | 13 | Que la app del móvil, y el Enlace que apunta sus cobros en la base de datos de FactuDesk, quedan fuera del sistema de facturación, tal como se describe en [§5](#el-móvil-y-la-nube) | Asesor o consulta a la AEAT | No, pero **sí antes de usar el móvil con datos reales** |
@@ -823,6 +831,8 @@ La última columna dice si hay que resolverla **antes de la primera factura real
 | 15 | Si un programa de escritorio puede enviar facturas a la SPFE directamente. La FAQ 8.11 habla de «interconexión directa», pero falta la especificación | Fase 15 | No |
 
 **Resueltas el 23-12-2026:** quién firma la declaración, el propio autónomo ([§5](#quién-es-el-productor-y-firma-la-declaración)); las copias en la nube, que no habrá en la versión 1; y la convalidación del RDL 43/2026 ([§2](#2-calendario)).
+
+**Resuelta el 25-12-2026, la 10:** no se puede seguir emitiendo con el certificado caducado y enviar después. Lo dice la propia AEAT ([§6.9](#69-certificado-electrónico)).
 
 ---
 

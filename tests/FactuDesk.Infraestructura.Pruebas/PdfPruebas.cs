@@ -80,6 +80,17 @@ public class PdfPruebas
         Assert.InRange(qr.Y, 10, 30);
     }
 
+    /// <summary>Los dos textos del QR, «siempre iguales o superiores a los del resto de datos de la factura» (documento técnico del QR de la AEAT).</summary>
+    [Fact]
+    public void Los_textos_del_QR_son_tan_grandes_como_los_datos_mas_grandes()
+    {
+        using var d = PdfDocument.Open(Generador.Generar(Ejemplo()));
+        var palabras = d.GetPage(1).GetWords().ToList();
+        double Cuerpo(string palabra) => palabras.Where(p => p.Text == palabra).Max(p => p.Letters[0].PointSize);
+        var datos = ((string[])["F-2027-0001", "15/01/2027", "Ficticio", "89890001K", "B12345674", "707,66"]).Max(Cuerpo); // Número, fecha, nombres, NIF y total
+        Assert.All((string[])["QR", "tributario:", "VERI*FACTU"], t => Assert.InRange(Cuerpo(t), datos, 40));
+    }
+
     [Fact]
     public void Una_factura_larga_repite_la_cabecera_y_lleva_un_solo_QR()
     {

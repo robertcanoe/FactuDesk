@@ -120,6 +120,11 @@ public interface IRegistrosFiscales
     /// <summary>El día en que se empezó a facturar con este programa.</summary>
     DateOnly? PrimerDia();
     IReadOnlyList<SituacionRegistro> DeFactura(long facturaId);
+
+    /// <summary>
+    /// Facturas con una pega de Hacienda en la que aún se puede hacer algo. No salen las que otra ya sustituye, porque desde entonces cuenta la
+    /// nueva, ni las aceptadas con la hora desajustada, que no necesitan nada más.
+    /// </summary>
     IReadOnlyList<SituacionRegistro> PorResolver(int maximo);
     EnvioAeat? UltimoEnvio();
 

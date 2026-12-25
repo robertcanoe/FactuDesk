@@ -39,7 +39,7 @@ public static class ReglasEmision
         void Impide(string campo, string texto) => avisos.Add(new(NivelAviso.Impide, campo, texto));
         void Atencion(string campo, string texto) => avisos.Add(new(NivelAviso.Atencion, campo, texto));
 
-        RevisarCliente(f, Impide);
+        RevisarCliente(f, Impide, Atencion);
 
         var conceptos = f.Lineas.Where(l => l.Clase == ClaseLinea.Concepto).ToList();
         if (conceptos.Count == 0)
@@ -74,7 +74,7 @@ public static class ReglasEmision
         return avisos;
     }
 
-    private static void RevisarCliente(Factura f, Action<string, string> impide)
+    private static void RevisarCliente(Factura f, Action<string, string> impide, Action<string, string> atencion)
     {
         if (f.Cliente is not { } c || string.IsNullOrWhiteSpace(c.Nombre))
         {
@@ -86,7 +86,21 @@ public static class ReglasEmision
         if (string.IsNullOrWhiteSpace(c.IdNumero)) impide("ClienteNif", $"Falta el NIF de {c.Nombre}.");
         else if (c.IdTipo == Cliente.TipoIdNif && !Nif.EsValido(c.IdNumero)) impide("ClienteNif", $"El NIF de {c.Nombre} no es correcto.");
         else if (c.IdTipo == Cliente.TipoIdNifIva && !NifIva.EsValido(c.IdNumero)) impide("ClienteNif", $"El NIF-IVA de {c.Nombre} no es correcto.");
-        if (string.IsNullOrWhiteSpace(c.Direccion)) impide("ClienteDireccion", $"Falta la dirección de {c.Nombre}.");
+        RevisarDomicilio(c, impide, atencion);
+    }
+
+    /// <summary>
+    /// ROF, art. 6.1.e: el domicilio, que sin la localidad no está completo. El código postal, si falta, solo se recuerda. En otros países cada
+    /// uno escribe la dirección a su manera, a menudo en una sola línea: tampoco se impide.
+    /// </summary>
+    private static void RevisarDomicilio(DatosCliente c, Action<string, string> impide, Action<string, string> atencion)
+    {
+        const string campo = "ClienteDireccion";
+        var sinCodigo = string.IsNullOrWhiteSpace(c.CodigoPostal);
+        if (string.IsNullOrWhiteSpace(c.Direccion)) impide(campo, $"Falta la dirección de {c.Nombre}.");
+        else if (string.IsNullOrWhiteSpace(c.Localidad) && c.Pais != "ES") atencion(campo, $"La dirección de {c.Nombre} no lleva localidad. Comprueba que está completa.");
+        else if (string.IsNullOrWhiteSpace(c.Localidad)) impide(campo, sinCodigo ? $"A la dirección de {c.Nombre} le faltan la localidad y el código postal." : $"A la dirección de {c.Nombre} le falta la localidad.");
+        else if (sinCodigo && c.Pais == "ES") atencion(campo, $"A la dirección de {c.Nombre} le falta el código postal.");
     }
 
     private static void RevisarImpuestos(

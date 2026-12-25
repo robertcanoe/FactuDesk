@@ -106,7 +106,7 @@ internal sealed class Escenario : IAsyncDisposable
         P = new Programa(new Entorno
         {
             Edicion = new EdicionPrograma(dePruebas, "1.0.0"), Aeat = dePruebas ? EntornoAeat.Pruebas : EntornoAeat.Produccion,
-            Productor = productor ?? new DatosProductor { NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "Calle Inventada, 1", Localidad = "Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new(2027, 1, 1), LugarDeclaracion = "Córdoba" },
+            Productor = productor ?? new DatosProductor { NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "Calle Inventada, 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = "1.0.0", FechaDeclaracion = new(2027, 1, 1), LugarDeclaracion = "Córdoba (España)" },
             CarpetaDatos = En("datos"), CarpetaPrograma = En("programa"), CarpetaFacturas = En("Facturas"), Protector = new ProtectorDePrueba(usuario), Certificados = Certificados, Transporte = Aeat, EnviadorCorreo = Correo, Impresora = Impresora, Escritorio = Escritorio, Reloj = Reloj,
         });
         Ventana = new VentanaPrincipal { WindowState = WindowState.Normal, Width = 1280, Height = 800 };
@@ -220,6 +220,10 @@ internal sealed class Escenario : IAsyncDisposable
     public string Texto => string.Join("\n", Visibles<TextBlock>().Select(LeerTexto).Concat(Visibles<TextBox>().Select(t => t.Text ?? "")).Where(t => t.Length > 0));
 
     public bool SeLee(string texto) => Limpio(Texto).Contains(Limpio(texto), StringComparison.Ordinal);
+
+    /// <summary>Ese texto está y se ve de principio a fin: no se sale por la derecha del sitio donde está.</summary>
+    public bool SeLeeEntero(string texto) => Visibles<TextBlock>(t => Limpio(t.Text ?? "") == Limpio(texto))
+        .Any(t => t.GetVisualAncestors().OfType<Control>().All(a => t.TranslatePoint(new Point(t.DesiredSize.Width, 0), a) is { } fin && fin.X <= a.Bounds.Width + 1));
 
     public void Captura(string nombre)
     {

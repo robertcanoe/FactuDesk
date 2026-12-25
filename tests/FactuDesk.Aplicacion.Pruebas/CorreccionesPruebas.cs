@@ -68,10 +68,10 @@ public class CorreccionesPruebas
     {
         using var e = new Entorno();
         var particular = e.Emitir(e.Borrador(e.Marta, e.Linea("1", "100", "IVA_10")));
-        var b = e.Correcciones.PrepararRectificativa(particular.Id, QueHaPasado.ImporteEquivocado, "Era el 21 %");
+        var b = e.Correcciones.PrepararRectificativa(particular.Id, QueHaPasado.IvaEquivocado, "Era el 21 %");
         NoDeja("no se le puede cobrar después más IVA", () => e.Emitir(e.Facturas.Guardar(b with { Lineas = [e.Linea("1", "100")] })));
         var empresa = e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100", "IVA_10")));
-        e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(empresa.Id, QueHaPasado.ImporteEquivocado, "Era el 21 %") with { Lineas = [e.Linea("1", "100")] }));
+        e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(empresa.Id, QueHaPasado.IvaEquivocado, "Era el 21 %") with { Lineas = [e.Linea("1", "100")] }));
     }
 
     [Fact]
@@ -93,6 +93,25 @@ public class CorreccionesPruebas
         var b = e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DevolucionODescuento, "x");
         Assert.NotEqual(a.Id, b.Id);
         Assert.Equal(EstadoFactura.Descartada, e.Facturas.Obtener(a.Id)!.Estado);
+    }
+
+    /// <summary>El precio y los datos del cliente se corrigen con el mismo documento: se sigue con el que ya había, pero lo que se imprime es el motivo elegido.</summary>
+    [Fact]
+    public void Al_cambiar_de_respuesta_el_motivo_que_se_imprime_es_el_nuevo()
+    {
+        using var e = new Entorno();
+        var f = e.Emitir(e.Borrador(e.Norte, e.Linea("1", "100")));
+        var b = e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.ImporteEquivocado, "") with { Lineas = [e.Linea("1", "90")] });
+        Assert.Equal((TipoFactura.R4, "Error en los datos de la factura"), (b.Tipo, b.MotivoRectificacion));
+
+        var otra = e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DatosDelCliente, "");
+        Assert.Equal((b.Id, "Error en los datos del cliente", 90m), (otra.Id, otra.MotivoRectificacion, otra.Base)); // Lo que ya se había escrito sigue ahí
+        Assert.Equal("La calle era otra", e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DatosDelCliente, " La calle era otra ").MotivoRectificacion);
+        Assert.Equal("La calle era otra", e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.ImporteEquivocado, "").MotivoRectificacion); // Lo suyo no se pisa
+
+        var iva = e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.IvaEquivocado, "");
+        Assert.Equal((TipoFactura.R1, "Error en el IVA", 100m), (iva.Tipo, iva.MotivoRectificacion, iva.Base)); // Otro documento: se empieza de nuevo
+        Assert.NotEqual(b.Id, iva.Id);
     }
 
     [Fact]

@@ -12,7 +12,7 @@ Se elige **al compilar**. Un programa ya compilado no puede cambiar de una a otr
 | Comprobar el NIF de un cliente | **En el censo de verdad**, porque la AEAT no tiene otro para pruebas. Es una consulta: no deja nada. Sin certificado no se hace | Igual |
 | Se reconoce por | La banda de arriba, y «(pruebas)» en el nombre y los accesos directos | No lleva banda |
 | Facturas y presupuestos | Cruzados con «DOCUMENTO DE PRUEBA SIN VALIDEZ» | De verdad |
-| Emitir sin certificado | Sí: quedan por comunicar | No |
+| Emitir sin certificado, con uno caducado o con uno que no está en el ordenador | Sí: quedan por comunicar | No |
 | Emitir con un NIF que no sea el del productor | Sí | No: es de uso propio |
 | Declaración responsable | Un borrador, sin suscribir. Si no hay `productor.props`, con un productor inventado | Completa y con su fecha. Sin ella no se compila |
 | Datos | `%LOCALAPPDATA%\FactuDeskPruebasDatos` | `%LOCALAPPDATA%\FactuDeskDatos` |
@@ -62,7 +62,7 @@ instalado bloquea sin dejar elegir. Mírala antes en *Seguridad de Windows → C
 La ley te considera productor del programa, y cada versión lleva dentro una **declaración responsable** firmada por ti.
 
 1. Copia `productor.ejemplo.props` como `productor.props`.
-2. Rellénalo. La fecha es la del día en que suscribes la declaración de **esa** versión.
+2. Rellénalo. La fecha es la del día en que suscribes la declaración de **esa** versión. La dirección lleva el código postal, y el lugar de la firma, el país: el propio archivo dice cómo escribirlos, y sin ellos la edición real no se crea.
 3. `git status` no debe mostrarlo: está excluido. **No lo subas nunca.**
 
 ```text

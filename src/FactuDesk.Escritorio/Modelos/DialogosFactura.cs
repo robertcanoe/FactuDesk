@@ -109,8 +109,9 @@ public sealed partial class DialogoCorregir : Dialogo<ResultadoCorreccion>
 
     public static IReadOnlyList<Opcion<QueHaPasado>> Motivos { get; } =
     [
-        new(QueHaPasado.DevolucionODescuento, "El cliente devuelve algo, le hago un descuento o se cancela"), new(QueHaPasado.ImporteEquivocado, "Puse mal el precio, la cantidad o el IVA"),
-        new(QueHaPasado.DatosDelCliente, "El nombre, el NIF o la dirección del cliente están mal"), new(QueHaPasado.NoDebioExistir, "Esta factura no debió existir y el cliente no la tiene"),
+        new(QueHaPasado.DevolucionODescuento, "El cliente devuelve algo, le hago un descuento o se cancela"), new(QueHaPasado.ImporteEquivocado, "Puse mal el precio, la cantidad u otro dato"),
+        new(QueHaPasado.IvaEquivocado, "Puse un IVA que no era"), new(QueHaPasado.DatosDelCliente, "El nombre, el NIF o la dirección del cliente están mal"),
+        new(QueHaPasado.NoDebioExistir, "Esta factura no debió existir y el cliente no la tiene"),
         new(QueHaPasado.NoPaga, "No me paga o está en concurso de acreedores"),
     ];
 

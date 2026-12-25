@@ -13,7 +13,7 @@ namespace FactuDesk.Aplicacion.Documentos;
 /// <summary>Redacta lo que se imprime. Menciones obligatorias en docs/LEGAL_REQUIREMENTS.md §8.</summary>
 internal static class ComponedorDocumento
 {
-    public const string Plantilla = "A4-1";
+    public const string Plantilla = "A4-2";
 
     public static DocumentoImprimible DeFactura(
         ISesion s, Factura f, DatosEmisor emisor, DateOnly fecha, string? urlQr, string? marca, bool sinValidez)

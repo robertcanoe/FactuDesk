@@ -374,8 +374,26 @@ public class ArranquePruebas
         await e.EscribirAsync("Precio sin IVA", "100");
         await e.PulsarAsync("Vista previa y emitir");
         Assert.False(e.SePuedePulsar("Emitir factura"));
-        Assert.True(e.SeLee("certificado"), e.Texto);
+        Assert.True(e.SeLee("Falta elegir tu certificado digital"), e.Texto);
         e.Captura("69-real-sin-certificado");
+
+        e.PonerCertificado("2027-01-14"); // Caducó ayer
+        await e.PulsarAsync("Seguir editando");
+        await e.PulsarAsync("Vista previa y emitir");
+        Assert.False(e.SePuedePulsar("Emitir factura"));
+        Assert.True(e.SeLee("Tu certificado digital caducó el 14/01/2027") && !e.SeLee("quedará por comunicar"), e.Texto);
+        e.Captura("69-real-caducado");
+        await e.PulsarAsync("Ir a solucionarlo");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloHacienda);
+        e.Certificados.Lista.Clear(); // Renovado: es otro
+        e.Certificados.Lista.Add(new CertificadoInfo("nuevo", "ANA EJEMPLO FICTICIO", "89890001K", new DateOnly(2031, 1, 14), "AC de prueba"));
+        await e.PulsarAsync("Volver a buscar");
+        await e.PulsarAsync("Usar este certificado");
+        await Escenario.HastaAsync(() => e.SeLee("Hacienda te ha reconocido"));
+        await e.PulsarAsync("Volver");
+        await Escenario.HastaAsync(() => e.SePuedePulsar("Emitir factura"));
+        await e.PulsarAsync("Emitir factura");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: F-2027-0001") && e.Aeat.Registro.Count == 1);
     }
 
     [AvaloniaFact]

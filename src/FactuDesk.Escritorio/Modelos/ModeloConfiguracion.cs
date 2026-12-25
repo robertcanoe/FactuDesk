@@ -43,7 +43,10 @@ public sealed partial class ModeloConfiguracion(Programa programa, IAnfitrion ve
         var malCopias = dias is < 0 or >= 7 || frecuencia == FrecuenciaCopia.Nunca || destinos.Count == 0;
         var copias = dias < 0 ? "Aún no hay ninguna" : $"Última {(dias == 0 ? "hoy" : dias == 1 ? "ayer" : $"hace {dias} días")}{(destinos.Count == 0 ? " · solo en este ordenador" : $" · {string.Join(", ", destinos.Select(d => d.Nombre))}")}";
         var certificado = !hacienda.CertificadoElegido ? "Falta elegir el certificado" : hacienda.Certificado is not { } c ? "No encontramos tu certificado" : c.Caducado(Hoy) ? $"Certificado caducado el {Formato.Fecha(c.CaducaEl)}" : $"Certificado hasta el {Formato.Fecha(c.CaducaEl)}";
-        var comunicado = hacienda.PorResolver.Count > 0 ? $"{hacienda.PorResolver.Count} por revisar" : hacienda.Pendientes > 0 ? $"{hacienda.Pendientes} por comunicar" : "Todo comunicado";
+        List<string> quedan = [];
+        if (hacienda.PorResolver.Count > 0) quedan.Add($"{hacienda.PorResolver.Count} por revisar");
+        if (hacienda.Pendientes > 0) quedan.Add($"{hacienda.Pendientes} por comunicar");
+        var comunicado = quedan.Count > 0 ? string.Join(" · ", quedan) : "Todo comunicado";
         return
         [
             new("Mis datos", "Persona", "Nombre, NIF, dirección, logotipo, IBAN y texto al pie", false, () => new ModeloMisDatos(P, Ventana)),

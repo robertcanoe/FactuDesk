@@ -181,11 +181,28 @@ public class ConciliacionPruebas
         var apartados = DeclaracionResponsable.Apartados(Montaje.Productor);
         Assert.Equal("a b c d e f g h i j k l".Split(' ').Select(l => $"1.{l})"), apartados.Select(a => a.Apartado[..4]));
         Assert.DoesNotContain(apartados, a => a.Texto.Contains("PENDIENTE", StringComparison.Ordinal));
-        Assert.Contains(apartados, a => a.Texto == "1 de enero de 2027\nCórdoba");
+        Assert.Equal(("C/ Inventada 1\n14001 Córdoba\nEspaña", "1 de enero de 2027\nCórdoba (España)"), (apartados[9].Texto, apartados[11].Texto)); // Dirección completa, y localidad y país
         Assert.True(DeclaracionResponsable.EstaSuscrita(Montaje.Productor, EntornoAeat.Produccion));
         Assert.False(DeclaracionResponsable.EstaSuscrita(Montaje.Productor, EntornoAeat.Pruebas));
         Assert.Equal("SIN VALOR", DeclaracionResponsable.Hoja(Montaje.Productor, EntornoAeat.Pruebas).Bloques[0].Titulo);
         Assert.Contains(DeclaracionResponsable.Apartados(new DatosProductor()), a => a.Texto == "PENDIENTE");
+    }
+
+    /// <summary>Orden HAC/1177/2024, art. 15.1.j y l: la dirección postal completa, y la localidad y el país donde se suscribe.</summary>
+    [Theory]
+    [InlineData("14001 Córdoba", "Córdoba (España)", null)]
+    [InlineData("14800 Priego de Córdoba (Córdoba)", "Priego de Córdoba, España", null)]
+    [InlineData("Córdoba, Córdoba, España", "Córdoba (España)", "con su código postal")]
+    [InlineData("14001", "Córdoba (España)", "con su código postal")]
+    [InlineData("14001 Córdoba", "Córdoba", "con el país")]
+    [InlineData("14001 Córdoba", "Córdoba ()", "con el país")]
+    [InlineData("14001 Córdoba", "(España)", "con el país")]
+    public void Con_la_direccion_o_el_lugar_a_medias_la_declaracion_no_vale(string localidad, string lugar, string? falta)
+    {
+        var p = Montaje.Productor with { Localidad = localidad, LugarDeclaracion = lugar };
+        Assert.Equal(falta is null, DeclaracionResponsable.EstaSuscrita(p, EntornoAeat.Produccion));
+        if (falta is null) Assert.Empty(p.Validar());
+        else Assert.Contains(falta, Assert.Single(p.Validar()), StringComparison.Ordinal);
     }
 
     [Fact]

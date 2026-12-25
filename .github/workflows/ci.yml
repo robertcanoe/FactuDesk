@@ -72,7 +72,7 @@ jobs:
         run: |
           dotnet run herramientas/publicar.cs -- pruebas --sin-pruebas --destino "$env:RUNNER_TEMP/uno"
           if ($LASTEXITCODE) { exit 1 }
-          dotnet run herramientas/publicar.cs -- pruebas --sin-pruebas --version 1.0.1 --destino "$env:RUNNER_TEMP/dos"
+          dotnet run herramientas/publicar.cs -- pruebas --sin-pruebas --version 9.9.9 --destino "$env:RUNNER_TEMP/dos"
           if ($LASTEXITCODE) { exit 1 }
       - name: Instalar, abrir, comprobar, actualizar y desinstalar
         shell: pwsh

@@ -5,8 +5,11 @@
       <DockPanel Margin="12,18,12,12">
         <TextBlock DockPanel.Dock="Top" Classes="apartado" Margin="12,0,8,16" Text="{Binding Negocio}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Negocio}" />
         <StackPanel DockPanel.Dock="Bottom" Spacing="2">
-          <Button Classes="plano" Padding="10,8" Command="{Binding VerHaciendaCommand}" ToolTip.Tip="Ver el detalle" AutomationProperties.Name="{Binding Hacienda.Texto, StringFormat='Estado con Hacienda: {0}', FallbackValue=Hacienda}">
-            <ContentControl Content="{Binding Hacienda}" IsHitTestVisible="False" Focusable="False" />
+          <Button Classes="plano" Padding="10,8" Command="{Binding VerHaciendaCommand}" ToolTip.Tip="Ver el detalle" AutomationProperties.Name="{Binding HaciendaLeida}">
+            <StackPanel Spacing="4" IsHitTestVisible="False">
+              <ContentControl Content="{Binding Hacienda}" Focusable="False" />
+              <TextBlock Classes="suave" Margin="8,0,0,0" Text="{Binding PorComunicar}" IsVisible="{Binding !!PorComunicar.Length}" />
+            </StackPanel>
           </Button>
           <Button Classes="plano" Padding="12,8" IsVisible="{Binding SePuedeBloquear}" Command="{Binding $parent[Window].((m:ModeloVentana)DataContext).BloquearCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">

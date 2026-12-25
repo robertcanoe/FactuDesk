@@ -73,7 +73,8 @@ Cuando te paguen, abre la factura y pulsa **«Registrar cobro»**. Viene puesto 
 | Qué ha pasado | Qué hace |
 |---|---|
 | El cliente devuelve algo, le haces un descuento o se cancela | Una factura en negativo por esa parte |
-| Pusiste mal el precio, la cantidad o el IVA | Una factura que sustituye a la primera |
+| Pusiste mal el precio, la cantidad u otro dato | Una factura que sustituye a la primera |
+| Pusiste un IVA que no era | Lo mismo. A Hacienda se le comunica con otra clave, y por eso va aparte |
 | El nombre, el NIF o la dirección están mal | Lo mismo. **Corrige antes su ficha** |
 | No debió existir, y el cliente **no la tiene** | La anula |
 | No te pagan | Te explica los requisitos. Habla con tu asesor antes de hacer nada |
@@ -113,9 +114,11 @@ No tienes que hacer nada. Cada factura se comunica al emitirla. Abajo a la izqui
 | **Sin certificado** | Falta elegirlo, en Configuración → Hacienda |
 | **Hacienda no lo admite** | Ha contestado que no, casi siempre por el certificado. Púlsalo: dice qué hacer |
 
-Lo más habitual es que Hacienda no encuentre el NIF de tu cliente. Pregúntale si está bien. Si lo está, pulsa «El NIF es correcto». Si no, «Corregir factura».
+Si queda algo por comunicar, lo dice siempre, aunque sea en una segunda línea.
 
-El certificado dura cuatro años. Un mes antes de que caduque, el programa avisa. **Renuévalo antes:** se hace por internet. Si caduca, las facturas se guardan pero no se comunican.
+Lo más habitual es que Hacienda no encuentre el NIF de tu cliente. Pregúntale si está bien. Si lo está, pulsa «El NIF es correcto». Si no, «Corregir factura»: al emitir la nueva, la primera deja de salir por revisar.
+
+El certificado dura cuatro años. Un mes antes de que caduque, el programa avisa. **Renuévalo antes:** se hace por internet. **Con el certificado caducado, o si no está en el ordenador, el programa no te deja emitir** hasta que elijas uno que valga: la ley no lo permite. Quedarte sin internet es otra cosa: puedes seguir facturando.
 
 ## Los impuestos, cada trimestre
 

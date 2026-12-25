@@ -152,12 +152,13 @@ public class OperacionesAlAzarPruebas
         private string Corregir()
         {
             var f = Uno(Emitidas);
-            var motivo = Uno((QueHaPasado[])[QueHaPasado.DevolucionODescuento, QueHaPasado.ImporteEquivocado, QueHaPasado.DatosDelCliente]);
+            var motivo = Uno((QueHaPasado[])[QueHaPasado.DevolucionODescuento, QueHaPasado.ImporteEquivocado, QueHaPasado.IvaEquivocado, QueHaPasado.DatosDelCliente]);
             var r = _e.Correcciones.PrepararRectificativa(f.Id, motivo, "Al azar");
             LineaDocumento[] lineas = [.. r.Lineas];
             var cual = _azar.Next(lineas.Length);
             if (motivo == QueHaPasado.DevolucionODescuento) lineas = lineas[cual].Clase == ClaseLinea.Concepto ? [lineas[cual] with { Cantidad = Math.Round(lineas[cual].Cantidad!.Value * (decimal)_azar.NextDouble(), 4) }] : lineas;
             else if (motivo == QueHaPasado.ImporteEquivocado && lineas[cual].Clase == ClaseLinea.Concepto) lineas[cual] = lineas[cual] with { Precio = Decimal(300, 4) };
+            else if (motivo == QueHaPasado.IvaEquivocado && lineas[cual].Clase == ClaseLinea.Concepto) lineas[cual] = lineas[cual] with { TratamientoId = _e.Tratamiento[Uno(Ivas)] };
             return $"{f.NumSerie} con {Emitir(r with { Lineas = lineas })}";
         }
 
@@ -232,8 +233,17 @@ public class OperacionesAlAzarPruebas
             Assert.Equal(entrado, r.Cobros(Siempre).Totales![4]);
             var deben = todas.Where(f => f.Estado == EstadoFactura.Emitida && f.Pendiente > 0).Sum(f => f.Pendiente);
             Assert.Equal((deben, deben), ((decimal)r.Pendiente().Totales![6]!, _e.Inicio.Resumen().Pendiente));
-            var libro = r.Libro(Periodo.Anio(_e.Reloj.Hoy.Year)).Filas;
-            Assert.Equal(_e.Inicio.Resumen().FacturadoAnio, libro.Sum(f => f.Base));
+
+            // El libro dice de cada trimestre lo mismo que el informe de IVA, y entre todos los años está todo
+            var anios = Enumerable.Range(2026, _e.Reloj.Hoy.Year - 2025).ToList();
+            foreach (var p in anios.SelectMany(a => Enumerable.Range(1, 4), (a, n) => Periodo.Trimestre(a, n)))
+            {
+                var filas = r.Libro(p).Filas.Where(f => f.FechaDeclaracion >= p.Desde).ToList();
+                var iva = r.Iva(p).Totales!;
+                Assert.Equal(((decimal)iva[1]!, (decimal)iva[2]!, (decimal?)iva[3] ?? 0), (filas.Sum(f => f.Base), filas.Sum(f => f.Cuota), filas.Sum(f => f.Recargo)));
+            }
+
+            Assert.Equal(@base, anios.Sum(a => r.Libro(Periodo.Anio(a)).Filas.Sum(f => f.Base)));
 
             Assert.True(_e.Integridad.Comprobar() is { Correcto: true } i, string.Join(" ", _e.Integridad.Comprobar().Problemas));
             Assert.Empty(_e.Bd.Leer(s => s.Copias.Incoherencias()));

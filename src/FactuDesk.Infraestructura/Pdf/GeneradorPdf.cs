@@ -8,7 +8,7 @@ using QuestPDF.Infrastructure;
 namespace FactuDesk.Infraestructura.Pdf;
 
 /// <summary>
-/// Plantilla A4-1. La factura guarda con qué plantilla se hizo y su PDF no se vuelve a generar nunca: cambiar el diseño exige otra versión.
+/// Plantilla A4-2. La factura guarda con qué plantilla se hizo y su PDF no se vuelve a generar nunca: cambiar el diseño exige otra versión.
 /// Contenido obligatorio en docs/LEGAL_REQUIREMENTS.md §8 y del QR en §6.4.
 /// </summary>
 public sealed class GeneradorPdf : IGeneradorPdf
@@ -19,6 +19,9 @@ public sealed class GeneradorPdf : IGeneradorPdf
     private const float MargenQr = 6;
     private const float Cuerpo = 9;
     private const float Pie = 8;
+
+    /// <summary>«QR tributario:» y «VERI*FACTU». La AEAT los pide «siempre iguales o superiores» al resto de los datos: el número y el total van a 12.</summary>
+    private const float TextoQr = 12;
     private static readonly Color Tinta = Color.FromHex("#1B2430");
     private static readonly Color Suave = Color.FromHex("#55606E");
     private static readonly Color Acento = Color.FromHex("#1F5FA6");
@@ -186,10 +189,9 @@ public sealed class GeneradorPdf : IGeneradorPdf
             return;
         }
 
-        // Los dos textos, al menos tan grandes como el resto de los datos de la factura.
-        k.Item().PaddingBottom(2, Unit.Millimetre).AlignCenter().Text("QR tributario:").FontSize(Cuerpo);
+        k.Item().PaddingBottom(2, Unit.Millimetre).AlignCenter().Text("QR tributario:").FontSize(TextoQr);
         k.Item().Width(LadoQr, Unit.Millimetre).Height(LadoQr, Unit.Millimetre).Svg(CodigoQr.Svg(d.UrlQr));
-        k.Item().PaddingTop(2, Unit.Millimetre).AlignCenter().Text("VERI*FACTU").FontSize(Cuerpo).Bold();
+        k.Item().PaddingTop(2, Unit.Millimetre).AlignCenter().Text("VERI*FACTU").FontSize(TextoQr).Bold();
     });
 
     private static Image? Logo(byte[]? contenido)

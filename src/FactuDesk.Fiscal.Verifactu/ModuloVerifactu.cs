@@ -33,17 +33,16 @@ public sealed class ModuloVerifactu(DatosProductor productor, EntornoAeat entorn
         if (entorno != EntornoAeat.Produccion) return null;
         if (productor.Validar() is { Count: > 0 } faltas) return $"Esta versión no lleva completa su declaración responsable: {string.Join(", ", faltas)}. No puede emitir facturas reales.";
         if (sesion.Emisores.Vigente() is { } emisor && emisor.Nif != productor.Nif) return "Esta versión es de uso propio de quien la ha producido, y el NIF de tus datos es otro. No puede emitir.";
-        return sesion.Preferencias().CertificadoHuella is null ? "Falta elegir tu certificado digital. Está en Configuración, Hacienda." : null;
+        return SinCertificado(sesion.Preferencias()); // Orden HAC/1177/2024, arts. 4.b y 5. Quedarse sin internet es otra cosa, y no lo impide
     }
 
     public IReadOnlyList<AvisoEmision> Avisos(ISesion sesion)
     {
         var avisos = new List<AvisoEmision>();
         var p = sesion.Preferencias();
-        if (p.CertificadoHuella is not { } huella) avisos.Add(new(NivelAviso.Atencion, "Certificado", "No hay certificado digital: la factura quedará por comunicar a Hacienda."));
-        else if (certificados.Buscar(huella) is not { } c) avisos.Add(new(NivelAviso.Atencion, "Certificado", "No encontramos tu certificado en este ordenador. La factura quedará por comunicar."));
-        else if (c.Caducado(reloj.Hoy)) avisos.Add(new(NivelAviso.Atencion, "Certificado", $"Tu certificado caducó el {Formato.Fecha(c.CaducaEl)}. La factura será válida, pero quedará por comunicar."));
-        else avisos.Add(new(NivelAviso.Correcto, "Certificado", "Certificado válido"));
+        var falta = SinCertificado(p);
+        if (falta is null) avisos.Add(new(NivelAviso.Correcto, "Certificado", "Certificado válido"));
+        else if (entorno != EntornoAeat.Produccion) avisos.Add(new(NivelAviso.Atencion, "Certificado", $"{falta} Mientras tanto, la factura quedará por comunicar.")); // En la edición real impide
 
         if (Math.Abs(p.DesfaseReloj) > SegundosDesfaseAdmitidos)
             avisos.Add(new(NivelAviso.Atencion, "Reloj", $"La última vez que hablamos con Hacienda, el reloj de tu ordenador iba {Duracion(Math.Abs(p.DesfaseReloj))} {(p.DesfaseReloj > 0 ? "adelantado" : "atrasado")}. Compruébalo."));
@@ -125,6 +124,14 @@ public sealed class ModuloVerifactu(DatosProductor productor, EntornoAeat entorn
         sesion.Registros.AbrirInstalacion(new InstalacionSif { NumeroInstalacion = numero, Motivo = motivo, Marca = marca.Leer(), CreadaEn = reloj.Ahora });
         sesion.Auditoria.Anotar("INSTALACION_ABIERTA", null, null, new { Numero = numero, Motivo = motivo.ToString() });
         return sesion.Registros.InstalacionActiva()!;
+    }
+
+    /// <summary>Por qué no hay un certificado con el que hablar con Hacienda. Nulo si el elegido está en el ordenador y no ha caducado.</summary>
+    private string? SinCertificado(Preferencias p)
+    {
+        if (p.CertificadoHuella is not { } huella) return "Falta elegir tu certificado digital. Está en Configuración, Hacienda.";
+        if (certificados.Buscar(huella) is not { } c) return "No encontramos tu certificado digital en este ordenador. Instálalo, o elige otro en Configuración, Hacienda.";
+        return c.Caducado(reloj.Hoy) ? $"Tu certificado digital caducó el {Formato.Fecha(c.CaducaEl)}. Renuévalo y elige el nuevo en Configuración, Hacienda." : null;
     }
 
     private RegistroFacturacion GenerarAlta(ISesion sesion, Factura factura, DatosEmisor emisor, OpcionesAlta opciones)

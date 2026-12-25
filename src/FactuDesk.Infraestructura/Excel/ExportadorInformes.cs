@@ -165,8 +165,9 @@ internal static class LibroAeat
         T(6, f.TipoFactura, 2);
         T(7, "I01", 3);
         N(8, f.Base);
-        F(9, f.FechaExpedicion);
-        if (f.FechaOperacion is { } operacion && operacion != f.FechaExpedicion) F(10, operacion);
+        // La AEAT no admite una fecha de otro trimestre. Lo que se descuenta de una factura sustituida lleva la fecha de la que la sustituye.
+        F(9, f.EsContrapartida ? f.FechaDeclaracion : f.FechaExpedicion);
+        if (!f.EsContrapartida && f.FechaOperacion is { } operacion && operacion != f.FechaExpedicion) F(10, operacion);
         var corte = f.NumSerie.LastIndexOf('-');
         T(11, corte > 0 ? f.NumSerie[..corte] : null, 20);
         T(12, f.NumSerie[(corte + 1)..], 20);

@@ -154,7 +154,7 @@ public class FacturasPruebas
         Assert.Equal("F-2027-0015", e.Configuracion.ProximoNumero(UsoSerie.Factura));
         e.Configuracion.PrepararNumeracion("A", 20); // Aún sin facturas: se puede corregir
         Assert.Equal("A-2027-0021", e.Configuracion.ProximoNumero(UsoSerie.Factura));
-        var c = e.Clientes.Guardar(new Dominio.Clientes.Cliente { Nombre = "Uno SL", IdNumero = "B12345674", Direccion = "x" }).Cliente;
+        var c = e.Clientes.Guardar(new Dominio.Clientes.Cliente { Nombre = "Uno SL", IdNumero = "B12345674", Direccion = "x", CodigoPostal = "14001", Localidad = "Córdoba" }).Cliente;
         var iva = e.Configuracion.Tratamientos()[0].Id;
         var f = e.Facturas.Guardar(e.Facturas.NuevaPara(c.Id) with { Lineas = [new() { Descripcion = "x", Cantidad = 1, Precio = 1, TratamientoId = iva }] });
         Assert.Equal("A-2027-0021", e.Emitir(f).NumSerie);
@@ -273,7 +273,7 @@ public class FacturasPruebas
     public void El_nombre_del_PDF_vale_en_Windows()
     {
         using var e = new Entorno();
-        var c = e.Clientes.Guardar(new Dominio.Clientes.Cliente { Nombre = "Bar \"La/Plaza\": <menús> S.L.", IdNumero = "B12345674", Direccion = "x" }).Cliente;
+        var c = e.Clientes.Guardar(new Dominio.Clientes.Cliente { Nombre = "Bar \"La/Plaza\": <menús> S.L.", IdNumero = "B12345674", Direccion = "x", CodigoPostal = "14001", Localidad = "Córdoba" }).Cliente;
         Assert.Equal("F-2027-0001 Bar La-Plaza menús S.L.pdf", e.Emitir(e.Borrador(c, e.Linea("1", "1"))).NombreArchivo);
     }
 }

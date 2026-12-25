@@ -2,6 +2,7 @@ using System.Text;
 using ClosedXML.Excel;
 using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Aplicacion.Informes;
+using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Infraestructura.Excel;
 
 namespace FactuDesk.Infraestructura.Pruebas;
@@ -78,6 +79,43 @@ public class ExportacionPruebas
         Assert.Equal(("", "E1", "120.00", ""), (C("S7"), C("T7"), C("U7"), C("W7")));
         Assert.Equal(("1T", "15/04/2026", "30/03/2026"), (C("B9"), C("I9"), C("J9"))); // Trabajo de marzo: primer trimestre
         Assert.Equal(("02", "", "PT123456789"), (C("N11"), C("O11"), C("P11")));
+        Assert.Equal(("F1", "06/06/2026", "", "-250.00"), (C("F14"), C("I14"), C("J14"), C("H14"))); // La sustituida se descuenta con la fecha de la que la sustituye
         Assert.Equal(3, libro.Worksheet(2).LastRowUsed()!.RowNumber()); // Gastos: solo la cabecera
+    }
+
+    /// <summary>
+    /// Trabajos y correcciones que cambian de trimestre y de año. El validador de la AEAT no admite el archivo si el periodo de una fila no es el de su
+    /// fecha: la de la operación si la lleva o, si no, la de expedición. En las rectificativas, siempre la de expedición (docs/EXPERIMENTS.md, E7).
+    /// </summary>
+    [Fact]
+    public void Las_fechas_del_libro_son_siempre_del_trimestre_que_dicen()
+    {
+        using var e = new Entorno(reloj: new RelojMovil { Ahora = new(2025, 10, 1, 10, 0, 0, TimeSpan.FromHours(1)) });
+        e.Configuracion.GuardarPerfil(new Dominio.Emisor.PerfilFiscal { Actividad = "A05", Epigrafe = "763", AnioInicio = 2015 });
+        var octubre = e.Emitir("2025-10-20", e.Norte, [e.Linea("1", "100")]);
+        e.Emitir("2026-01-05", e.Norte, [e.Linea("1", "1000")], "2025-12-28");
+        var enero = e.Emitir("2026-01-12", e.Marta, [e.Linea("1", "250")], "2025-12-30");
+        e.Emitir("2026-02-03", e.Mar, [e.Linea("1", "60")]);
+        e.Reloj.Poner("2026-02-05");
+        e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(octubre.Id, QueHaPasado.ImporteEquivocado, "x") with { Lineas = [e.Linea("1", "80")] }));
+        var iva = e.Emitir(e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(enero.Id, QueHaPasado.IvaEquivocado, "x") with { Lineas = [e.Linea("1", "250", "IVA_10")] }));
+        e.Reloj.Poner("2026-04-10");
+        e.Emitir(e.Correcciones.PrepararRectificativa(iva.Id, QueHaPasado.DatosDelCliente, "x")); // Una rectificativa que sustituye a otra
+
+        foreach (var (anio, filas) in new[] { (2025, 3), (2026, 7) })
+        {
+            var contenido = Exportador.LibroExpedidas(e.Informes.Libro(Periodo.Anio(anio)));
+            if (Environment.GetEnvironmentVariable("CAPTURAS") is { Length: > 0 } carpeta) File.WriteAllBytes(Path.Combine(carpeta, $"libro-{anio}.xlsx"), contenido);
+            using var libro = HojaDeCalculo.Abrir(contenido);
+            var h = libro.Worksheet(1);
+            Assert.Equal(filas, h.LastRowUsed()!.RowNumber() - 3);
+            for (var n = 4; n < 4 + filas; n++)
+            {
+                var (expedicion, operacion) = (h.Cell(n, 9).GetDateTime(), h.Cell(n, 10).IsEmpty() ? (DateTime?)null : h.Cell(n, 10).GetDateTime());
+                var cuenta = h.Cell(n, 6).GetString()[0] == 'R' ? expedicion : operacion ?? expedicion;
+                Assert.Equal((anio, $"{((cuenta.Month - 1) / 3) + 1}T", true), (cuenta.Year, h.Cell(n, 2).GetString(), operacion is null || operacion <= expedicion));
+                Assert.Equal(anio, h.Cell(n, 1).GetValue<int>());
+            }
+        }
     }
 }

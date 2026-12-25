@@ -42,7 +42,7 @@ flowchart LR
     G[Configuración] --> CP[Copias de seguridad]
 ```
 
-Al pie de la barra, una línea de estado: «Hacienda al día», «2 por comunicar», «Sin conexión», «1 por revisar», «Sin certificado» o «Hacienda no lo admite», cuando ha contestado que no y esperar no lo arregla. Pulsarla lleva al detalle.
+Al pie de la barra, una línea de estado: «Hacienda al día», «2 por comunicar», «Sin conexión», «1 por revisar», «Sin certificado» o «Hacienda no lo admite», cuando ha contestado que no y esperar no lo arregla. **Mientras quede algo por comunicar se lee cuánto:** si el aviso dice otra cosa, va debajo, «2 por comunicar». Pulsarla lleva al detalle.
 
 **Clics para lo habitual:**
 
@@ -366,7 +366,8 @@ El historial mezcla emisión, comunicación, envíos, cobros y correcciones, en 
 ┌─ Corregir F-2027-0014 · ¿Qué ha pasado? ───────────────────────────────┐
 │                                                                        │
 │  ( ) El cliente devuelve algo, le hago un descuento o se cancela       │
-│  ( ) Puse mal el precio, la cantidad o el IVA                          │
+│  ( ) Puse mal el precio, la cantidad u otro dato                       │
+│  ( ) Puse un IVA que no era                                            │
 │  (•) El nombre, el NIF o la dirección del cliente están mal            │
 │  ( ) Esta factura no debió existir y el cliente no la tiene            │
 │  ( ) No me paga o está en concurso de acreedores                       │
@@ -573,8 +574,9 @@ Todos responden a tres preguntas: qué ha pasado, qué supone y qué puedo hacer
 | Situación | Texto | Acción |
 |---|---|---|
 | Sin conexión | «No hemos podido hablar con Hacienda. Puedes seguir facturando: lo comunicaremos en cuanto se pueda.» | — |
-| Certificado a punto de caducar | «Tu certificado caduca en 12 días. Sin él no podremos comunicar tus facturas.» | Cómo renovarlo |
-| Certificado caducado | «Tu certificado ha caducado. Tus facturas se guardan, pero no se comunican desde el 12/03.» | Elegir otro |
+| Certificado a punto de caducar | «Tu certificado caduca en 12 días. Sin él no podrás facturar.» | Cómo renovarlo |
+| Certificado caducado, o que no está en el ordenador | «Tu certificado caducó el 12/03/2029. Sin él no puedes facturar.» En la edición de pruebas sí se puede, y dice que no se comunican | Elegir otro |
+| Dirección del cliente a medias | «A la dirección de Estudio Norte SL le falta la localidad.» | Abrir su ficha |
 | NIF mal escrito | «Este NIF no es correcto. Revisa la letra.» | — |
 | Copia fallida | «No hemos podido guardar la copia: el USB «COPIAS» no está conectado. Tus datos siguen bien en este ordenador.» | Reintentar, elegir otro |
 | Correo rechazado | «Gmail no acepta la contraseña. Necesitas una “contraseña de aplicación”.» | Ver cómo |

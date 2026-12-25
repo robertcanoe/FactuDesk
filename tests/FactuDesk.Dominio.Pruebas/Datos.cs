@@ -32,12 +32,12 @@ internal static class Datos
 
     public static readonly Cliente Empresa = new()
     {
-        Id = 1, Tipo = TipoCliente.Empresa, Nombre = "Estudio Norte SL", IdNumero = "B12345674", Direccion = "C/ Ficticia 2", LlevaRetencion = true,
+        Id = 1, Tipo = TipoCliente.Empresa, Nombre = "Estudio Norte SL", IdNumero = "B12345674", Direccion = "C/ Ficticia 2", CodigoPostal = "14001", Localidad = "Córdoba", LlevaRetencion = true,
     };
 
     public static readonly Cliente Particular = new()
     {
-        Id = 2, Tipo = TipoCliente.Particular, Nombre = "Marta Gil Pérez", IdNumero = "12345678Z", Direccion = "C/ Ficticia 3",
+        Id = 2, Tipo = TipoCliente.Particular, Nombre = "Marta Gil Pérez", IdNumero = "12345678Z", Direccion = "C/ Ficticia 3", CodigoPostal = "14001", Localidad = "Córdoba",
     };
 
     private static TratamientoFiscal T(long id, string codigo, string? calificacion, string? exencion, decimal? tipo) => new()

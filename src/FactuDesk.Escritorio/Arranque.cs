@@ -56,7 +56,7 @@ public static class Arranque
 
     /// <summary>Quién responde del programa. Viene puesto al compilar; sin él, la edición de pruebas usa unos datos inventados.</summary>
     internal static DatosProductor LeerProductor(EdicionPrograma edicion) => Dato("Productor.Nif").Length == 0
-        ? new DatosProductor { NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "Calle Inventada, 1", Localidad = "Córdoba", IdSistema = "01", Version = edicion.Version }
+        ? new DatosProductor { NombreRazon = "Ana Ejemplo Ficticio", Nif = "89890001K", Direccion = "Calle Inventada, 1", Localidad = "14001 Córdoba", IdSistema = "01", Version = edicion.Version }
         : new DatosProductor
         {
             NombreRazon = Dato("Productor.NombreRazon"), Nif = Dato("Productor.Nif"), Direccion = Dato("Productor.Direccion"), Localidad = Dato("Productor.Localidad"), IdSistema = Dato("Productor.IdSistema"), Version = edicion.Version,

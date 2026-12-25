@@ -4,15 +4,18 @@
     Con ellos se escribe la declaración responsable que el programa lleva dentro (RD 1007/2023, artículo 13).
   -->
   <PropertyGroup>
+    <!-- Nombre y apellidos -->
     <ProductorNombreRazon></ProductorNombreRazon>
     <ProductorNif></ProductorNif>
+    <!-- Calle, número y piso -->
     <ProductorDireccion></ProductorDireccion>
-    <!-- Municipio, provincia y país -->
+    <!-- Código postal y localidad, y la provincia si se llama de otra forma. Sin el país: «España» lo añade el programa. Por ejemplo, 14001 Córdoba -->
     <ProductorLocalidad></ProductorLocalidad>
     <!-- Dos caracteres, de la A a la Z o del 0 al 9, distintos para cada programa que hagas. Por ejemplo, 01 -->
     <ProductorIdSistema>01</ProductorIdSistema>
-    <!-- Día en que suscribes la declaración de esta versión (AAAA-MM-DD) y localidad -->
+    <!-- Día en que suscribes la declaración de esta versión: AAAA-MM-DD -->
     <ProductorFechaDeclaracion></ProductorFechaDeclaracion>
+    <!-- Dónde la suscribes: la localidad y el país, en ese orden. Por ejemplo, Córdoba (España) -->
     <ProductorLugarDeclaracion></ProductorLugarDeclaracion>
   </PropertyGroup>
 </Project>

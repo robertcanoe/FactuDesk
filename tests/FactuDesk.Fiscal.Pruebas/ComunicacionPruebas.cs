@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using FactuDesk.Aplicacion.Contratos;
+using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Dominio.Facturas;
 using FactuDesk.Infraestructura.Seguridad;
 
@@ -192,6 +193,51 @@ public class ComunicacionPruebas
         Assert.Equal(SituacionHacienda.Comunicada, b.Situacion(id));
         Assert.Empty(b.Hacienda.Situacion().PorResolver);
         Assert.Empty(b.E.Bd.Leer(b.E.Modulo().ComprobarCadenas));
+    }
+
+    /// <summary>Lo que Hacienda rechazó se arregla con la factura que la sustituye. Desde que se emite, cuenta la nueva: la primera ya no está por revisar.</summary>
+    [Fact]
+    public async Task Una_factura_rechazada_y_ya_sustituida_no_sigue_por_revisar()
+    {
+        using var b = new Banco();
+        List<long> PorRevisar()
+        {
+            var ids = b.Hacienda.Situacion().PorResolver.Select(p => p.FacturaId).ToList();
+            Assert.Equal(ids.Count > 0, b.E.Inicio.Resumen().Avisos.Any(a => a.Accion == Aplicacion.Inicio.AccionAviso.VerHacienda)); // Inicio y Hacienda dicen lo mismo
+            Assert.All(b.E.Facturas.Listar(new FiltroFacturas()), f => Assert.Equal(ids.Contains(f.Id), b.Hacienda.Problema(f.Id) is not null)); // Y cada factura, también
+            return ids;
+        }
+
+        b.Aeat.FueraDelCenso.Add("12345678Z");
+        var (conAbono, id) = (b.Factura(b.E.Marta), b.Factura(b.E.Marta));
+        await b.Comunicar();
+        Assert.Equal([conAbono, id], PorRevisar());
+        b.E.Emitir(b.E.Facturas.Guardar(b.E.Correcciones.PrepararRectificativa(conAbono, QueHaPasado.DevolucionODescuento, "x") with { Lineas = [b.E.Linea("-1", "10")] }));
+        Assert.Equal([conAbono, id], PorRevisar()); // Un descuento no arregla el NIF
+
+        b.E.Clientes.Guardar(b.E.Marta with { IdNumero = "87654321X" });
+        var nueva = b.E.Emitir(b.E.Correcciones.PrepararRectificativa(id, QueHaPasado.DatosDelCliente, "")).Id;
+        Assert.Equal([conAbono], PorRevisar());
+        Assert.Equal(2, b.Hacienda.Situacion().Pendientes);
+        b.Aeat.FueraDelCenso.Add("87654321X"); // Tampoco era ese: ahora la que hay que revisar es la nueva
+        b.Pasan(60);
+        await b.Comunicar();
+        Assert.Contains(nueva, PorRevisar());
+        Assert.DoesNotContain(id, PorRevisar());
+        Assert.Equal(SituacionHacienda.Rechazada, b.Situacion(id)); // Lo que pasó no se borra
+
+        b.E.Correcciones.Anular(nueva, "No era eso"); // Sin la nueva, la primera vuelve a contar
+        Assert.Contains(id, PorRevisar());
+    }
+
+    /// <summary>Aceptada con la hora desajustada: no hay nada que hacer con la factura, así que no se pide.</summary>
+    [Fact]
+    public void Una_factura_aceptada_con_la_hora_desajustada_no_esta_por_revisar()
+    {
+        using var b = new Banco();
+        b.E.Responder(b.Factura(), ResultadoRegistro.AceptadoConErrores, 2004);
+        Assert.Empty(b.Hacienda.Situacion().PorResolver);
+        Assert.DoesNotContain(b.E.Inicio.Resumen().Avisos, a => a.Accion == Aplicacion.Inicio.AccionAviso.VerHacienda);
     }
 
     [Fact]

@@ -58,5 +58,10 @@
     <Error Condition="'$(EntornoAeat)' != 'Pruebas' And '$(EntornoAeat)' != 'Produccion'" Text="EntornoAeat tiene que ser Pruebas o Produccion." />
     <Error Condition="'$(EntornoAeat)' == 'Produccion' And ('$(ProductorNombreRazon)' == '' Or '$(ProductorNif)' == '' Or '$(ProductorDireccion)' == '' Or '$(ProductorLocalidad)' == '' Or '$(ProductorIdSistema)' == '' Or '$(ProductorFechaDeclaracion)' == '' Or '$(ProductorLugarDeclaracion)' == '')"
            Text="Falta productor.props, o algún dato en él. La edición real lleva dentro la declaración responsable y no se puede compilar sin ella. Copia productor.ejemplo.props y rellénalo." />
+    <!-- La declaración tiene que llevar la dirección completa, y la localidad y el país donde se suscribe (Orden HAC/1177/2024, art. 15.1.j y l). \x28 es el paréntesis de apertura: MSBuild se lía con él -->
+    <Error Condition="'$(EntornoAeat)' == 'Produccion' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(ProductorLocalidad)', '^\d{5} +\S'))"
+           Text="ProductorLocalidad tiene que llevar el código postal delante, por ejemplo: 14001 Córdoba" />
+    <Error Condition="'$(EntornoAeat)' == 'Produccion' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(ProductorLugarDeclaracion)', '^[^\x28,]*\w[^\x28,]*[\x28,] *\w'))"
+           Text="ProductorLugarDeclaracion tiene que llevar la localidad y el país, por ejemplo: Córdoba (España)" />
   </Target>
 </Project>

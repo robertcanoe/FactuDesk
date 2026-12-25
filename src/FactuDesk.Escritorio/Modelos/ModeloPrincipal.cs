@@ -40,7 +40,18 @@ public sealed partial class ModeloPrincipal : ObservableObject
     public partial string Negocio { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HaciendaLeida))]
     public partial Etiqueta? Hacienda { get; set; }
+
+    /// <summary>
+    /// Cuántas quedan por comunicar, si la etiqueta dice otra cosa. Tiene que verse mientras quede alguna, haya o no otro aviso (Orden
+    /// HAC/1177/2024, art. 16.4).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HaciendaLeida))]
+    public partial string PorComunicar { get; set; } = "";
+
+    public string HaciendaLeida => $"Estado con Hacienda: {Hacienda?.Texto}{(PorComunicar.Length > 0 ? $" · {PorComunicar}" : "")}";
 
     public bool SePuedeBloquear => _programa.Bloqueo.TienePin;
 
@@ -49,16 +60,18 @@ public sealed partial class ModeloPrincipal : ObservableObject
         Negocio = _programa.Configuracion.Emisor()?.NombreVisible ?? "";
         OnPropertyChanged(nameof(SePuedeBloquear));
         var s = _programa.Hacienda.Situacion();
+        var pendientes = $"{s.Pendientes} por comunicar";
         Hacienda = s switch
         {
             { PorResolver.Count: > 0 } => new($"{s.PorResolver.Count} por revisar", "Aviso", s.PorResolver.Any(p => p.Rechazada) ? Tono.Mal : Tono.Ojo),
-            { Pendientes: > 0, CertificadoElegido: false } => new($"{s.Pendientes} por comunicar", "Reloj", Tono.Ojo),
+            { Pendientes: > 0, CertificadoElegido: false } => new(pendientes, "Reloj", Tono.Ojo),
             { UltimoProblema: { SeArreglaSolo: false } } => new("Hacienda no lo admite", "Aviso", Tono.Mal),
-            { UltimoProblema: not null } => new($"Sin conexión · {s.Pendientes} por comunicar", "SinConexion", Tono.Neutro),
-            { Pendientes: > 0 } => new($"{s.Pendientes} por comunicar", "Reloj", Tono.Neutro),
-            { CertificadoElegido: false } => new("Hacienda: sin certificado", "Info", Tono.Neutro),
+            { UltimoProblema: not null } => new("Sin conexión", "SinConexion", Tono.Neutro),
+            { Pendientes: > 0 } => new(pendientes, "Reloj", Tono.Neutro),
+            { CertificadoElegido: false } => new("Sin certificado", "Info", Tono.Neutro),
             _ => new("Hacienda al día", "Hecho", Tono.Bien),
         };
+        PorComunicar = s.Pendientes > 0 && Hacienda.Texto != pendientes ? pendientes : "";
     }
 
     public async Task IrASeccionAsync(Seccion seccion, Pagina? pagina = null)

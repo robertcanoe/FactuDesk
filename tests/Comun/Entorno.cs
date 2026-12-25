@@ -145,9 +145,9 @@ internal sealed class Entorno : IDisposable
         Configuracion.PrepararNumeracion("F", 0);
         foreach (var t in Configuracion.Tratamientos()) Tratamiento[t.Codigo] = t.Id;
         Norte = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Empresa, Nombre = "Estudio Norte SL", IdNumero = "B12345674", Direccion = "C/ Ficticia 2", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba", LlevaRetencion = true }).Cliente;
-        Marta = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Particular, Nombre = "Marta Gil Pérez", IdNumero = "12345678Z", Direccion = "C/ Ficticia 3" }).Cliente;
-        Sol = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Entidad, Nombre = "Comunidad Sol 5", IdNumero = "H12345674", Direccion = "C/ Sol 5", LlevaRetencion = true }).Cliente;
-        Mar = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Empresa, Nombre = "Hotel Mar SA", IdNumero = "A12345674", Direccion = "Paseo Inventado 1", LlevaRetencion = true }).Cliente;
+        Marta = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Particular, Nombre = "Marta Gil Pérez", IdNumero = "12345678Z", Direccion = "C/ Ficticia 3", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba" }).Cliente;
+        Sol = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Entidad, Nombre = "Comunidad Sol 5", IdNumero = "H12345674", Direccion = "C/ Sol 5", CodigoPostal = "14002", Localidad = "Córdoba", Provincia = "Córdoba", LlevaRetencion = true }).Cliente;
+        Mar = Clientes.Guardar(new Cliente { Tipo = TipoCliente.Empresa, Nombre = "Hotel Mar SA", IdNumero = "A12345674", Direccion = "Paseo Inventado 1", CodigoPostal = "11001", Localidad = "Cádiz", Provincia = "Cádiz", LlevaRetencion = true }).Cliente;
     }
 
     public static DatosEmisor Ana => new()

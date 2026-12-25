@@ -110,6 +110,16 @@ Compensaciones que el programa crea solo: 212,00 entre la R-2027-0001 y la F-202
 - La F-2027-0008 se expidió en abril, y su IVA es del **1.er trimestre**.
 - La R-2027-0002 corrige en el **2.º trimestre**, cuando se expide, sin tocar lo ya declarado.
 
+**Libro de facturas**, desde enero hasta el final del trimestre que se elija. Cada factura va en el trimestre en que se declara, así que cuadra con la tabla de arriba:
+
+| Libro | Facturas |
+|---|---|
+| 4.º trimestre de 2026 | F-2027-0001 |
+| 1.er trimestre de 2027 | F-2027-0002, 0003, 0004, 0005, 0007 (dos filas) y 0008, y R-2027-0001 |
+| 2.º trimestre de 2027 | Las anteriores, y además la F-2027-0002 en negativo y la R-2027-0002, las dos con fecha 06/04/2027 |
+
+La F-2027-0006 no sale en ninguno: está anulada.
+
 **Retenciones**, por fecha de factura: 1.er trimestre **342,00**; 2.º trimestre **75,00**.
 
 **Pendiente de cobro: 1.193,00** en 3 facturas, de ellas 2 vencidas (663,00):

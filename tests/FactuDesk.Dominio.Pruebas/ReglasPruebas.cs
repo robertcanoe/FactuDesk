@@ -41,6 +41,22 @@ public class ReglasPruebas
         Impide(Borrador(Empresa, new LineaDocumento { Descripcion = "x", Cantidad = 1, Precio = 1 }), "Lineas", "elige el IVA");
     }
 
+    /// <summary>El domicilio es obligatorio (ROF, art. 6.1.e), y sin la localidad no es un domicilio.</summary>
+    [Theory]
+    [InlineData("C/ Ficticia 2", "14001", "Córdoba", "ES", null, "")]
+    [InlineData("C/ Ficticia 2", "14001", " ", "ES", NivelAviso.Impide, "le falta la localidad")]
+    [InlineData("C/ Ficticia 2", null, null, "ES", NivelAviso.Impide, "le faltan la localidad y el código postal")]
+    [InlineData("C/ Ficticia 2", null, "Córdoba", "ES", NivelAviso.Atencion, "le falta el código postal")]
+    [InlineData(null, "14001", "Córdoba", "ES", NivelAviso.Impide, "Falta la dirección")]
+    [InlineData("Ermou 1", null, "Atenas", "GR", null, "")] // En otros países, cada uno la escribe a su manera
+    [InlineData("Ermou 1, 105 63 Atenas", null, null, "GR", NivelAviso.Atencion, "Comprueba que está completa")]
+    public void La_direccion_del_cliente_tiene_que_estar_entera(string? direccion, string? codigoPostal, string? localidad, string pais, NivelAviso? nivel, string contiene)
+    {
+        var avisos = Revisar(Borrador(Empresa with { Direccion = direccion, CodigoPostal = codigoPostal, Localidad = localidad, Pais = pais }, Linea("1", "1", Iva21)));
+        Assert.Equal(nivel is null ? 0 : 1, avisos.Count);
+        Assert.All(avisos, a => Assert.Equal((nivel, "ClienteDireccion", true), (a.Nivel, a.Campo, a.Texto.Contains(contiene, StringComparison.Ordinal))));
+    }
+
     [Fact]
     public void No_deja_pasar_lo_que_la_AEAT_o_la_ley_rechazan()
     {
@@ -183,11 +199,12 @@ public class ReglasPruebas
     public void Cada_respuesta_lleva_al_procedimiento_legal()
     {
         Assert.Equal((TipoFactura.R1, ModoRectificacion.Diferencias), Decision(QueHaPasado.DevolucionODescuento));
-        Assert.Equal((TipoFactura.R1, ModoRectificacion.Sustitucion), Decision(QueHaPasado.ImporteEquivocado));
+        Assert.Equal((TipoFactura.R4, ModoRectificacion.Sustitucion), Decision(QueHaPasado.ImporteEquivocado)); // Un precio mal escrito no es un error de derecho
+        Assert.Equal((TipoFactura.R1, ModoRectificacion.Sustitucion), Decision(QueHaPasado.IvaEquivocado));
         Assert.Equal((TipoFactura.R4, ModoRectificacion.Sustitucion), Decision(QueHaPasado.DatosDelCliente));
         Assert.Equal(ViaCorreccion.Anulacion, DecisorCorreccion.Decidir(QueHaPasado.NoDebioExistir, false).Via);
         Assert.Equal(ViaCorreccion.ConsultarAsesor, DecisorCorreccion.Decidir(QueHaPasado.NoPaga, false).Via);
-        Assert.Equal(TipoFactura.R5, DecisorCorreccion.Decidir(QueHaPasado.ImporteEquivocado, true).Tipo);
+        Assert.All((QueHaPasado[])[QueHaPasado.DevolucionODescuento, QueHaPasado.ImporteEquivocado, QueHaPasado.IvaEquivocado, QueHaPasado.DatosDelCliente], q => Assert.Equal(TipoFactura.R5, DecisorCorreccion.Decidir(q, true).Tipo));
 
         static (TipoFactura?, ModoRectificacion?) Decision(QueHaPasado q)
         {

@@ -317,7 +317,7 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
 
     private static void RevisarRectificativa(ISesion s, Factura f, ResultadoCalculo calculo, List<AvisoEmision> avisos)
     {
-        if (string.IsNullOrWhiteSpace(f.MotivoRectificacion)) avisos.Add(new(NivelAviso.Impide, "Motivo", "Explica en pocas palabras por qué se corrige. La ley obliga a ponerlo en la factura."));
+        if (string.IsNullOrWhiteSpace(f.MotivoRectificacion)) avisos.Add(new(NivelAviso.Impide, "Motivo", "Explica en pocas palabras por qué se corrige. Sale en la factura."));
         var originales = f.Relaciones.Where(r => r.Clase == ClaseRelacion.Rectifica).Select(r => s.Facturas.Obtener(r.RelacionadaId)).OfType<Factura>().ToList();
         if (originales.Count == 0) avisos.Add(new(NivelAviso.Impide, "Original", "Falta la factura que se corrige."));
         if (originales.Any(o => o.Estado != EstadoFactura.Emitida)) avisos.Add(new(NivelAviso.Impide, "Original", "La factura que se corrige ya no está vigente."));

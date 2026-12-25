@@ -272,7 +272,7 @@ pagar **707,66 €**.
 
 Todos los casos, con un juego de datos completo para los informes, en [TEST_CASES.md](TEST_CASES.md).
 
-**Qué fecha cuenta en cada informe:** facturación e Inicio, la de **expedición**. IVA, la de **operación** (devengo) o, si no hay, la de expedición. En las
+**Qué fecha cuenta en cada informe:** facturación e Inicio, la de **expedición**. IVA y libro de facturas, la de **operación** (devengo) o, si no hay, la de expedición. En las
 rectificativas, la de expedición ⚠ (a confirmar con el asesor). Retenciones, la de expedición ⚠: el cliente las ingresa cuando paga, y el informe lo dice. Cobros, la del cobro. Las vistas `v_venta` y `v_venta_impuesto` ya lo aplican.
 
 ## 9. Módulo VERI\*FACTU
@@ -403,7 +403,7 @@ El productor (`SistemaInformatico`) y el emisor son la misma persona, como en es
 
 ## 10. PDF e impresión
 
-- **Una plantilla, A4, con versión** (`A4-1`). La factura guarda qué versión usó. Las antiguas nunca se regeneran.
+- **Una plantilla, A4, con versión** (`A4-2`). La factura guarda qué versión usó. Las antiguas nunca se regeneran.
 - Tipografía incrustada con licencia libre (Lato): el PDF se ve igual en cualquier equipo. Se guarda como **PDF/A-3B**, pensado para conservarse muchos años.
 - **El borrador lleva marca de agua** «BORRADOR SIN VALIDEZ FISCAL», sin número ni QR.
 - **Previsualizar** muestra las páginas como imágenes dentro del programa; no depende de tener un lector de PDF.
@@ -820,7 +820,7 @@ La integración con la AEAT **no se da por válida con el servidor simulado**: r
 | El usuario no hace copias | Alta | Muy alto | Automáticas, verificadas y con aviso permanente |
 | Se pierden a la vez el ordenador y la copia | Baja | Muy alto | Dos USB que se turnan, uno fuera de casa, y una segunda hoja de recuperación (§12.2) |
 | Su correo no admite contraseña | Alta | Medio | Abrir en su programa de correo; OAuth 2.0 después |
-| Certificado caducado o mal instalado | Alta | Medio | Asistente con prueba de conexión y avisos de caducidad. Se sigue facturando mientras tanto |
+| Certificado caducado o mal instalado | Alta | Medio | Asistente con prueba de conexión y avisos desde un mes antes. Sin uno que valga no se emite |
 | NIF de cliente erróneo: la AEAT rechaza | Alta | Medio | Dígito de control y consulta al censo antes de emitir |
 | Un cambio incompatible en Avalonia | Media | Medio | Interfaz fina; WPF como plan B; actualizar solo en versiones mayores planificadas |
 | La biblioteca de cifrado deja de mantenerse | Baja | Alto | Contrato aislado; se puede volver a cifrar con otra o pasar a SQLite estándar |

@@ -32,7 +32,7 @@ public class JuegoDeDatosPruebas
         e.Cobrar(f4.Id, "2027-03-20", "848");
 
         e.Reloj.Poner("2027-04-06");
-        var sustituta = e.Correcciones.PrepararRectificativa(f2.Id, QueHaPasado.ImporteEquivocado, "El IVA correcto era el 10 %");
+        var sustituta = e.Correcciones.PrepararRectificativa(f2.Id, QueHaPasado.IvaEquivocado, "El IVA correcto era el 10 %");
         e.Emitir(e.Facturas.Guardar(sustituta with { Lineas = [e.Linea("1", "250", "IVA_10")] }));
         e.Emitir("2027-04-15", e.Mar, [e.Linea("1", "500")], "2027-03-30");
         e.Reloj.Poner("2027-04-30");
@@ -127,16 +127,31 @@ public class JuegoDeDatosPruebas
         using var e = Montar();
         var libro = e.Informes.Libro(Periodo.Trimestre(2027, 1));
         Assert.Equal(("89890001K", 2027), (libro.Nif, libro.Ejercicio));
-        Assert.Equal(["F-2027-0001", "F-2027-0002", "F-2027-0003", "F-2027-0004", "F-2027-0005", "F-2027-0007", "F-2027-0007", "R-2027-0001"], libro.Filas.Select(f => f.NumSerie));
+        Assert.Equal(["F-2027-0002", "F-2027-0003", "F-2027-0004", "F-2027-0005", "F-2027-0007", "F-2027-0007", "R-2027-0001", "F-2027-0008"], libro.Filas.Select(f => f.NumSerie));
         Assert.Equal([true, false], libro.Filas.Where(f => f.NumSerie == "F-2027-0007").Select(f => f.PrimeraFila));
         Assert.DoesNotContain(libro.Filas, f => f.NumSerie == "F-2027-0006"); // La anulada no figura
         Assert.Equal("202789890001KTAna Ejemplo Ficticio.xlsx", libro.NombreArchivo);
 
         // La AEAT pide el libro desde enero, y de una sustitución las dos caras: la sustituida en negativo y la nueva.
         libro = e.Informes.Libro(Periodo.Trimestre(2027, 2));
-        Assert.Equal(11, libro.Filas.Count);
-        Assert.Equal([("F-2027-0002", -250m, -52.50m, true), ("R-2027-0002", 250m, 25m, false)], libro.Filas.Skip(8).Take(2).Select(f => (f.NumSerie, f.Base, f.Cuota, f.EsContrapartida)));
-        Assert.All(libro.Filas.Skip(8).Take(2), f => Assert.Equal(F("2027-04-06"), f.FechaDeclaracion));
-        Assert.Equal(e.Informes.Iva(Periodo.Trimestre(2027, 2)).Totales![2], libro.Filas.Where(f => f.FechaDeclaracion >= F("2027-04-01")).Sum(f => f.Cuota));
+        Assert.Equal(10, libro.Filas.Count);
+        Assert.Equal([("F-2027-0002", -250m, -52.50m, true), ("R-2027-0002", 250m, 25m, false)], libro.Filas.Skip(7).Take(2).Select(f => (f.NumSerie, f.Base, f.Cuota, f.EsContrapartida)));
+        Assert.All(libro.Filas.Skip(7).Take(2), f => Assert.Equal(F("2027-04-06"), f.FechaDeclaracion));
+    }
+
+    /// <summary>El libro y el modelo 303 tienen que decir lo mismo: cada factura va al trimestre en que se hizo el trabajo, aunque se emita en el siguiente.</summary>
+    [Fact]
+    public void El_libro_pone_cada_factura_en_el_trimestre_en_que_se_declara()
+    {
+        using var e = Montar();
+        Assert.Equal([("F-2027-0001", F("2027-01-12"), F("2026-12-20"))], e.Informes.Libro(Periodo.Trimestre(2026, 4)).Filas.Select(f => (f.NumSerie, f.FechaExpedicion, f.FechaDeclaracion))); // En el libro de 2026, no en el de 2027
+        Assert.DoesNotContain(e.Informes.Libro(Periodo.Anio(2027)).Filas, f => f.NumSerie == "F-2027-0001");
+        Assert.Contains(e.Informes.Libro(Periodo.Trimestre(2027, 1)).Filas, f => f.NumSerie == "F-2027-0008"); // Hecho en marzo y facturado en abril
+        foreach (var (p, importe) in new[] { (Periodo.Trimestre(2026, 4), 600m), (Periodo.Trimestre(2027, 1), 2550m), (Periodo.Trimestre(2027, 2), 0m) })
+        {
+            var filas = e.Informes.Libro(p).Filas.Where(f => f.FechaDeclaracion >= p.Desde).ToList();
+            var iva = e.Informes.Iva(p).Totales!;
+            Assert.Equal((importe, iva[1], iva[2]), (filas.Sum(f => f.Base), filas.Sum(f => f.Base), filas.Sum(f => f.Cuota)));
+        }
     }
 }

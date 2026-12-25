@@ -67,6 +67,9 @@ internal sealed class RepositorioRegistros(Sql sql) : IRegistrosFiscales
 
     public IReadOnlyList<SituacionRegistro> PorResolver(int maximo) => sql.Lista($"""
         {Situaciones} WHERE er.resultado IN ('Incorrecto', 'AceptadoConErrores') AND r.id = (SELECT max(u.id) FROM registro_facturacion u WHERE u.factura_id = r.factura_id)
+           AND er.codigo_error IS NOT 2004 -- La hora no cuadraba. Está aceptada y no necesita nada más
+           AND NOT EXISTS (SELECT 1 FROM factura_relacion x JOIN factura n ON n.id = x.factura_id
+                            WHERE x.relacionada_id = r.factura_id AND x.clase = 'RECTIFICA' AND n.estado = 'EMITIDA' AND n.tipo_rectificativa = 'S')
          ORDER BY r.id LIMIT @n
         """, LeerSituacion, ("n", maximo));
 
@@ -302,7 +305,7 @@ internal sealed class RepositorioInformes(Sql sql) : IInformes
         SELECT f.*, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp, i.base_c, i.cuota_c, i.recargo_c, i.orden, 1 AS signo,
                CASE WHEN f.tipo_rectificativa IS NULL THEN coalesce(f.fecha_operacion, f.fecha_expedicion) ELSE f.fecha_expedicion END AS declaracion, f.fecha_expedicion AS por_fecha, f.id AS por_id
           FROM factura f JOIN factura_impuesto i ON i.factura_id = f.id
-         WHERE f.estado = 'EMITIDA' AND f.fecha_expedicion BETWEEN @d AND @h
+         WHERE f.estado = 'EMITIDA' AND CASE WHEN f.tipo_rectificativa IS NULL THEN coalesce(f.fecha_operacion, f.fecha_expedicion) ELSE f.fecha_expedicion END BETWEEN @d AND @h
         UNION ALL
         SELECT o.*, i.clave_regimen, i.calificacion, i.exencion, i.tipo_bp, i.recargo_bp, i.base_c, i.cuota_c, i.recargo_c, i.orden, -1, f.fecha_expedicion, f.fecha_expedicion, f.id
           FROM factura f JOIN factura_relacion r ON r.factura_id = f.id AND r.clase = 'RECTIFICA' JOIN factura o ON o.id = r.relacionada_id JOIN factura_impuesto i ON i.factura_id = o.id

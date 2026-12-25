@@ -33,10 +33,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      # Desde el 24-12-2026 y hasta que el usuario lo valide en su ordenador
+      # Desde el 25-12-2026, con la 1.0.1, y hasta que el usuario lo valide en su ordenador
       - name: Ningún archivo del escritorio ha cambiado
         run: |
-          git diff --exit-code --stat 7c36bab HEAD -- src tests herramientas recursos Directory.Build.props Directory.Packages.props FactuDesk.slnx global.json \
+          git diff --exit-code --stat 12f99c4 HEAD -- src tests herramientas recursos Directory.Build.props Directory.Packages.props FactuDesk.slnx global.json \
             productor.ejemplo.props LICENCIAS.txt .editorconfig .github/workflows/ci.yml .github/scripts
       - name: Ni secretos ni datos personales, tampoco en la historia
         run: python3 movil/comprobar_secretos.py --todo

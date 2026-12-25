@@ -7,12 +7,12 @@ Para ponerlo todo en marcha por primera vez, desde un Windows recién puesto, si
 | Archivo | Qué es |
 |---|---|
 | `FactuDeskEnlace-win-Setup.exe` | El Enlace, para el ordenador: Windows 11 de 64 bits y unos 250 MB. No pide permisos de administrador ni instalar nada más |
-| `FactuDeskMobile-0.9.2.apk` | La app. Vale para Android 9 o posterior; el S23 salió con Android 13 y ya tiene Android 17 |
+| `FactuDeskMobile-0.9.3.apk` | La app. Vale para Android 9 o posterior; el S23 salió con Android 13 y ya tiene Android 17 |
 
 **No están en este repositorio**, que es público, ni en ninguna tienda. Cada entrega dice su suma SHA-256, y se comprueba así:
 
 ```powershell
-Get-FileHash .\FactuDeskEnlace-win-Setup.exe, .\FactuDeskMobile-0.9.2.apk | Format-List
+Get-FileHash .\FactuDeskEnlace-win-Setup.exe, .\FactuDeskMobile-0.9.3.apk | Format-List
 ```
 
 ## 2. Actualizar

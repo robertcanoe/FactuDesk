@@ -7,7 +7,7 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 **La versión 1.0 está programada y probada; no validada para facturar.** Las etapas 1 y 2 están hechas salvo lo que solo puede hacer el usuario: probar con la AEAT y su certificado, instalarlo en su ordenador, la revisión del asesor y suscribir la declaración. El resumen, en tres listas que no se mezclan, está en [docs/ESTADO.md](docs/ESTADO.md). El detalle, en [docs/TODO.md](docs/TODO.md) y en la
 [puerta de producción](docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 
-**La versión 1.0.0 de escritorio está congelada** desde el 24-12-2026, por decisión del usuario, en el punto `7c36bab`. Aún no tiene un ordenador con Windows; cuando lo tenga, hará él mismo la validación. Hasta entonces:
+**La versión 1.0.1 de escritorio está congelada** desde el 25-12-2026, por decisión del usuario, en el punto `12f99c4`. Es la 1.0.0 del día anterior (`7c36bab`) con los fallos que encontró la revisión legal, que pidió corregir. Aún no tiene un ordenador con Windows; cuando lo tenga, hará él mismo la validación. Hasta entonces:
 
 - No se cambia nada en `src/`, `tests/`, `herramientas/`, `recursos/`, los archivos de compilación de la raíz ni `.github/workflows/ci.yml`. Ni funciones nuevas, ni arreglos, ni el instalador, ni el número de versión.
 - Si aparece un fallo, se anota en [docs/TODO.md](docs/TODO.md) y se le cuenta.

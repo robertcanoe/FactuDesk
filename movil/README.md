@@ -2,7 +2,7 @@
 
 App de Android que acompaña a FactuDesk: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. **También con el ordenador apagado y sin conexión.** No hace facturas.
 
-> **App 0.9.2, Enlace 0.3.0 y servidor 0.2.2: hechos, [auditados](docs/AUDITORIA.md) y sin estrenar.** El servidor está montado en Cloudflare, gratis y sin datos de nadie. Todo espera a que el usuario tenga su ordenador con Windows ([cómo está cada cosa](../docs/ESTADO.md)). Hasta entonces no se cambia nada, salvo para corregir un fallo de verdad. Ese día se sigue la **[GUIA](docs/GUIA.md)**. Es para uso propio de su autor y no se publica en ninguna tienda.
+> **App 0.9.3, Enlace 0.3.0 y servidor 0.2.2: hechos, [auditados](docs/AUDITORIA.md) y sin estrenar.** El servidor está montado en Cloudflare, gratis y sin datos de nadie. Todo espera a que el usuario tenga su ordenador con Windows ([cómo está cada cosa](../docs/ESTADO.md)). Hasta entonces no se cambia nada, salvo para corregir un fallo de verdad. Ese día se sigue la **[GUIA](docs/GUIA.md)**. Es para uso propio de su autor y no se publica en ninguna tienda.
 
 ## Qué hay aquí
 

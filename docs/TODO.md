@@ -6,7 +6,18 @@ Marcas: `[ ]` pendiente · `[x]` hecho **y comprobado** · `[~]` hecho, falta co
 
 ## Ahora
 
-**La versión 1.0.0 está congelada desde el 24-12-2026** (punto `7c36bab`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
+**La versión 1.0.1 está congelada desde el 25-12-2026** (punto `12f99c4`): ni funciones, ni cambios en el código, ni en el instalador, ni en la versión.
+
+Es la 1.0.0 del 24-12-2026 (`7c36bab`) con los fallos que encontró una revisión legal. El usuario pidió corregirlos, y cada uno tiene una prueba que falla si se quita el arreglo:
+
+- [x] Sin un certificado instalado y en vigor, la edición real no emite, ni anula, ni vuelve a comunicar ([por qué](LEGAL_REQUIREMENTS.md#69-certificado-electrónico))
+- [x] Una factura rechazada que ya se ha sustituido por otra deja de pedirse, y cuántas faltan por comunicar se ve siempre ([§6.6](LEGAL_REQUIREMENTS.md#66-respuestas))
+- [x] Un precio o una cantidad mal escritos se comunican con `R4`; un IVA que no era, con `R1` ([§7](LEGAL_REQUIREMENTS.md#7-cómo-corregir-una-factura-emitida))
+- [x] Sin la localidad del cliente no se emite, y si falta el código postal se avisa
+- [x] El libro pone cada factura en el trimestre en que se declara. El validador de la AEAT lo acepta también al cambiar de trimestre y de año ([E7](EXPERIMENTS.md#e7--el-libro-de-facturas-en-el-validador-de-la-aeat))
+- [x] La declaración responsable lleva el código postal y el país. Sin ellos, la edición real no se compila ([cómo rellenarla](INSTALACION.md#tus-datos-de-productor))
+- [x] Los modelos de protección de datos dicen qué cambia con el móvil ([qué poner](PROTECCION_DE_DATOS.md#si-usas-el-móvil))
+- [x] Los dos textos del QR, tan grandes como los datos más grandes de la factura
 
 **Pendiente: la validación en el ordenador del usuario.** Todavía no dispone de uno con Windows. Cuando lo tenga, hará él mismo las pruebas de instalación, funcionamiento y validación. Nada de lo que sigue está comprobado, y va en este orden:
 
@@ -63,7 +74,7 @@ Las dudas legales están explicadas, con quién las resuelve, en [LEGAL_REQUIREM
 **Sin prisa**
 
 - [ ] Ver publicado en el BOE el acuerdo de convalidación del RDL 43/2026, votado el 22-12-2026. No cambia los plazos
-- [ ] Dudas 10 a 12, en la misma consulta o reunión
+- [ ] Dudas 11 y 12, en la misma consulta o reunión
 - [ ] Duda 13, el encaje legal de la app y del Enlace → antes de usar el móvil con datos reales
 - [ ] Dudas 14 y 15, especificaciones de la SPFE → fase 15
 - [ ] Requisitos de Google y Microsoft para OAuth 2.0 en correo → antes de abordarlo

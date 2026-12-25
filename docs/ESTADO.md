@@ -16,9 +16,9 @@ Hay tres listas, y cada cosa está solo en una:
 
 | Pieza | Versión | Cómo se ha probado |
 |---|---|---|
-| **FactuDesk**, el programa de facturas | 1.0.0, congelada en `7c36bab` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
+| **FactuDesk**, el programa de facturas | 1.0.1, congelada en `12f99c4` | En Windows y en Linux, en cada cambio. Se instala, se usa, se actualiza y se desinstala en dos Windows ([resultados](EXPERIMENTS.md)) |
 | **Enlace**, lo que lo une con el móvil | 0.3.0 | Igual, y con una cuenta sin permisos de administrador. Se conecta, se actualiza con un cobro a medias y se quita |
-| **App** para el Galaxy S23 | 0.9.2 | Instalada en Android 9, 14, 16 y 17 simulados: conectar, cobrar sin conexión, apagar el teléfono y leer el código con la cámara |
+| **App** para el Galaxy S23 | 0.9.3 | Instalada en Android 9, 14, 16 y 17 simulados: conectar, cobrar sin conexión, apagar el teléfono y leer el código con la cámara |
 | **Servidor** | 0.2.2 | Montado en Cloudflare, gratis y **vacío**. La cadena entera se ha usado allí con datos inventados |
 
 Lo del móvil lo ha revisado además una [auditoría independiente](../movil/docs/AUDITORIA.md) en dos vueltas, hecha por revisores de inteligencia artificial. Lo que encontraron está corregido, salvo unas pocas cosas que se aceptan y se explican allí. No es una certificación.
@@ -71,17 +71,17 @@ El código, las pruebas, la documentación, las versiones exactas de cada biblio
 
 | Lo entregado | Sale del punto | Hecho con | Al repetirlo |
 |---|---|---|---|
-| El instalador de FactuDesk | `7c36bab` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
+| El instalador de FactuDesk | `12f99c4` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
 | El instalador del Enlace | `16501a0` | SDK de .NET 10.0.116 | Idéntico |
-| La app | `16501a0` | Java 21, Android 37.2 | El mismo programa y la misma firma. De 4,9 millones de bytes de código cambian 84: el compilador de Google no numera siempre igual una pieza interna |
+| La app | `45da2e5` | Java 21, Android 37.2 | El mismo programa y la misma firma. De 4,9 millones de bytes de código cambian 84: el compilador de Google no numera siempre igual una pieza interna |
 | Lo publicado en Cloudflare | `16501a0` | Node 24 | Idéntico |
 
 La suma SHA-256 de cada archivo, para saber que es el bueno:
 
 ```text
-e72a804d224600d5ab6ce02b703aa1cdf8698d698b5e7c76d1b24483a267e4ba  FactuDeskPruebas-win-Setup.exe
+f636e7dd1e7affc2f439bfe446cb8b71dcfbf12a8ba227b4cbf1f0156d54a87c  FactuDeskPruebas-win-Setup.exe
 571a90819413cbf37dd0a4a7f55a25c743229ad8637a6cc5629a21d9f29bf089  FactuDeskEnlace-win-Setup.exe
-16cb551b2080b12eb84ed962d529475306646408491fa2f4017fa31fb68c8120  FactuDeskMobile-0.9.2.apk
+f7b12d86d1a6759f8913f1b656c53c66fbb3476be6b1c3fae350b649da32d26b  FactuDeskMobile-0.9.3.apk
 ```
 
 ### Con qué se compila

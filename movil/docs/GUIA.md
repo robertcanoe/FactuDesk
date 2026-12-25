@@ -70,7 +70,7 @@ A lo largo de 2027 Google [exigirá en todo el mundo](https://developer.android.
 4. En el ordenador, en *Terminal*, con la carpeta donde esté el archivo:
 
 ```powershell
-C:\platform-tools\adb.exe install -r "$env:USERPROFILE\Downloads\FactuDeskMobile-0.9.2.apk"
+C:\platform-tools\adb.exe install -r "$env:USERPROFILE\Downloads\FactuDeskMobile-0.9.3.apk"
 ```
 
 Tiene que contestar `Success`. **Después desactiva la depuración por USB** y vuelve a activar el Bloqueador.

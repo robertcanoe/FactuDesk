@@ -44,6 +44,7 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 - Las pruebas de la interfaz pulsan y escriben en la ventana, como una persona (`Escenario`). Se llaman como lo que comprueban, en una frase.
 - Sin dependencias nuevas sin justificarlas. **PDFsharp, MigraDoc e iText no valen**: su licencia obligaría a cambiar la de todo el programa. Al cambiar una, `python3 herramientas/licencias.py`.
 - La documentación se actualiza en el mismo cambio que el código.
+- En los commits no se pone el nombre del modelo de IA, por decisión del usuario (25-12-2026). Si firma Claude, la línea es `Co-Authored-By: Claude <noreply@anthropic.com>`. Los ya subidos se dejan como están.
 
 ## Órdenes
 

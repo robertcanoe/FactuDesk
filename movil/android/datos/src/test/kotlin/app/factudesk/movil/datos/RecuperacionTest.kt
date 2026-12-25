@@ -249,8 +249,34 @@ class RecuperacionTest {
         t.cartero.viajar(pc)
         repeat(2) { assertEquals(hoy.cuantas() to hoy.foto.generadaEn, t.reiniciar().libro.abrir()!!.let { it.cuantas() to it.foto.generadaEn }) }
         // Aunque lo bueno se hubiera perdido en el teléfono: mejor no enseñar nada que enseñar lo de antes como si fuera lo de ahora
-        for (f in File(t.raiz, "paquetes").listFiles()!!) if (f.name in t.almacen.vigente()!!.archivos) f.delete()
+        File(t.raiz, "paquetes/" + t.almacen.vigente()!!.archivos.single { it.startsWith("resumen.") }).delete()
         assertNull(t.reiniciar().libro.abrir())
+    }
+
+    @Test
+    fun `Al actualizar desde la version anterior de la app siguen los datos, y no hay que volver a bajarlos`() = runTest {
+        val pc = Escena()
+        pc.publicar()
+        t.cartero.viajar(pc)
+        val antes = t.libro.abrir()!!.cuantas()
+        for (f in File(t.raiz, "paquetes").listFiles()!!) f.renameTo(File(f.parentFile, f.name.substringBeforeLast('.'))) // Como los guardaba la 0.9.1
+        t.almacen.borrar("vigente")
+        repeat(2) { assertEquals(antes, t.reiniciar().libro.abrir()!!.cuantas()) }
+        assertEquals(Viaje.Hecho(0, false), t.cartero.viajar(pc))
+    }
+
+    @Test
+    fun `Si se atrasa el reloj del ordenador, lo que publica despues se sigue viendo`() = runTest {
+        val pc = Escena()
+        pc.publicar(menos = 2)
+        t.cartero.viajar(pc)
+        val antes = t.libro.abrir()!!.cuantas()
+        for ((i, cerrada) in listOf(false, true).withIndex()) {
+            pc.publicar(menos = 1 - i, en = t.reloj.ahora() - Duration.ofDays(2L + i))
+            t.cartero.viajar(pc)
+            if (cerrada) t.reiniciar()
+            assertEquals(antes + 1 + i, t.libro.abrir()!!.cuantas())
+        }
     }
 
     @Test
@@ -371,7 +397,11 @@ class RecuperacionTest {
         pasan()
         pc.publicar(respuestas = listOf(PaqueteCobrosMovil.Resuelta(suyo.uid, Respuesta.Estado.POR_REVISAR, t.reloj.ahora(), Respuesta.Motivo.SUPERA_LO_PENDIENTE, Operacion.de(suyo, Edicion.PRUEBAS))))
         t.cartero.viajar(pc)
-        assertEquals(suyo, t.libro.abrir()!!.dudas.single().orden)
+        val duda = t.libro.abrir()!!.dudas.single()
+        assertEquals(suyo, duda.orden)
+        val respuesta = Orden.Responder("00000000-0000-0000-0000-000000000009", t.reloj.ahora(), suyo.uid, apuntar = false, duda.pregunta!!)
+        t.libro.apuntar(respuesta)
+        assertEquals("Lleva a qué pregunta contesta", respuesta, t.libro.ordenes().single())
     }
 
     @Test

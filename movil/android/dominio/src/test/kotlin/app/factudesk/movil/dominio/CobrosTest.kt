@@ -101,6 +101,7 @@ class CobrosTest {
         }
         assertEquals(euros("400"), abril("100"))
         assertEquals("Los 300 están en los dos sitios: el ordenador preguntará", euros("407"), abril("300"))
+        assertEquals("Y entre varios, tampoco más de lo que faltaba", euros("407"), abril("100", cobrar("y", f, "100")))
         // Si ya se ha contestado que se apunte de todas formas, contará entero
         val duda = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.SUPERA_LO_PENDIENTE))
         assertEquals(euros("600"), abril("300", Orden.Responder("si", AHORA, "x", apuntar = true), respuestas = duda))

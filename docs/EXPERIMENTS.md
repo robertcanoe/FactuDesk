@@ -27,7 +27,7 @@ Lo que el diseño daba por supuesto y había que comprobar, con lo que ha salido
 2. Instálala, pon **tus datos reales** en el asistente y elige tu certificado. «Usar este certificado» ya hace una consulta de verdad: si dice que Hacienda te ha reconocido, la conexión funciona.
 3. Emite: una factura a una empresa real, una a un NIF que no exista, una rectificativa por diferencias, una por sustitución y una anulación. **Es el entorno de pruebas: no tiene efectos.** Aun así, no uses datos de clientes. El NIF que escribas en la ficha de un cliente se comprueba en el censo **de verdad**, porque la AEAT no tiene otro: es solo una consulta.
 4. Quita internet, emite, y vuelve a ponerlo.
-5. Restaura una copia de antes y comprueba que encuentra las posteriores.
+5. Restaura una copia de antes y comprueba que encuentra las posteriores, que echa en falta la que rechazó y que la anulada después de la copia queda anulada. Apunta cómo devuelve la consulta una factura anulada: el estado y la huella, que [su documentación no aclara](ARCHITECTURE.md#124-restaurar).
 6. Lee con el móvil el QR de una factura y de una rectificativa.
 7. Apunta aquí qué ha contestado la AEAT a cada cosa, **sin tu NIF ni el de nadie**.
 
@@ -110,7 +110,7 @@ Esto valida el formato del libro. **No tiene nada que ver con VERI\*FACTU.**
 
 ## Las pruebas automáticas
 
-Unas quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
+Unas seiscientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a una persona usando el programa.
 
 | Qué | Cómo |
 |---|---|
@@ -118,7 +118,8 @@ Unas quinientas, en Ubuntu y Windows, en cada cambio. No sustituyen a E1 ni a un
 | Base de datos | SQLite cifrada de verdad. Todo lo que no se debe poder hacer se intenta: borrar una factura emitida, cambiarla, romper la cadena |
 | Numeración y cadena | Mil facturas seguidas con los registros de VERI\*FACTU de verdad, a lo largo de tres años: cada uno empieza en el 1, sin huecos y con una sola cadena |
 | Cierres inesperados | El programa se **mata desde fuera** cinco veces mientras emite. La restauración se corta después de cada uno de sus pasos. El disco se llena a mitad de una copia |
-| Operaciones al azar | Facturar, cobrar, corregir, anular y presupuestar sin orden, con la AEAT simulada fallando a ratos. Facturas, cobros, informes, Inicio y lo que consta en la AEAT cuentan siempre lo mismo. En cada cambio, 450; se han probado casi 13.000, unos veinte años de trabajo |
+| Operaciones al azar | Facturar, cobrar, corregir, anular y presupuestar sin orden, con la AEAT simulada fallando a ratos. Facturas, cobros, informes, Inicio y lo que consta en la AEAT cuentan siempre lo mismo. En cada cambio, 450; se han probado más de 20.000, unos treinta años de trabajo |
+| Averías al azar | Lo mismo, con Hacienda rechazando facturas a ratos. En cualquier momento se rompe el ordenador, se restaura una copia de antes, se pregunta a la AEAT simulada y se escribe lo que solo tienen los clientes. No falta ni sobra ninguna factura, y todo vuelve a cuadrar. En cada cambio, unas quince averías; se han probado más de mil |
 | Pulsaciones al azar | Pulsar, elegir y escribir cualquier cosa en cualquier sitio, unas 15.000 veces: ningún error inesperado y los datos, íntegros. Solo se ejecuta si se pide (`AlAzarPruebas`) |
 | Interfaz | Una ventana sin pantalla en la que se pulsa, se despliega y se escribe. Lo de dentro es todo de verdad salvo Hacienda, la impresora y el correo |
 | La guía de la prueba aislada | Se sigue al pie de la letra, sin certificado: cada texto y cada cifra que dice [la guía](PRUEBA_AISLADA.md) tiene que ser lo que sale en la pantalla |

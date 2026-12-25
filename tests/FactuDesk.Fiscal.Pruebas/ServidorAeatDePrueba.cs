@@ -40,6 +40,13 @@ internal sealed class ServidorAeatDePrueba : ITransporteAeat
     /// <summary>La AEAT lo procesa, pero la respuesta no vuelve.</summary>
     public bool PierdeLaRespuesta { get; set; }
     public string? Fallo { get; set; }
+
+    /// <summary>
+    /// Su documentación no aclara qué devuelve al consultar una factura anulada, si los datos de la anulación o los del alta. Y dice dos cosas de otras
+    /// dos: anular lo ya anulado se admite (validaciones, 6.2) o es el error 3001, y el estado de una factura es «Correcto» (esquema) o «Correcta»
+    /// (ejemplo del manual). El programa tiene que funcionar de las dos maneras.
+    /// </summary>
+    public bool DeLaOtraManera { get; set; }
     public HttpStatusCode? CodigoHttp { get; set; }
     public Dictionary<string, (string Resultado, string Nombre)> Censo { get; } = [];
 
@@ -59,6 +66,9 @@ internal sealed class ServidorAeatDePrueba : ITransporteAeat
             _ => Identificar(mensaje),
         };
         EsquemasAeat.Validar(respuesta);
+        if (DeLaOtraManera)
+            foreach (var estado in respuesta.Descendants(C + "EstadoRegistro").Where(e => !e.HasElements))
+                estado.Value = estado.Value switch { "Anulado" => "Anulada", "AceptadoConErrores" => "AceptadaConErrores", _ => "Correcta" };
         if (PierdeLaRespuesta)
         {
             PierdeLaRespuesta = false;
@@ -99,13 +109,14 @@ internal sealed class ServidorAeatDePrueba : ITransporteAeat
         if (esAnulacion)
         {
             if (!consta && r.Valor("SinRegistroPrevio") != "S") Rechazar(3002, "No existe el registro de facturación.");
-            else if (consta && previo.Estado == "Anulado") Rechazar(3001, "El registro de facturación ya ha sido dado de baja.");
+            else if (consta && r.Valor("SinRegistroPrevio") == "S") Rechazar(3000, "Registro de facturación duplicado.");
+            else if (consta && previo.Estado == "Anulado" && !DeLaOtraManera) Rechazar(3001, "El registro de facturación ya ha sido dado de baja.");
         }
         else
         {
             var nif = r.Valor("Destinatarios/IDDestinatario/NIF");
             var noCensado = r.Valor("Destinatarios/IDDestinatario/IDOtro/IDType") == "07";
-            if (consta && !subsana) Rechazar(3000, "Registro de facturación duplicado.");
+            if (consta && (!subsana || r.Valor("RechazoPrevio") == "X")) Rechazar(3000, "Registro de facturación duplicado.");
             else if (!consta && subsana && r.Valor("RechazoPrevio") != "X") Rechazar(3002, "No existe el registro de facturación.");
             else if (nif is not null && FueraDelCenso.Contains(nif)) Rechazar(1109, "El NIF no está identificado en el censo de la AEAT.");
             else if (noCensado) ConError(2001, "El NIF del bloque Destinatarios no está identificado en el censo de la AEAT.");
@@ -117,7 +128,7 @@ internal sealed class ServidorAeatDePrueba : ITransporteAeat
             error is { } x ? new[] { new XElement(R + "CodigoErrorRegistro", x.Codigo), new XElement(R + "DescripcionErrorRegistro", x.Texto) } : null,
             error is { Codigo: 3000 } ? new XElement(R + "RegistroDuplicado", new XElement(I + "IdPeticionRegistroDuplicado", "1"),
                 new XElement(I + "EstadoRegistroDuplicado", previo.Estado switch { "Anulado" => "Anulada", "AceptadoConErrores" => "AceptadaConErrores", _ => "Correcta" })) : null);
-        if (estado != "Incorrecto") Registro[clave] = (r, esAnulacion ? "Anulado" : estado, error?.Codigo, error?.Texto);
+        if (estado != "Incorrecto") Registro[clave] = (esAnulacion && consta && DeLaOtraManera ? previo.Xml : r, esAnulacion ? "Anulado" : estado, error?.Codigo, error?.Texto);
         return linea;
     }
 

@@ -5,7 +5,8 @@ namespace FactuDesk.Dominio.Impuestos;
 
 /// <summary>
 /// Qué casos especiales de IVA encajan con cada cliente. Con lo mismo se propone en la pantalla y se impide al emitir. La regla general de los
-/// servicios a empresas de otros países está en los artículos 69 y 84 de la Ley 37/1992; la de las ventas de bienes, en el 21 y el 25.
+/// servicios a empresas de otros países está en los artículos 69 y 84 de la Ley 37/1992; la de las ventas de bienes, en el 21 y el 25; la del
+/// recargo de equivalencia, en el 148 y el 156.
 /// </summary>
 public static class CasosIva
 {
@@ -16,7 +17,7 @@ public static class CasosIva
     public const string InversionSujetoPasivo = "ISP";
 
     /// <summary>Por qué no se puede usar con ese cliente, o nulo si encaja.</summary>
-    public static string? PorQueNo(TratamientoFiscal t, TipoCliente tipo, string idTipo, string idPais)
+    public static string? PorQueNo(TratamientoFiscal t, TipoCliente tipo, string idTipo, string idPais, string? idNumero)
     {
         ArgumentNullException.ThrowIfNull(t);
         return t.Codigo switch
@@ -24,6 +25,8 @@ public static class CasosIva
             ServicioUe or BienesUe when idTipo != Cliente.TipoIdNifIva => $"«{t.Nombre}» exige un cliente identificado con NIF-IVA de otro país.",
             ServicioFueraUe or Exportacion when idTipo is Cliente.TipoIdNif or Cliente.TipoIdNifIva || NifIva.EsDeLaUnion(idPais) => $"«{t.Nombre}» es para clientes de fuera de la Unión Europea.",
             InversionSujetoPasivo when tipo == TipoCliente.Particular => "El IVA solo lo puede declarar el cliente si es empresa o profesional.",
+            _ when t.Recargo is not null && (tipo is TipoCliente.Particular or TipoCliente.Administracion || idTipo != Cliente.TipoIdNif || Nif.EsSociedadMercantil(idNumero)) =>
+                $"«{t.Nombre}» es solo para tiendas de un autónomo o de una comunidad de bienes, con NIF español. Elige otro IVA.",
             _ => null,
         };
     }

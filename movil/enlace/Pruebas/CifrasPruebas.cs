@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using FactuDesk.Aplicacion.Cobros;
 using FactuDesk.Aplicacion.Informes;
+using FactuDesk.Dominio.Clientes;
 using FactuDesk.Dominio.Correcciones;
 using FactuDesk.Dominio.Documentos;
 using FactuDesk.Enlace.Contrato;
@@ -33,7 +34,8 @@ public class CifrasPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorDe
         e.Reloj.Poner("2025-11-10");
         e.Facturas.TraerDeOtroPrograma(e.Facturas.NuevaPara(e.Mar.Id) with { Lineas = [e.Linea("1", "333.33")] }, "A-77", F("2024-05-06"), null, cobrada: false);
         e.Facturas.TraerDeOtroPrograma(e.Facturas.NuevaPara(e.Norte.Id) with { Lineas = [e.Linea("1", "50")] }, "A-78", F("2024-06-07"), Encoding.UTF8.GetBytes("%PDF-1.4 viejo"), cobrada: true);
-        var a = e.Emitir("2025-11-10", e.Norte, [e.Linea("3", "33.33", "IVA_21_RE", descuento: "7.5"), e.Linea("1", "12.35", "IVA_10_RE"), Suplido("Tasa del registro", 41.17m)], "2025-09-30");
+        var tienda = e.Clientes.Guardar(new Cliente { Nombre = "Papelería Ficticia", IdNumero = "X1234567L", Direccion = "C/ Ficticia 9", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba", LlevaRetencion = true }).Cliente; // Con recargo
+        var a = e.Emitir("2025-11-10", tienda, [e.Linea("3", "33.33", "IVA_21_RE", descuento: "7.5"), e.Linea("1", "12.35", "IVA_10_RE"), Suplido("Tasa del registro", 41.17m)], "2025-09-30");
         e.Cobrar(a.Id, "2026-01-05", "20.01");
         var b = e.Emitir("2026-02-10", e.Mar, [e.Linea("1.333", "77.77"), e.Linea("2", "0.05", "IVA_4"), Suplido("Correos", 3.21m)]);
         e.Cobrar(b.Id, "2026-02-11", e.Cobros.Pendiente(b.Id).ToString(CultureInfo.InvariantCulture));
@@ -56,7 +58,7 @@ public class CifrasPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorDe
         e.Cobrar(g.Id, "2026-07-07", "5");
         e.Cobros.Anular(e.Cobros.De(g.Id)[0].Id, "SECRETO-MOTIVO");
         e.Presupuestos.Entregar(e.Presupuestos.Guardar(e.Presupuestos.NuevoPara(e.Sol.Id) with { Titulo = "SECRETO-TITULO", Observaciones = "SECRETO-OBS", Lineas = [e.Linea("1", "30", descripcion: "SECRETO-LINEA")] }));
-        e.Presupuestos.Entregar(e.Presupuestos.Guardar(e.Presupuestos.NuevoPara(e.Mar.Id) with { Titulo = "Con suplido", Lineas = [e.Linea("1", "30.33", "IVA_21_RE"), Suplido("Tasa", 9.99m)] }));
+        e.Presupuestos.Entregar(e.Presupuestos.Guardar(e.Presupuestos.NuevoPara(tienda.Id) with { Titulo = "Con suplido", Lineas = [e.Linea("1", "30.33", "IVA_21_RE"), Suplido("Tasa", 9.99m)] }));
         e.Clientes.Bloquear(e.Sol.Id);
         e.Reloj.Poner("2026-07-20");
         return e;

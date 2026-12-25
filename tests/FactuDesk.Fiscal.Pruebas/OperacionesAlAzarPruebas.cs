@@ -15,10 +15,21 @@ namespace FactuDesk.Fiscal.Verifactu.Pruebas;
 /// <summary>
 /// Meses de trabajo al azar con los registros de verdad y una imitación de la AEAT que a veces falla. Se factura, se cobra, se corrige, se anula y
 /// se presupuesta sin orden. Pase lo que pase, las facturas, los cobros, los informes, Inicio y lo que consta en la AEAT tienen que contar lo mismo.
+/// Y también si el ordenador se rompe en cualquier momento y se sigue en otro con una copia de antes.
 /// </summary>
 public class OperacionesAlAzarPruebas
 {
-    private static readonly string[] Ivas = ["IVA_21", "IVA_21", "IVA_21", "IVA_10", "IVA_4", "EXENTO", "ISP", "IVA_21_RE", "IVA_10_RE", "IVA_4_RE"];
+    private static readonly string[] Ivas = ["IVA_21", "IVA_21", "IVA_21", "IVA_10", "IVA_4", "EXENTO"];
+    private static readonly string[] IvasDeTienda = ["IVA_21_RE", "IVA_10_RE", "IVA_4_RE"];
+
+    /// <summary>Lo único que puede impedir hacer algo. Cualquier otro «no se puede» es que el programa no deja hacer lo que debería.</summary>
+    private static readonly string[] Impedimentos =
+    [
+        "Aún no hay", "Se descuenta más de lo facturado", "La corrección es de 0,00 €", "no se le puede cobrar después más IVA", "ya se sustituyó por otra", "Sustituirla ahora descuadraría las cuentas",
+        "Esta factura está anulada", "Solo se anulan facturas emitidas", "ya está corregida por otra", "Esta factura tiene cobros", "Una factura no puede llevar solo suplidos", "Añade al menos un concepto", "Se devuelven más suplidos de los que llevaba",
+        "Solo se factura un presupuesto entregado o aceptado", "Hacienda aún no ha contestado", "Escribe el importe",
+    ];
+
     private static readonly Periodo Siempre = new(new DateOnly(2020, 1, 1), new DateOnly(2049, 12, 31), "Todo");
 
     [Theory]
@@ -27,21 +38,32 @@ public class OperacionesAlAzarPruebas
     [InlineData(3)]
     public Task Meses_de_trabajo_al_azar_siempre_cuadran(int semilla) => TrabajarAsync(semilla, 150);
 
-    /// <summary>«SEMILLA=100 PASOS=1000 … -explicit only»: para insistir con otras.</summary>
+    /// <summary>Se rompe el ordenador, se restaura una copia de unos días antes y se sigue. Varias veces.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public Task Se_rompe_el_ordenador_en_cualquier_momento_y_todo_vuelve_a_cuadrar(int semilla) => TrabajarAsync(semilla, 120, averias: 4);
+
+    /// <summary>«SEMILLA=100 PASOS=1000 AVERIAS=20 … -explicit only»: para insistir con otras.</summary>
     [Fact(Explicit = true)]
-    public Task Un_anio_de_trabajo_al_azar() => TrabajarAsync(Numero("SEMILLA", 100), Numero("PASOS", 1000));
+    public Task Un_anio_de_trabajo_al_azar() => TrabajarAsync(Numero("SEMILLA", 100), Numero("PASOS", 1000), Numero("AVERIAS", 0));
 
     private static int Numero(string variable, int siNo) => int.TryParse(Environment.GetEnvironmentVariable(variable), out var n) ? n : siNo;
 
-    private static async Task TrabajarAsync(int semilla, int pasos)
+    private static async Task TrabajarAsync(int semilla, int pasos, int averias = 0)
     {
-        using var t = new Trabajo(semilla);
+        using var t = new Trabajo(semilla, averias > 0);
+        var azar = new Random(semilla);
+        var cuando = Enumerable.Range(0, averias).Select(_ => azar.Next(1, pasos)).ToHashSet();
         var hecho = new List<string>();
         try
         {
             for (var i = 1; i <= pasos; i++)
             {
                 hecho.Add(await t.PasoAsync());
+                if (cuando.Contains(i)) hecho.Add(await t.RomperseAsync());
                 if (i % 25 == 0) t.Cuadrar();
             }
 
@@ -50,30 +72,44 @@ public class OperacionesAlAzarPruebas
         }
         catch (Exception e)
         {
-            throw new InvalidOperationException($"Semilla {semilla}, paso {hecho.Count}. Últimos: {string.Join(" → ", hecho.TakeLast(15))}", e);
+            throw new InvalidOperationException($"Semilla {semilla}, paso {hecho.Count}. Últimos: {string.Join(" → ", hecho.TakeLast(25))}", e);
         }
     }
 
     private sealed class Trabajo : IDisposable
     {
         private readonly Random _azar;
-        private readonly Entorno _e = Montaje.Crear();
         private readonly ServidorAeatDePrueba _aeat;
-        private readonly ServicioHacienda _hacienda;
+        private readonly Dictionary<string, long> _tratamiento;
+        private Entorno _e = Montaje.Crear();
+        private ServicioHacienda _hacienda;
+        private readonly List<((string Ruta, byte[] Clave) Datos, DateOnly Dia)> _copias = [];
+        private readonly List<Entorno> _rotos = [];
+        private readonly bool _conAverias;
 
-        public Trabajo(int semilla)
+        public Trabajo(int semilla, bool conAverias)
         {
             _azar = new Random(semilla);
-            _aeat = new ServidorAeatDePrueba(() => _e.Reloj.Ahora);
-            _hacienda = new ServicioHacienda(_e.Bd, _e.Modulo(), _e.Certificados, _aeat, _e.Reloj);
-            _e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana Ejemplo Ficticio", "89890001K", new DateOnly(2040, 1, 1), "Pruebas"));
-            _e.Configuracion.Cambiar(p => p.CertificadoHuella = "AA");
+            _conAverias = conAverias;
+            _aeat = new ServidorAeatDePrueba(() => _e.Reloj.Ahora) { DeLaOtraManera = semilla % 2 == 0 };
+            _tratamiento = _e.Tratamiento;
+            _e.Clientes.Guardar(new Cliente { Nombre = "Papelería Ficticia", IdNumero = "X1234567L", Direccion = "C/ Ficticia 9", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba" });
+            _hacienda = Conectar(_e);
+            _copias.Add((_e.Copiar(), _e.Reloj.Hoy));
+        }
+
+        private ServicioHacienda Conectar(Entorno e)
+        {
+            e.Certificados.Lista.Add(new CertificadoInfo("AA", "Ana Ejemplo Ficticio", "89890001K", new DateOnly(2040, 1, 1), "Pruebas"));
+            e.Configuracion.Cambiar(p => p.CertificadoHuella = "AA");
+            return new ServicioHacienda(e.Bd, e.Modulo(), e.Certificados, _aeat, e.Reloj);
         }
 
         public void Dispose()
         {
             _hacienda.Dispose();
             _e.Dispose();
+            foreach (var roto in _rotos) roto.Dispose();
         }
 
         /// <summary>Una cosa cualquiera. Si una regla de negocio lo impide, también vale: lo que no puede haber es otro error.</summary>
@@ -81,28 +117,33 @@ public class OperacionesAlAzarPruebas
         {
             _e.Reloj.Ahora = _e.Reloj.Ahora.AddHours(_azar.Next(1, 40));
             var suerte = _azar.Next(100);
-            var que = suerte switch { < 40 => "facturar", < 60 => "cobrar", < 64 => "anular cobro", < 76 => "corregir", < 80 => "anular", < 86 => "presupuesto", < 89 => "cambiar cliente", _ => "comunicar" };
+            var que = _conAverias // Más idas y venidas con Hacienda, que es lo que una copia no sabe
+                ? suerte switch { < 26 => "facturar", < 33 => "cobrar", < 35 => "anular cobro", < 45 => "corregir", < 52 => "anular", < 54 => "presupuesto", < 56 => "cambiar cliente", < 65 => "copiar", < 82 => "resolver", _ => "comunicar" }
+                : suerte switch { < 38 => "facturar", < 58 => "cobrar", < 62 => "anular cobro", < 74 => "corregir", < 78 => "anular", < 84 => "presupuesto", < 87 => "cambiar cliente", < 89 => "resolver", _ => "comunicar" };
             try
             {
                 return $"{que}: " + que switch
                 {
-                    "facturar" => Emitir(_e.Facturas.NuevaPara(Uno(Clientes).Id) with { Lineas = Lineas(), FechaOperacion = _azar.Next(5) == 0 ? _e.Reloj.Hoy.AddDays(-_azar.Next(1, 20)) : null }),
+                    "facturar" => Facturar(),
                     "cobrar" => Cobrar(),
                     "anular cobro" => AnularCobro(),
-                    "corregir" => Corregir(),
+                    "corregir" => Corregir(Uno(Emitidas)),
                     "anular" => Anular(),
                     "presupuesto" => Presupuestar(),
                     "cambiar cliente" => CambiarCliente(),
+                    "copiar" => Copiar(),
+                    "resolver" => Resolver(Uno(_hacienda.Situacion().PorResolver)),
                     _ => await ComunicarAsync(),
                 };
             }
             catch (ReglaNegocioException r)
             {
+                Assert.True(Impedimentos.Any(i => r.Message.Contains(i, StringComparison.Ordinal)), $"No debería impedirlo: {que}: {r.Message}");
                 return $"no se puede: {que}: {r.Message}";
             }
         }
 
-        private IReadOnlyList<Cliente> Clientes => [_e.Norte, _e.Marta, _e.Sol, _e.Mar];
+        private List<Cliente> Clientes => [.. Enumerable.Range(1, 5).Select(id => _e.Clientes.Obtener(id)!)];
 
         private List<FacturaResumen> Emitidas => [.. _e.Facturas.Listar(new FiltroFacturas { Limite = 100_000 })];
 
@@ -110,15 +151,24 @@ public class OperacionesAlAzarPruebas
 
         private decimal Decimal(int maximo, int decimales) => Math.Round((decimal)_azar.NextDouble() * maximo, _azar.Next(decimales + 1));
 
-        private LineaDocumento[] Lineas() => Uno(Ivas).EndsWith("_RE", StringComparison.Ordinal) ? Lineas([.. Ivas.Where(i => i.EndsWith("_RE", StringComparison.Ordinal))]) : Lineas([.. Ivas.Where(i => !i.EndsWith("_RE", StringComparison.Ordinal))]);
+        /// <summary>El que le puede tocar: el recargo es solo para la tienda, y a un particular no se le pasa la obligación de declararlo.</summary>
+        private string[] IvasDe(Cliente c) => c.Nombre.StartsWith("Papelería", StringComparison.Ordinal) ? IvasDeTienda : c.Tipo == TipoCliente.Particular ? Ivas : [.. Ivas, "ISP"];
+
+        private LineaDocumento[] Lineas(Cliente c) => Lineas(IvasDe(c));
 
         private LineaDocumento[] Lineas(string[] ivas) => [.. Enumerable.Range(0, _azar.Next(1, 6)).Select(_ => _azar.Next(15) == 0
             ? new LineaDocumento { Clase = ClaseLinea.Suplido, Descripcion = "Tasa pagada por el cliente", Importe = Decimal(200, 2) + 0.01m }
             : new LineaDocumento
             {
                 Descripcion = "Trabajo", Cantidad = Decimal(20, 4) + 0.01m, Precio = Decimal(_azar.Next(8) == 0 ? 5000 : 200, 4), Descuento = _azar.Next(4) == 0 ? Decimal(100, 2) : 0, UnidadCodigo = "C62",
-                TratamientoId = _e.Tratamiento[Uno(ivas)], LlevaRetencion = _azar.Next(6) > 0,
+                TratamientoId = _tratamiento[Uno(ivas)], LlevaRetencion = _azar.Next(6) > 0,
             })];
+
+        private string Facturar()
+        {
+            var c = Uno(Clientes);
+            return Emitir(_e.Facturas.NuevaPara(c.Id) with { Lineas = Lineas(c), FechaOperacion = _azar.Next(5) == 0 ? _e.Reloj.Hoy.AddDays(-_azar.Next(1, 20)) : null });
+        }
 
         private string Emitir(Factura borrador)
         {
@@ -149,16 +199,18 @@ public class OperacionesAlAzarPruebas
             return $"{c.Importe}";
         }
 
-        private string Corregir()
+        private string Corregir(FacturaResumen f)
         {
-            var f = Uno(Emitidas);
             var motivo = Uno((QueHaPasado[])[QueHaPasado.DevolucionODescuento, QueHaPasado.ImporteEquivocado, QueHaPasado.IvaEquivocado, QueHaPasado.DatosDelCliente]);
             var r = _e.Correcciones.PrepararRectificativa(f.Id, motivo, "Al azar");
             LineaDocumento[] lineas = [.. r.Lineas];
             var cual = _azar.Next(lineas.Length);
             if (motivo == QueHaPasado.DevolucionODescuento) lineas = lineas[cual].Clase == ClaseLinea.Concepto ? [lineas[cual] with { Cantidad = Math.Round(lineas[cual].Cantidad!.Value * (decimal)_azar.NextDouble(), 4) }] : lineas;
             else if (motivo == QueHaPasado.ImporteEquivocado && lineas[cual].Clase == ClaseLinea.Concepto) lineas[cual] = lineas[cual] with { Precio = Decimal(300, 4) };
-            else if (motivo == QueHaPasado.IvaEquivocado && lineas[cual].Clase == ClaseLinea.Concepto) lineas[cual] = lineas[cual] with { TratamientoId = _e.Tratamiento[Uno(Ivas)] };
+            else if (motivo == QueHaPasado.IvaEquivocado && lineas[cual].Clase == ClaseLinea.Concepto) lineas[cual] = lineas[cual] with { TratamientoId = _tratamiento[Uno(IvasDe(_e.Clientes.Obtener(r.ClienteId!.Value)!))] };
+            // La que sustituye a otra no le cambia el signo: sería deshacerla, y para eso está el abono
+            var total = Aplicacion.Facturas.ServicioFacturas.Calcular(r with { Lineas = lineas }, _e.Configuracion.Tratamientos()).TotalFactura;
+            if (r.Rectificacion == ModoRectificacion.Sustitucion && Math.Sign(total) * Math.Sign(f.TotalFactura) < 0) lineas = [.. r.Lineas];
             return $"{f.NumSerie} con {Emitir(r with { Lineas = lineas })}";
         }
 
@@ -171,7 +223,8 @@ public class OperacionesAlAzarPruebas
 
         private string Presupuestar()
         {
-            var p = _e.Presupuestos.Guardar(_e.Presupuestos.NuevoPara(Uno(Clientes).Id) with { Lineas = Lineas() });
+            var c = Uno(Clientes);
+            var p = _e.Presupuestos.Guardar(_e.Presupuestos.NuevoPara(c.Id) with { Lineas = Lineas(c) });
             _e.Presupuestos.Entregar(p);
             if (_azar.Next(4) == 0) _e.Presupuestos.Rechazar(p.Id);
             else _e.Presupuestos.Aceptar(p.Id);
@@ -185,10 +238,97 @@ public class OperacionesAlAzarPruebas
             return c.Nombre;
         }
 
+        private string Copiar()
+        {
+            _copias.Add((_e.Copiar(), _e.Reloj.Hoy));
+            return $"{Emitidas.Count} facturas";
+        }
+
+        /// <summary>Hacienda ha puesto una pega: se corrige la factura o se comunica otra vez. El cliente puede seguir sin estar en el censo.</summary>
+        private string Resolver(FacturaPorResolver f)
+        {
+            if (_azar.Next(2) == 0) return Corregir(_e.Facturas.Resumen(f.FacturaId)!);
+            _hacienda.VolverAComunicar(f.FacturaId, nifCorrecto: _azar.Next(2) == 0);
+            return f.NumSerie;
+        }
+
         private async Task<string> ComunicarAsync()
         {
             (_aeat.SinConexion, _aeat.PierdeLaRespuesta) = (_azar.Next(4) == 0, _azar.Next(5) == 0);
+            if (_azar.Next(3) == 0) _aeat.FueraDelCenso.Clear();
+            else if (_conAverias || _azar.Next(3) == 0) _aeat.FueraDelCenso.Add(Uno(Clientes).IdNumero!);
             return (await _hacienda.ComunicarAsync(_azar.Next(2) == 0, TestContext.Current.CancellationToken)).Fin.ToString();
+        }
+
+        /// <summary>
+        /// En otro ordenador se restaura una de las últimas copias, se pregunta a Hacienda y se escribe lo que solo tienen los clientes. Al acabar están todas las
+        /// facturas que había en el que se rompió, con su número, su fecha, su importe y lo que corrigen. Los cobros sí se pierden.
+        /// </summary>
+        public async Task<string> RomperseAsync()
+        {
+            var roto = _e;
+            _rotos.Add(roto); // Sus copias siguen haciendo falta
+            _hacienda.Dispose();
+            var (datos, dia) = _copias[^Math.Min(_azar.Next(1, 4), _copias.Count)];
+            var papeles = Emitidas.OrderBy(f => f.Id).Select(f => roto.Facturas.Obtener(f.Id)!).ToList();
+            _e = new Entorno(conDatos: false, fiscal: e => new ModuloVerifactu(Montaje.Productor, EntornoAeat.Pruebas, e.Certificados, new MarcaDePrueba { Marca = $"equipo {_rotos.Count}" }, e.Reloj), copiaDe: datos);
+            _e.Reloj.Ahora = roto.Reloj.Ahora.AddHours(_azar.Next(1, 200));
+            _hacienda = Conectar(_e);
+            var c = new ServicioConciliacion(_e.Bd, _hacienda, _e.Modulo(), new CarpetaDePrueba(), _e.Reloj);
+            _e.Bd.Escribir(s => ServicioConciliacion.Empezar(s, _e.Modulo(), dia));
+            var tenia = Emitidas.Count;
+            if (_azar.Next(2) == 0) await ComunicarAsync(); // El programa manda lo pendiente nada más abrirse, sin esperar a que se compruebe
+
+            (_aeat.SinConexion, _aeat.PierdeLaRespuesta) = (false, false);
+            if (_azar.Next(3) == 0) await c.BuscarAsync(null, TestContext.Current.CancellationToken); // Se sale sin terminar y se vuelve a empezar
+            var h = await c.BuscarAsync(null, TestContext.Current.CancellationToken);
+            Assert.All(h.PorRevisar, p => Assert.True(p.Contains("consta anulada en Hacienda, pero aquí tiene cobros", StringComparison.Ordinal) || p.Contains("con un aviso", StringComparison.Ordinal), p));
+            var anuladas = _aeat.Registro.Where(r => r.Value.Estado == "Anulado").Select(r => r.Key.Num).ToList();
+            c.Incorporar([.. h.Nuevas.Select(n => n with { LlevaRetencion = papeles.Single(p => p.NumSerie == n.Registro.NumSerie).PorcentajeRetencion > 0 })]);
+
+            Assert.All(anuladas, n => Assert.True(Hay(n)!.Estado == EstadoFactura.Anulada || h.PorRevisar.Any(p => p.Contains(n, StringComparison.Ordinal)), $"Hacienda tiene anulada la {n}, y aquí no se dice"));
+
+            // Las que faltan en medio, y las que cita una rectificativa, se echan en falta sin que nadie lo diga. Y ninguna que no existiera
+            var (faltaban, ultimas) = (c.QueFaltan(), c.Ultimas());
+            var perdidas = papeles.Where(p => Hay(p.NumSerie!) is null && h.Nuevas.All(n => n.Registro.NumSerie != p.NumSerie)).ToList();
+            Assert.All(faltaban, n => Assert.Contains(n, perdidas.Select(p => p.NumSerie)));
+            Assert.All(perdidas.Where(p => ultimas.Any(u => p.NumSerie!.StartsWith(u.Codigo + "-", StringComparison.Ordinal) && p.Numero < u.UltimoNumero) || h.Nuevas.Any(n => n.Registro.Rectificadas.Any(o => o.NumSerie == p.NumSerie))),
+                p => Assert.Contains(p.NumSerie, faltaban));
+
+            var escritas = 0;
+            foreach (var p in papeles)
+            {
+                // Lo que se anuló sin que llegara a saberse, se anula otra vez. Va antes que lo que se hizo después
+                foreach (var anulada in papeles.Where(x => x.AnuladaEn <= p.EmitidaEn).OrderByDescending(x => x.Id)) AnularOtraVez(anulada.NumSerie!);
+                if (c.Ultimas().All(u => !p.NumSerie!.StartsWith(u.Codigo + "-", StringComparison.Ordinal)) || Hay(p.NumSerie!) is not null) continue;
+                var serie = c.Ultimas().Single(u => p.NumSerie!.StartsWith(u.Codigo + "-", StringComparison.Ordinal));
+                if (serie.Hueco is null && p.Numero <= serie.UltimoNumero) continue; // Espera a la que corrige, que aún no se ha escrito
+                var papel = p.EsRectificativa ? c.RectificativaEnPapel(p.Relaciones.Single().NumSerie) : _e.Facturas.NuevaPara(p.ClienteId!.Value);
+                c.Escribir(papel with { ClienteId = p.ClienteId, Lineas = p.Lineas, PorcentajeRetencion = p.PorcentajeRetencion, FechaOperacion = p.FechaOperacion, MotivoRectificacion = p.MotivoRectificacion }, serie.SerieId, p.Numero!.Value, p.FechaExpedicion!.Value, null);
+                escritas++;
+            }
+
+            foreach (var anulada in papeles.Where(x => x.Estado == EstadoFactura.Anulada).OrderByDescending(x => x.Id)) AnularOtraVez(anulada.NumSerie!);
+            Assert.Empty(c.QueFaltan());
+            c.Terminar(c.Ultimas().ToDictionary(u => u.SerieId, u => u.UltimoNumero));
+
+            var ahora = Emitidas.Select(f => _e.Facturas.Obtener(f.Id)!).ToDictionary(f => f.NumSerie!);
+            Assert.Equal(papeles.Select(p => p.NumSerie).Order(StringComparer.Ordinal), ahora.Keys.Order(StringComparer.Ordinal));
+            Assert.All(papeles, p => Assert.Equal((p.NumSerie, p.FechaExpedicion, p.Estado), (ahora[p.NumSerie!].NumSerie, ahora[p.NumSerie!].FechaExpedicion, ahora[p.NumSerie!].Estado)));
+            Assert.All(papeles.Where(p => p.Estado == EstadoFactura.Emitida), p => Assert.Equal((p.TotalFactura, p.Rectificacion, p.Relaciones.SingleOrDefault()?.NumSerie, p.Cliente!.IdNumero), (ahora[p.NumSerie!].TotalFactura, ahora[p.NumSerie!].Rectificacion, ahora[p.NumSerie!].Relaciones.SingleOrDefault()?.NumSerie, ahora[p.NumSerie!].Cliente!.IdNumero)));
+            if (_e.Reloj.Hoy.Year == roto.Reloj.Hoy.Year)
+                Assert.All((UsoSerie[])[UsoSerie.Factura, UsoSerie.Rectificativa], u => Assert.Equal(roto.Configuracion.ProximoNumero(u), _e.Configuracion.ProximoNumero(u)));
+            Cuadrar();
+            return $"{papeles.Count} facturas, {tenia} en la copia, {h.Nuevas.Count} de Hacienda, {escritas} en papel, {faltaban.Count} echadas en falta";
+
+            FacturaResumen? Hay(string numero) => _e.Bd.Leer(s => s.Facturas.PorNumero(numero, papeles.Single(x => x.NumSerie == numero).FechaExpedicion!.Value.Year));
+
+            void AnularOtraVez(string numero)
+            {
+                if (Hay(numero) is not { Estado: EstadoFactura.Emitida } f) return;
+                foreach (var cobro in _e.Cobros.De(f.Id).Where(x => !x.Anulado && x.Clase != ClaseCobro.Compensacion)) _e.Cobros.Anular(cobro.Id, "Me equivoqué");
+                _e.Correcciones.Anular(f.Id, "No debió existir");
+            }
         }
 
         public void Cuadrar()
@@ -249,22 +389,38 @@ public class OperacionesAlAzarPruebas
             Assert.Empty(_e.Bd.Leer(s => s.Copias.Incoherencias()));
         }
 
-        /// <summary>Vuelve la conexión: al final, la AEAT tiene lo mismo que el programa, factura por factura.</summary>
+        /// <summary>Vuelve la conexión y se resuelve lo que Hacienda pidiera: al final tiene lo mismo que el programa, factura por factura.</summary>
         public async Task CuadrarConLaAeatAsync()
         {
             (_aeat.SinConexion, _aeat.PierdeLaRespuesta) = (false, false);
-            for (var i = 0; i < 20 && (await _hacienda.ComunicarAsync(true, TestContext.Current.CancellationToken)).Pendientes > 0; i++) _e.Reloj.Ahora = _e.Reloj.Ahora.AddHours(2);
+            _aeat.FueraDelCenso.Clear();
+            for (var i = 0; i < 20 && _hacienda.Situacion() is var s && (s.Pendientes > 0 || s.PorResolver.Count > 0); i++)
+            {
+                foreach (var p in s.PorResolver) _hacienda.VolverAComunicar(p.FacturaId, nifCorrecto: false);
+                await _hacienda.ComunicarAsync(true, TestContext.Current.CancellationToken);
+                _e.Reloj.Ahora = _e.Reloj.Ahora.AddHours(2);
+            }
+
             Cuadrar();
             Assert.Equal(0, _hacienda.Situacion().Pendientes);
             Assert.Empty(_hacienda.Situacion().PorResolver);
-            var todas = Emitidas;
-            Assert.Equal(todas.Count, _aeat.Registro.Count);
-            foreach (var f in todas)
+            var constan = new HashSet<string>();
+            foreach (var f in Emitidas)
             {
-                var consta = _aeat.Registro[(f.NumSerie!, f.Fecha!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture))];
-                Assert.Equal(f.Estado == EstadoFactura.Anulada ? "Anulado" : "Correcto", consta.Estado);
+                var sustituida = _e.Bd.Leer(s => s.Facturas.QueCorrigen(f.Id)).Any(r => _e.Facturas.Obtener(r.Id)!.Rectificacion == ModoRectificacion.Sustitucion);
+                if (!_aeat.Registro.TryGetValue((f.NumSerie!, f.Fecha!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)), out var consta))
+                {
+                    Assert.True(sustituida, $"Hacienda no tiene la {f.NumSerie}"); // La rechazó, y ya cuenta la nueva
+                    continue;
+                }
+
+                constan.Add(f.NumSerie!);
+                var recuperada = _e.Bd.Leer(s => s.Registros.DeFactura(f.Id)).Count == 0; // Si Hacienda le puso un aviso, se dijo al recuperarla
+                Assert.True((f.Estado == EstadoFactura.Anulada, consta.Estado) is (true, "Anulado") or (false, "Correcto") || (consta.Estado == "AceptadoConErrores" && (sustituida || recuperada)), $"Hacienda tiene la {f.NumSerie} como {consta.Estado}, y aquí está {f.Estado}");
                 if (f.Estado == EstadoFactura.Emitida) Assert.Equal(f.TotalFactura.ToString("0.00", CultureInfo.InvariantCulture), consta.Xml.Valor("ImporteTotal"));
             }
+
+            Assert.Equal(constan.Order(StringComparer.Ordinal), _aeat.Registro.Keys.Select(k => k.Num).Order(StringComparer.Ordinal)); // Ni una de más
         }
     }
 }

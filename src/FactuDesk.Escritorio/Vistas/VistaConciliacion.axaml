@@ -10,7 +10,7 @@
             <TextBlock Classes="apartado" Text="2. Revisar lo encontrado" /><TextBlock Text="{Binding TextoHalladas}" TextWrapping="Wrap" />
             <ItemsControl ItemsSource="{Binding Halladas}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="m:FilaHallada"><Border BorderBrush="{StaticResource Linea}" BorderThickness="0,0,0,1" Padding="0,8"><Grid ColumnDefinitions="130,*,Auto,120" ColumnSpacing="12"><TextBlock Classes="fuerte" Text="{Binding Numero}" /><TextBlock Grid.Column="1" Text="{Binding Detalle}" TextTrimming="CharacterEllipsis" /><CheckBox Grid.Column="2" Content="{Binding TextoRetencion}" IsVisible="{Binding PreguntaRetencion}" IsChecked="{Binding LlevaRetencion}" /><TextBlock Grid.Column="3" Classes="importe" Text="{Binding Total}" /></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             <ItemsControl ItemsSource="{Binding PorRevisar}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:String"><Border Classes="aviso" Margin="0,0,0,6"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-            <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Hacienda no sabe si llevaban retención. Márcalo tú: cambia lo que te deben." IsVisible="{Binding !!Halladas.Count}" />
+            <TextBlock Classes="suave pequeno" TextWrapping="Wrap" Text="Hacienda no guarda los conceptos, la retención ni los suplidos. Marca tú las que llevaban retención: cambia lo que te deben." IsVisible="{Binding !!Halladas.Count}" />
             <Button Classes="principal" HorizontalAlignment="Left" Content="Seguir" Command="{Binding IncorporarCommand}" />
           </StackPanel>
         </Border>

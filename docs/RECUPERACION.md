@@ -24,11 +24,15 @@ El programa insiste en las dos primeras: el asistente inicial hace la primera co
 4. Escribe la clave de la hoja. Da igual con guiones o sin ellos, en mayúsculas o en minúsculas. El programa avisa si hay una letra mal.
 5. Instala en Windows tu certificado digital, si no lo has hecho ya, y elígelo.
 6. **Comprueba qué facturas hiciste después de la copia.** El programa no deja emitir hasta que se haga: repetir un número de factura es un problema serio con Hacienda.
-   - Primero pregunta a la Agencia Tributaria qué facturas tuyas tiene, y trae las que falten con sus importes. Si su PDF sigue en la carpeta Facturas, también lo recupera.
-   - Hacienda no guarda los conceptos línea a línea ni sabe si llevaban retención. Lo segundo te lo pregunta.
-   - Después enseña la última de cada numeración y pregunta si hiciste alguna más. Una factura hecha sin internet justo antes del desastre solo la tiene tu cliente: pídele una foto y escríbela con el número y la fecha que pone.
+   - Primero pregunta a la Agencia Tributaria qué facturas tuyas tiene, y trae las que falten con sus importes. Si su PDF sigue en la carpeta Facturas, también lo recupera. Y si después de la copia se envió, se arregló o se anuló alguna de las que ya estaban, la deja igual que allí.
+   - Hacienda no guarda los conceptos línea a línea, los suplidos ni la retención. Lo último te lo pregunta.
+   - Después dice si falta algún número. Hacienda no guarda las facturas que rechaza, por ejemplo por un NIF equivocado, así que esa solo la tiene tu cliente. Lo mismo pasa con las hechas sin internet justo antes del desastre: te enseña la última de cada numeración y pregunta si hiciste alguna más.
+     Pídele una foto a tu cliente y escríbela con el número y la fecha que pone. Si es una rectificativa, te pregunta qué factura corrige.
+   - Si una que falta no aparece, puedes seguir sin ella. No estará en tus libros ni en Hacienda: habla con tu asesor.
 
 Lo que no se recupera de ninguna parte son los **cobros, presupuestos, borradores y notas** posteriores a la copia. Hay que volver a apuntarlos. Por eso conviene la copia al cerrar.
+
+> **Mira los borradores y los presupuestos aceptados que venían en la copia.** Puede que ya los convirtieras en factura después. Antes de emitirlos, busca si esa factura está entre las recuperadas, para no hacerla dos veces.
 
 ### «Windows no puede abrir tus datos»
 
@@ -62,6 +66,7 @@ Una copia que nunca se ha abierto es una esperanza, no una copia. En Configuraci
 | Comprobación | Cómo | Resultado |
 |---|---|---|
 | Restaurar en **otro ordenador y con otro usuario**, traer de Hacienda lo posterior, escribir una factura en papel y seguir con el número siguiente | Prueba automática que pulsa y escribe en la ventana, con Hacienda imitada | ✓ |
+| Romper el ordenador **en cualquier momento**, varias veces seguidas, y recuperar una copia de antes | Prueba automática que trabaja al azar, con rechazos y cortes de Hacienda imitada. Al terminar están todas las facturas que había, con su número, su fecha, su importe y lo que corrigen, y Hacienda tiene lo mismo | ✓ |
 | Hacer, comprobar y restaurar una copia con el programa **instalado en Windows** y el cifrado de Windows real | Integración continua, en Windows de 64 bits y en ARM | ✓ |
 | Corte de luz a mitad de la restauración, antes y después de cambiar la clave | Pruebas automáticas que interrumpen y vuelven a abrir | ✓ Queda lo de antes o lo de después, nunca una mezcla |
 | Copia cortada, cambiada, de otra versión, de la edición de pruebas o con otra hoja | Pruebas automáticas | ✓ Se rechaza y se explica |

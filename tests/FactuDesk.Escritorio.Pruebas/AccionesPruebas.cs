@@ -499,8 +499,20 @@ public class AccionesPruebas
 
         await e.IrAAsync("Clientes");
         await e.PulsarAsync("Cliente nuevo");
-        await e.EscribirAsync("Nombre o razón social", "Bar La Plaza SL");
+        await e.EscribirAsync("Nombre o razón social", "Frutería Ficticia");
         await e.PulsarAsync("Más datos");
+        await e.DesplegarYElegirAsync("IVA", "IVA 21 % + recargo 5,2 %");
+
+        // El recargo es para tiendas de un autónomo. A una sociedad o a un particular ni se le ofrece
+        var ficha = (DialogoCliente)e.M.Dialogo!;
+        bool SeOfrece() => ficha.Tratamientos.Any(t => t.Valor == e.Iva("IVA_21_RE"));
+        await e.EscribirAsync("NIF", "B12345674");
+        Assert.Equal((false, null), (SeOfrece(), ficha.Tratamiento?.Valor));
+        await e.EscribirAsync("NIF", "X1234567L");
+        Assert.True(SeOfrece());
+        await e.PulsarAsync("Particular");
+        Assert.False(SeOfrece());
+        await e.PulsarAsync("Empresa o autónomo");
         await e.DesplegarYElegirAsync("IVA", "IVA 21 % + recargo 5,2 %");
         await e.DesplegarYElegirAsync("Forma de pago", "Domiciliación");
         await e.EscribirAsync("Provincia", "Sevilla");
@@ -516,13 +528,13 @@ public class AccionesPruebas
     public async Task Cada_cliente_lleva_su_IVA_y_los_casos_especiales_se_encuentran()
     {
         await using var e = new Escenario().Estrenado();
-        var tienda = e.Cliente("Bar La Plaza SL", "B87654323", retiene: false);
+        var tienda = e.Cliente("Frutería Ficticia", "X1234567L", retiene: false);
         e.P.Clientes.Guardar(tienda with { TratamientoId = e.Iva("IVA_21_RE") });
         e.Cliente(retiene: false);
         e.Articulo("Caja de vasos", 100m);
         e.Articulo("Mermelada casera", 10m, iva: "IVA_10");
         await e.AbrirAsync();
-        var editor = await NuevaFacturaAsync(e, "Bar La Plaza SL");
+        var editor = await NuevaFacturaAsync(e, "Frutería Ficticia");
         foreach (var producto in (string[])["Caja de vasos", "Mermelada casera"])
         {
             await e.PulsarAsync("Elegir de mis productos y servicios");

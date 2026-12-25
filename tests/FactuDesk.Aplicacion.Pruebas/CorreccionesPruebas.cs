@@ -2,6 +2,7 @@ using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Dominio;
 using FactuDesk.Dominio.Cobros;
 using FactuDesk.Dominio.Correcciones;
+using FactuDesk.Dominio.Documentos;
 using FactuDesk.Dominio.Facturas;
 using static FactuDesk.Pruebas.Entorno;
 
@@ -62,6 +63,38 @@ public class CorreccionesPruebas
         e.Emitir(e.Facturas.Guardar(segundo with { Lineas = [e.Linea("-1", "40")] }));
         Assert.Equal(0m, e.Inicio.Resumen().FacturadoAnio);
     }
+
+    /// <summary>Se cancela el trabajo y se devuelve todo: también lo que se pagó por cuenta del cliente.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Al_devolverlo_todo_se_devuelve_tambien_el_suplido(bool cobrada)
+    {
+        using var e = new Entorno();
+        var f = e.Emitir(e.Borrador(e.Marta, e.Linea("1", "100"), Suplido(45.30m)));
+        if (cobrada) e.Cobrar(f.Id, "2027-01-15", "166.30");
+        var abono = e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DevolucionODescuento, "Se cancela el trabajo");
+        Assert.Equal((-121m, -45.30m, -166.30m), (abono.TotalFactura, abono.Suplidos, abono.TotalPagar));
+        var r = e.Emitir(abono);
+        Assert.Equal(-166.30m, r.TotalPagar);
+        Assert.Equal(cobrada ? (0m, -166.30m) : (0m, 0m), (e.Cobros.Pendiente(f.Id), e.Cobros.Pendiente(r.Id)));
+        Assert.Equal((0m, 0m), ((decimal)e.Informes.Iva(Informes.Periodo.Anio(2027)).Totales![1]!, e.Inicio.Resumen().FacturadoAnio)); // Los suplidos no son ventas
+        Assert.True(e.Integridad.Comprobar().Correcto);
+    }
+
+    [Fact]
+    public void No_se_devuelve_mas_suplido_del_que_llevaba()
+    {
+        using var e = new Entorno();
+        var f = e.Emitir(e.Borrador(e.Marta, e.Linea("1", "100"), Suplido(45.30m)));
+        Factura Abono(params LineaDocumento[] lineas) => e.Facturas.Guardar(e.Correcciones.PrepararRectificativa(f.Id, QueHaPasado.DevolucionODescuento, "x") with { Lineas = lineas });
+        e.Emitir(Abono(e.Linea("-1", "20"), Suplido(-30m)));
+        NoDeja($"Se devuelven más suplidos de los que llevaba la F-2027-0001: quedan {Documentos.Formato.Euros(15.30m)}", () => e.Emitir(Abono(e.Linea("-1", "20"), Suplido(-15.31m))));
+        e.Emitir(Abono(e.Linea("-1", "20"), Suplido(-15.30m)));
+        Assert.Equal((0m, 72.60m), (e.Facturas.Obtener(f.Id)!.Suplidos + e.Facturas.Listar(new FiltroFacturas()).Where(x => x.Tipo == TipoFactura.R1).Sum(x => e.Facturas.Obtener(x.Id)!.Suplidos), e.Cobros.Pendiente(f.Id)));
+    }
+
+    private static LineaDocumento Suplido(decimal importe) => new() { Clase = ClaseLinea.Suplido, Descripcion = "Tasa pagada por tu cuenta", Importe = importe };
 
     [Fact]
     public void A_un_particular_no_se_le_sube_el_IVA_y_a_una_empresa_si()

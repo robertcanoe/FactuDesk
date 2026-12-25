@@ -88,6 +88,33 @@ public class GestionPruebas
         Assert.Equal("Carteles", editor.Lineas[0].Descripcion);
     }
 
+    /// <summary>Se cancela el trabajo entero: se devuelve también lo que se pagó por cuenta del cliente.</summary>
+    [AvaloniaFact]
+    public async Task Devolverlo_todo_incluye_el_suplido()
+    {
+        await using var e = new Escenario().Estrenado();
+        var f = e.P.Facturas.Guardar(e.P.Facturas.NuevaPara(e.Cliente(retiene: false).Id) with
+        {
+            Lineas = [e.Linea("Alta en el registro", 1, 100), new() { Clase = Dominio.Documentos.ClaseLinea.Suplido, Descripcion = "Tasa del registro", Importe = 45.30m }],
+        });
+        e.P.Facturas.Emitir(f.Id, f.Revision);
+        await e.AbrirAsync();
+        await AbrirFacturaAsync(e, "F-2027-0001");
+        await e.PulsarAsync("Más acciones");
+        await e.PulsarAsync("Corregir…");
+        await e.PulsarAsync("El cliente devuelve algo, le hago un descuento o se cancela");
+        await e.EscribirAsync("Explícalo en pocas palabras", "Se cancela");
+        await e.PulsarAsync("Continuar");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor { EsRectificativa: true });
+        Assert.Equal("−45,30", e.Campo<TextBox>("Importe pagado").Text);
+        e.Captura("35-abono-suplido");
+        await e.PulsarAsync("Vista previa y emitir");
+        e.Captura("35-abono-suplido-previa");
+        await e.PulsarAsync("Emitir factura rectificativa");
+        await Escenario.HastaAsync(() => e.SeLee("Emitida y guardada: R-2027-0001"));
+        Assert.Equal([(-166.30m, 0m), (166.30m, 0m)], e.P.Facturas.Listar(new FiltroFacturas()).OrderBy(x => x.TotalPagar).Select(x => (x.TotalPagar, x.Pendiente)));
+    }
+
     /// <summary>Un precio y un IVA equivocados se corrigen igual, pero a Hacienda se le comunican con claves distintas. El programa no pregunta por ellas.</summary>
     [AvaloniaTheory]
     [InlineData("Puse mal el precio, la cantidad u otro dato", "R4", "Error en los datos de la factura")]

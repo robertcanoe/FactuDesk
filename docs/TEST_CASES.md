@@ -27,6 +27,7 @@ Si un resultado del programa no coincide, se corrige el programa. Si el equivoca
 | C-14 | Retención del 7 % | 12 × 40,00, 21 % | 480,00 | 100,80 | — | **580,80** | 7 %: 33,60 | — | **547,20** |
 | C-15 | Servicio a una empresa de otro país de la UE | 1 × 500,00, UE, servicio | 500,00 | 0,00 | — | **500,00** | — | — | **500,00** |
 | C-16 | Retención solo en parte de las líneas | 1 × 200,00, 21 %<br>1 × 80,00, 21 %, sin retención | 280,00 | 58,80 | — | **338,80** | 15 %: 30,00 | — | **308,80** |
+| C-17 | Devolver entera la C-12 | −1 × 300,00, 21 %<br>La tasa, en negativo: −45,30 (suplido) | −300,00 | −63,00 | — | **−363,00** | 15 %: −45,00 | −45,30 | **−363,30** |
 
 - **C-03:** 2,205 sube a 2,21. Con redondeo bancario saldría 2,20.
 - **C-04:** Línea a línea saldría 6,33.
@@ -41,6 +42,7 @@ Si un resultado del programa no coincide, se corrige el programa. Si el equivoca
 - **C-14:** Primeros años de actividad profesional.
 - **C-15:** Sin IVA. Cliente identificado con NIF-IVA.
 - **C-16:** La retención se calcula sobre 200,00.
+- **C-17:** En una factura normal un suplido no puede ir en negativo; en una rectificativa, sí.
 
 ## 2. Un juego de datos completo
 

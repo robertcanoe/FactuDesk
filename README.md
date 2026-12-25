@@ -12,7 +12,7 @@ informática ni de contabilidad:
 > **Todavía no se factura con él de verdad.** La versión 1.0 está programada y probada, pero falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable de su productor. Superar las pruebas técnicas **no** es
 > ninguna certificación legal. Lo que falta está en la [puerta de producción](docs/DEVELOPMENT_PLAN.md#4-puerta-de-producción).
 >
-> **La versión 1.0.1 está congelada** desde el 25 de diciembre de 2026. Su autor aún no la ha podido probar en su propio ordenador, porque no dispone de uno con Windows. Hasta que lo haga no se cambia nada de ella ([cómo está todo](docs/ESTADO.md)).
+> **La versión 1.0.2 está congelada** desde el 25 de diciembre de 2026. Su autor aún no la ha podido probar en su propio ordenador, porque no dispone de uno con Windows. Hasta que lo haga no se cambia nada de ella ([cómo está todo](docs/ESTADO.md)).
 
 ## Qué hace
 

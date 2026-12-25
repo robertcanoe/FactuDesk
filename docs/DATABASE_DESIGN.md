@@ -966,11 +966,12 @@ admiten hasta el día del primer registro generado por este programa: importar n
 El porqué y el flujo completo están en [ARCHITECTURE.md §12.4](ARCHITECTURE.md#124-restaurar). En la base de datos, por este orden:
 
 1. Cerrar la `instalacion_sif` activa y crear otra con `motivo = 'RESTAURACION'`. La cadena nueva empieza en la secuencia 1.
-2. Por cada factura que falte: crear el borrador con `procedencia = 'RECUPERADA'`, añadir su desglose y pasarla a `EMITIDA` con su serie, su número y su fecha
-   originales. Lo que no se sabe queda vacío y se muestra como incompleto.
-3. `UPDATE serie SET siguiente_numero = …` con el último número más uno. El disparador `serie_contador` rechaza cualquier otro valor.
-4. Solo si la factura **no** consta en la AEAT: generar ahora su registro de alta en la cadena nueva.
-5. Registros de la copia que seguían pendientes: comparar su huella con la de la AEAT antes de reenviarlos.
+2. Crear las series de cada año entre la copia y hoy, si faltan: pudieron usarse.
+3. Facturas que ya estaban: si la AEAT las tiene de otra manera, se anota como un envío más, con el resultado que consta allí. Las que tiene anuladas se anulan aquí, con su registro.
+4. Por cada factura que falte: crear el borrador con `procedencia = 'RECUPERADA'`, añadir su desglose y pasarla a `EMITIDA` con su serie, su número y su fecha
+   originales. Lo que no se sabe queda vacío y se muestra como incompleto. Una rectificativa entra después de la que corrige, y ajusta los saldos como en el [§8.2](#82-cobros-cuando-hay-rectificativas).
+5. Solo si la factura **no** consta en la AEAT: generar ahora su registro de alta en la cadena nueva.
+6. `UPDATE serie SET siguiente_numero = …` con el último número más uno. El disparador `serie_contador` rechaza cualquier otro valor.
 
 Reinstalar el programa sobre los datos que ya había solo necesita el paso 1, con `motivo = 'REINSTALACION'` ([cómo se detecta](ARCHITECTURE.md#14-instalación-firma-y-actualizaciones)).
 

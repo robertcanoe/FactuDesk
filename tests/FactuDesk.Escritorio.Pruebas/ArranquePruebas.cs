@@ -7,6 +7,7 @@ using FactuDesk.Aplicacion.Contratos;
 using FactuDesk.Dominio.Clientes;
 using FactuDesk.Escritorio.Controles;
 using FactuDesk.Escritorio.Modelos;
+using FactuDesk.Fiscal.Verifactu.Pruebas;
 using FactuDesk.Infraestructura.Seguridad;
 
 namespace FactuDesk.Escritorio.Pruebas;
@@ -213,6 +214,97 @@ public class ArranquePruebas
         await Escenario.HastaAsync(() => e.SePuedePulsar("Imprimir"));
         e.Captura("65-pdf-adjuntado");
         Assert.True(e.P.Integridad.Comprobar().Correcto);
+    }
+
+    /// <summary>
+    /// Lo normal con un NIF equivocado: Hacienda rechaza la factura y se hace otra que la sustituye. Si después se restaura una copia de antes, la primera
+    /// solo la tiene el cliente. Y puede haber rectificativas que tampoco llegaran.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Tras_restaurar_se_echan_en_falta_las_rechazadas_y_se_copian_las_rectificativas()
+    {
+        await using var viejo = new Escenario(fecha: "2027-03-01").Estrenado();
+        var norte = viejo.Cliente(retiene: false);
+        viejo.Factura(norte, 100, "Antes de la copia");
+        await viejo.P.Hacienda.ComunicarAsync(yaMismo: true, TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(viejo.En("usb"));
+        viejo.P.Copias.GuardarDestino(viejo.En("usb"));
+        Assert.True(viejo.P.Copias.Hacer(OrigenCopia.Manual).Correcta);
+        viejo.Reloj.Poner("2027-03-05");
+        viejo.Aeat.FueraDelCenso.Add(norte.IdNumero!);
+        var rechazada = viejo.Factura(norte, 200, "Rechazada");
+        await viejo.P.Hacienda.ComunicarAsync(yaMismo: true, TestContext.Current.CancellationToken);
+        viejo.Aeat.FueraDelCenso.Clear();
+        var sustituta = viejo.P.Correcciones.PrepararRectificativa(rechazada, Dominio.Correcciones.QueHaPasado.DatosDelCliente, "El NIF estaba mal");
+        viejo.P.Facturas.Emitir(sustituta.Id, sustituta.Revision);
+        await viejo.P.Hacienda.ComunicarAsync(yaMismo: true, TestContext.Current.CancellationToken);
+
+        await using var e = new Escenario(usuario: "ana en otro ordenador", fecha: "2027-03-10");
+        e.PonerCertificado();
+        foreach (var r in viejo.Aeat.Registro) e.Aeat.Registro.Add(r.Key, r.Value);
+        e.P.Restaurar(viejo.P.Copias.ListarConocidas().First(c => c.Ruta.StartsWith(viejo.En("usb"), StringComparison.Ordinal)).Ruta, viejo.Hoja);
+        e.P.Configuracion.Cambiar(p => p.CertificadoHuella = "ana");
+        await e.AbrirAsync();
+        await e.PulsarAsync("Comprobar ahora");
+        await e.PulsarAsync("Buscar mis facturas");
+        await Escenario.HastaAsync(() => e.SeLee("Hemos encontrado 1 factura que no estaba en la copia."));
+        Assert.True(e.SeLee("R-2027-0001"), e.Texto);
+        await e.PulsarAsync("Seguir");
+        Assert.True(e.SeLee("Falta la F-2027-0002: Hacienda no la tiene, seguramente porque la rechazó. La última es la F-2027-0001"), e.Texto);
+        e.Captura("66-falta-una");
+
+        // Terminar sin ella se puede, pero avisa de lo que supone
+        await e.PulsarAsync("Es correcto: volver a facturar");
+        Assert.True(e.SeLee("Falta la F-2027-0002"), e.Texto);
+        Assert.True(e.SePuedePulsar("Seguir sin ella"));
+        e.Captura("67-seguir-sin-ella");
+        await e.TeclaAsync(Key.Escape);
+        await EscribirDelPapelAsync(e, "Escribir la F-2027-0002", "Rechazada", "1", "200", new DateOnly(2027, 3, 5), norte.Nombre);
+        Assert.Equal(["R-2027-0001", "F-2027-0002", "F-2027-0001"], e.P.Facturas.Listar(new FiltroFacturas()).Select(f => f.NumSerie)); // La que esperaba ya ha entrado
+        Assert.Equal((300m, 363m), (e.P.Inicio.Resumen().FacturadoAnio, e.P.Inicio.Resumen().Pendiente));
+
+        // Y un abono que solo tiene el cliente
+        await e.EscribirAsync("Último número", "2", 1);
+        await e.PulsarAsync("Escribir la R-2027-0002");
+        await e.EscribirAsync("Número de la factura que corrige", "F-2027-0009");
+        await e.PulsarAsync("Seguir");
+        Assert.True(e.SeLee("No encontramos la factura «F-2027-0009»"), e.Texto);
+        await e.PulsarAsync("Escribir la R-2027-0002");
+        e.Captura("68-que-corrige");
+        await e.EscribirAsync("Número de la factura que corrige", "F-2027-0001");
+        await e.PulsarAsync("Seguir");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloEditor { EsRectificativa: true, EsEnPapel: true });
+        Assert.True(e.SeLee("Corrige la F-2027-0001. Copia lo que pone en el papel."), e.Texto);
+        e.Captura("69-rectificativa-en-papel");
+        await EscribirDelPapelAsync(e, null, "Descuento", "-1", "10", new DateOnly(2027, 3, 6), null);
+        await e.PulsarAsync("Es correcto: volver a facturar");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloInicio);
+        await e.ComunicadoAsync();
+        Assert.Equal(("R1", "I"), e.Aeat.Registro.Single(r => r.Key.Num == "R-2027-0002").Value.Xml is var x ? (x.Valor("TipoFactura"), x.Valor("TipoRectificativa")) : default);
+        Assert.Equal((290m, 350.90m), (e.P.Inicio.Resumen().FacturadoAnio, e.P.Inicio.Resumen().Pendiente));
+        Assert.True(e.P.Integridad.Comprobar().Correcto);
+    }
+
+    /// <summary>La primera de una numeración también pudo rechazarla Hacienda: se sabe que existió porque otra la corrige.</summary>
+    [Fact]
+    public void Falta_la_primera_de_una_numeracion()
+    {
+        var fila = new FilaUltima(new(1, "F-2027", Dominio.Series.UsoSerie.Factura, 0, null, null, 1));
+        Assert.StartsWith("Falta la F-2027-0001: Hacienda no la tiene, seguramente porque la rechazó. De la numeración F-2027 no consta ninguna.", fila.Pregunta, StringComparison.Ordinal);
+        Assert.Equal((true, "Escribir la F-2027-0001"), (fila.Falta, fila.TextoFalta));
+    }
+
+    private static async Task EscribirDelPapelAsync(Escenario e, string? boton, string concepto, string cantidad, string precio, DateOnly fecha, string? cliente)
+    {
+        if (boton is not null) await e.PulsarAsync(boton);
+        if (cliente is not null) await e.PulsarAsync(cliente);
+        await e.EscribirAsync("Concepto", concepto);
+        await e.EscribirAsync("Cantidad", cantidad);
+        await e.EscribirAsync("Precio sin IVA", precio);
+        ((ModeloEditor)e.Pagina).FechaPapel = fecha;
+        await e.PulsarAsync("Guardar esta factura");
+        await Escenario.HastaAsync(() => e.Pagina is ModeloConciliacion);
+        await e.CalmaAsync();
     }
 
     private static string GuardarPdf(Escenario e)

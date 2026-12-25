@@ -162,6 +162,16 @@ public sealed class ServicioConfiguracion(IBaseDatos bd, IReloj reloj)
         return s.Series.Predeterminada(uso, anio)!;
     }
 
+    /// <summary>Todas las numeraciones que pudieron usarse en un año: las habituales y las demás que seguían en uso el anterior.</summary>
+    public static void PrepararAnio(ISesion s, int anio)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        CrearLasQueFaltan(s, anio);
+        var todas = s.Series.Listar();
+        foreach (var nueva in todas.Where(x => x.Activa && x.Ejercicio == anio - 1).Select(x => x.EnElAnio(anio) with { Predeterminada = false }))
+            if (todas.All(x => x.Codigo != nueva.Codigo)) s.Series.Insertar(nueva);
+    }
+
     /// <summary>El número que llevaría la próxima factura, sin reservarlo.</summary>
     public string ProximoNumero(UsoSerie uso) => bd.Leer(s =>
     {

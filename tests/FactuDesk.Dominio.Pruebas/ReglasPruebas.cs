@@ -95,14 +95,45 @@ public class ReglasPruebas
     [Fact]
     public void Un_caso_de_IVA_que_no_encaja_con_el_cliente_no_se_usa()
     {
-        static TratamientoFiscal T(string codigo) => new() { Id = 9, Codigo = codigo, Nombre = codigo, ClaveRegimen = "01" };
-        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.ServicioUe), TipoCliente.Empresa, "NIF", "ES"));
-        Assert.Null(CasosIva.PorQueNo(T(CasosIva.BienesUe), TipoCliente.Empresa, "02", "FR"));
-        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.ServicioFueraUe), TipoCliente.Empresa, "04", "DE"));
-        Assert.Null(CasosIva.PorQueNo(T(CasosIva.Exportacion), TipoCliente.Empresa, "04", "CH"));
-        Assert.NotNull(CasosIva.PorQueNo(T(CasosIva.InversionSujetoPasivo), TipoCliente.Particular, "NIF", "ES"));
-        Assert.Null(CasosIva.PorQueNo(T(CasosIva.InversionSujetoPasivo), TipoCliente.Empresa, "NIF", "ES"));
-        Assert.Null(CasosIva.PorQueNo(T("IVA_21"), TipoCliente.Particular, "NIF", "ES"));
+        static string? PorQueNo(string codigo, TipoCliente tipo, string idTipo, string pais) =>
+            CasosIva.PorQueNo(new() { Id = 9, Codigo = codigo, Nombre = codigo, ClaveRegimen = "01" }, tipo, idTipo, pais, "X1");
+        Assert.NotNull(PorQueNo(CasosIva.ServicioUe, TipoCliente.Empresa, "NIF", "ES"));
+        Assert.Null(PorQueNo(CasosIva.BienesUe, TipoCliente.Empresa, "02", "FR"));
+        Assert.NotNull(PorQueNo(CasosIva.ServicioFueraUe, TipoCliente.Empresa, "04", "DE"));
+        Assert.Null(PorQueNo(CasosIva.Exportacion, TipoCliente.Empresa, "04", "CH"));
+        Assert.NotNull(PorQueNo(CasosIva.InversionSujetoPasivo, TipoCliente.Particular, "NIF", "ES"));
+        Assert.Null(PorQueNo(CasosIva.InversionSujetoPasivo, TipoCliente.Empresa, "NIF", "ES"));
+        Assert.Null(PorQueNo("IVA_21", TipoCliente.Particular, "NIF", "ES"));
+    }
+
+    /// <summary>Ley 37/1992, arts. 148 y 156: minoristas que sean personas físicas o entidades en atribución de rentas. Nunca sociedades mercantiles.</summary>
+    [Theory]
+    [InlineData(TipoCliente.Empresa, "NIF", "12345678Z", true)]
+    [InlineData(TipoCliente.Empresa, "NIF", "X1234567L", true)]
+    [InlineData(TipoCliente.Empresa, "NIF", "E12345674", true)] // Comunidad de bienes
+    [InlineData(TipoCliente.Entidad, "NIF", "E12345674", true)]
+    [InlineData(TipoCliente.Particular, "NIF", "12345678Z", false)]
+    [InlineData(TipoCliente.Administracion, "NIF", "P1234567D", false)]
+    [InlineData(TipoCliente.Empresa, "NIF", "B12345674", false)]
+    [InlineData(TipoCliente.Empresa, "NIF", "A12345674", false)]
+    [InlineData(TipoCliente.Empresa, "02", "FR12345678901", false)]
+    [InlineData(TipoCliente.Empresa, "04", "X1", false)]
+    public void El_recargo_de_equivalencia_es_solo_para_tiendas_que_no_sean_sociedades(TipoCliente tipo, string idTipo, string numero, bool vale)
+    {
+        var c = Empresa with { Tipo = tipo, IdTipo = idTipo, IdNumero = numero, IdPais = idTipo == "NIF" ? "ES" : "FR" };
+        var impide = Revisar(Borrador(c, Linea("1", "100", Iva21Recargo))).Where(a => a.Nivel == NivelAviso.Impide && a.Campo == "Lineas").Select(a => a.Texto).ToList();
+        Assert.Equal(vale ? [] : ["«IVA_21_RE» es solo para tiendas de un autónomo o de una comunidad de bienes, con NIF español. Elige otro IVA."], impide);
+    }
+
+    /// <summary>Un gasto pagado por cuenta del cliente también se devuelve. Fuera de una rectificativa no puede ir en negativo.</summary>
+    [Fact]
+    public void Un_suplido_solo_va_en_negativo_en_una_rectificativa()
+    {
+        var abono = Borrador(Empresa, Linea("-1", "100", Iva21), Suplido("-45.30")) with { Tipo = TipoFactura.R1, Rectificacion = ModoRectificacion.Diferencias };
+        Assert.DoesNotContain(Revisar(abono), a => a.Nivel == NivelAviso.Impide);
+        Impide(abono with { Lineas = [Linea("-1", "100", Iva21), Suplido("0")] }, "Lineas", "Línea 2: el suplido necesita un importe");
+        Impide(Borrador(Empresa, Linea("1", "100", Iva21), Suplido("-45.30")), "Lineas", "Línea 2: el suplido necesita un importe");
+        Impide(Borrador(Empresa, Linea("1", "100", Iva21), Suplido("0")), "Lineas", "Línea 2: el suplido necesita un importe");
     }
 
     [Fact]

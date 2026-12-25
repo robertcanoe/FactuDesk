@@ -30,7 +30,7 @@ public static class Ayuda
             "En cantidad y precio puedes escribir cuentas: 3*14,95. Y las fechas, como quieras: 15-1-27, 15/1, 15 de enero o ayer.",
             "Con el teclado: Tab pasa a la casilla siguiente, e Intro en el precio crea otra línea.",
             "Si repites a menudo un trabajo, guárdalo desde los tres puntos de la línea: la próxima vez aparecerá al escribir las primeras letras.",
-            "En «Más opciones» están la retención, los suplidos (lo que has pagado por cuenta del cliente) y tu nota interna, que no sale en la factura. Si no encuentras el IVA que necesitas, marca «Ver todos los casos de IVA».",
+            "En «Más opciones» están la retención, los suplidos (lo que has pagado por cuenta del cliente, sin IVA) y tu nota interna, que no sale en la factura. Si no encuentras el IVA que necesitas, marca «Ver todos los casos de IVA».",
         ]),
         new("emitir", "Emitir",
         [
@@ -118,9 +118,10 @@ public static class Ayuda
         new("restaurar", "Después de recuperar una copia",
         [
             "La copia tiene lo que había ese día. Lo que hiciste después hay que recuperarlo antes de seguir, para no repetir un número de factura.",
-            "Primero, el programa pregunta a Hacienda qué facturas tuyas tiene y las trae.",
-            "Después te enseña la última de cada numeración y te pregunta si hiciste alguna más. Mira en tus correos enviados, en la carpeta Facturas o pregunta a tus últimos clientes.",
-            "Si falta alguna que no llegó a Hacienda, la escribes con el número y la fecha que tiene el papel.",
+            "Primero, el programa pregunta a Hacienda qué facturas tuyas tiene y las trae. Si alguna que ya estaba se arregló o se anuló después de la copia, la deja igual que allí.",
+            "Después te dice si falta algún número, porque Hacienda no guarda las facturas que rechaza, y te pregunta si hiciste alguna más. Mira en tus correos enviados, en la carpeta Facturas o pregunta a tus últimos clientes.",
+            "La que falte la escribes con el número y la fecha que tiene el papel. Si es una rectificativa, te pregunta qué factura corrige.",
+            "Los cobros de después de la copia hay que volver a apuntarlos. Y mira los borradores y los presupuestos aceptados: puede que ya los hubieras convertido en factura.",
         ]),
         new("seguridad", "Seguridad",
         [

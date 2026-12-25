@@ -3,7 +3,7 @@
 **Cuatro etapas**, divididas en fases que dejan algo que se puede probar. Las etapas 1 y 2 llevan a la versión 1.0, exclusivamente local: sin servidores, nube ni costes recurrentes. La 3 y la 4, la API y la app de Android, son
 **independientes**: van después y no condicionan a las primeras. Las tareas sueltas, con su casilla, están en [TODO.md](TODO.md).
 
-**Las etapas 1 y 2 están hechas**, salvo lo que solo puede comprobar el usuario. Falta la [puerta de producción](#4-puerta-de-producción) y la fase 14. La versión 1.0.1 está congelada desde el 25-12-2026. Las etapas 3 y 4 se desarrollan en `movil/`, sin cambiar el escritorio, con [su propio plan](../movil/docs/PLAN.md): lo que aquí se dice de las fases 16 a 20 queda como antecedente.
+**Las etapas 1 y 2 están hechas**, salvo lo que solo puede comprobar el usuario. Falta la [puerta de producción](#4-puerta-de-producción) y la fase 14. La versión 1.0.2 está congelada desde el 25-12-2026. Las etapas 3 y 4 también están hechas, en `movil/` y sin cambiar el escritorio, con [su propio plan](../movil/docs/PLAN.md): lo que aquí se dice de las fases 16 a 20 queda como antecedente.
 
 ## 1. Cómo se trabaja
 
@@ -126,7 +126,8 @@ condiciona las tablas y el flujo de emisión. Las copias van antes que los infor
 | 12 · Inicio, informes y exportación | Hecha. El validador de la AEAT acepta el libro | Importarlo en el Pre303: hay que entrar con certificado |
 | 13 · Pruebas completas, seguridad e instalador | Hecha en los Windows de la integración continua, también con una cuenta sin permisos de administrador | El ordenador del autónomo |
 | 14 · Piloto y versión 1.0 | Sin empezar | Es de quien lo usa: tres personas, y un trimestre de facturas reales |
-| 15 a 20 | Sin empezar | |
+| 15 · Factura electrónica | Sin empezar | Obligatoria entre empresas desde el 6-10-2028 |
+| 16 a 20 · API y app | Hechas en `movil/`, con otro plan | Falta verlas en el ordenador y en el móvil del usuario ([ESTADO](ESTADO.md)) |
 
 ---
 

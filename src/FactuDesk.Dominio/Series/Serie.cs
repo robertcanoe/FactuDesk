@@ -30,6 +30,9 @@ public sealed record Serie
 
     public string Siguiente => Numerar(SiguienteNumero);
 
+    /// <summary>La misma, empezada de nuevo en otro año.</summary>
+    public Serie EnElAnio(int ejercicio) => this with { Id = 0, Ejercicio = ejercicio, Codigo = ComponerCodigo(Prefijo, ejercicio), PrimerNumero = 1, SiguienteNumero = 1 };
+
     public static string ComponerCodigo(string prefijo, int ejercicio) =>
         $"{prefijo}-{ejercicio.ToString(CultureInfo.InvariantCulture)}";
 

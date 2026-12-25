@@ -52,7 +52,7 @@ Cada línea lleva el IVA que usas siempre. Si un cliente lleva **siempre otro**,
 | Cliente | IVA |
 |---|---|
 | Obra en la que el IVA lo declara el cliente | «El IVA lo declara el cliente (inversión del sujeto pasivo)» |
-| Tienda con recargo de equivalencia | «IVA 21 % + recargo 5,2 %», o el de su tipo |
+| Tienda con recargo de equivalencia | «IVA 21 % + recargo 5,2 %», o el de su tipo. Solo si es de un autónomo o de una comunidad de bienes: a una sociedad o a un particular el programa no deja ponérselo |
 | Empresa de otro país de la Unión Europea | Marca «Es de otro país» y escribe su NIF-IVA. Se propone «Servicio a empresa de otro país de la UE»; si le vendes productos, «Venta de bienes a empresa de otro país de la UE» |
 | Empresa de fuera de la Unión Europea | «Servicio a empresa de fuera de la UE», o «Exportación fuera de la UE» si le envías productos |
 
@@ -72,7 +72,7 @@ Cuando te paguen, abre la factura y pulsa **«Registrar cobro»**. Viene puesto 
 
 | Qué ha pasado | Qué hace |
 |---|---|
-| El cliente devuelve algo, le haces un descuento o se cancela | Una factura en negativo por esa parte |
+| El cliente devuelve algo, le haces un descuento o se cancela | Una factura en negativo por esa parte. Si llevaba suplidos y no se los devuelves, borra su línea |
 | Pusiste mal el precio, la cantidad u otro dato | Una factura que sustituye a la primera |
 | Pusiste un IVA que no era | Lo mismo. A Hacienda se le comunica con otra clave, y por eso va aparte |
 | El nombre, el NIF o la dirección están mal | Lo mismo. **Corrige antes su ficha** |

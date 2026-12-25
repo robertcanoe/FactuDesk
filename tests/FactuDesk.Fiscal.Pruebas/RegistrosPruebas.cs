@@ -158,7 +158,8 @@ public class RegistrosPruebas
     public void El_recargo_de_equivalencia_va_aparte_y_suma_en_la_cuota_total()
     {
         using var e = Montaje.Crear();
-        var x = e.Registros(e.Emitir(e.Borrador(e.Norte, e.Linea("10", "20", "IVA_21_RE"))).Id).Single().Xml();
+        var tienda = e.Clientes.Guardar(new Cliente { Nombre = "Papelería Sol", IdNumero = "X1234567L", Direccion = "C/ Ficticia 9", CodigoPostal = "14001", Localidad = "Córdoba", Provincia = "Córdoba" }).Cliente;
+        var x = e.Registros(e.Emitir(e.Borrador(tienda, e.Linea("10", "20", "IVA_21_RE"))).Id).Single().Xml();
         Assert.Equal(("5.2", "10.40", "52.40", "252.40"), (x.Valor("Desglose/DetalleDesglose/TipoRecargoEquivalencia"), x.Valor("Desglose/DetalleDesglose/CuotaRecargoEquivalencia"), x.Valor("CuotaTotal"), x.Valor("ImporteTotal")));
     }
 

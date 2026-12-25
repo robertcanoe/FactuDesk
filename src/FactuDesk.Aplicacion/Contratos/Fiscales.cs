@@ -131,8 +131,6 @@ public interface IRegistrosFiscales
     /// <summary>Envíos seguidos que han acabado sin respuesta o rechazados enteros. Cero si el último fue bien.</summary>
     int FallosSeguidos();
 
-    /// <summary>¿Se intentó enviar antes este registro y no se supo el resultado?</summary>
-    bool TuvoIntentoSinRespuesta(long registroId);
     long IniciarEnvio(EnvioAeat envio, IReadOnlyList<long> registros);
 
     /// <summary>Un envío a medias de una sesión que se cortó queda como «sin respuesta»: sus registros se volverán a enviar.</summary>

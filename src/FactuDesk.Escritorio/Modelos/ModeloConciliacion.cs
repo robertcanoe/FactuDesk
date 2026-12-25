@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FactuDesk.Aplicacion.Documentos;
+using FactuDesk.Dominio.Series;
 using FactuDesk.Fiscal.Verifactu;
 
 namespace FactuDesk.Escritorio.Modelos;
@@ -24,15 +25,19 @@ public sealed partial class FilaHallada(FacturaHallada f) : ObservableObject
 public sealed partial class FilaUltima(UltimaDeSerie u) : ObservableObject
 {
     public UltimaDeSerie U => u;
-    public string Pregunta => u.NumSerie is null ? $"De la numeración {u.Codigo} no consta ninguna. ¿Cuál fue el último número que usaste?" : $"La última es la {u.NumSerie}{(u.Fecha is { } f ? $", del {Formato.Fecha(f)}" : "")}. ¿Cuál fue la última que hiciste?";
+    public string Pregunta => (u.Hueco is null ? "" : $"Falta la {Siguiente.NumSerie}: Hacienda no la tiene, seguramente porque la rechazó. ")
+        + (u.NumSerie is null ? $"De la numeración {u.Codigo} no consta ninguna. ¿Cuál fue el último número que usaste?" : $"La última es la {u.NumSerie}{(u.Fecha is { } f ? $", del {Formato.Fecha(f)}" : "")}. ¿Cuál fue la última que hiciste?");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Falta), nameof(TextoFalta))]
     public partial decimal? Declarado { get; set; } = u.UltimoNumero;
 
-    public bool Falta => Declarado > u.UltimoNumero;
+    public bool Falta => u.Hueco is not null || Declarado > u.UltimoNumero;
     public string TextoFalta => $"Escribir la {Siguiente.NumSerie}";
-    public FacturaEnPapel Siguiente => new(u.SerieId, u.UltimoNumero + 1, new Dominio.Series.Serie { Codigo = u.Codigo }.Numerar(u.UltimoNumero + 1));
+    public FacturaEnPapel Siguiente => new(u.SerieId, Primera, new Serie { Codigo = u.Codigo }.Numerar(Primera));
+
+    /// <summary>La primera que falta: una en medio o, si no hay ninguna, la que sigue a la última.</summary>
+    private int Primera => u.Hueco ?? u.UltimoNumero + 1;
 }
 
 /// <summary>
@@ -109,18 +114,35 @@ public sealed partial class ModeloConciliacion(Programa programa, IAnfitrion ven
 
     /// <summary>Falta una que nunca llegó a Hacienda: se escribe mirando la que tiene el cliente.</summary>
     [RelayCommand]
-    private Task EscribirFaltante(FilaUltima fila) => Ventana.IrAsync(new ModeloEditor(P, Ventana) { EnPapel = fila.Siguiente });
+    private Task EscribirFaltante(FilaUltima fila) => IntentarAsync(async () =>
+    {
+        if (fila.U.Uso != UsoSerie.Rectificativa)
+        {
+            await Ventana.IrAsync(new ModeloEditor(P, Ventana) { EnPapel = fila.Siguiente });
+            return;
+        }
+
+        var pregunta = new DialogoConfirmar(P, Ventana, $"¿Qué factura corrige la {fila.Siguiente.NumSerie}?", "Lo pone en ella, donde dice «Rectifica la factura».", "Seguir", pide: "Número de la factura que corrige");
+        if (await Ventana.PreguntarAsync(pregunta) is not { } corrige) return;
+        await Ventana.IrAsync(new ModeloEditor(P, Ventana, await Hacer(() => P.Conciliacion.RectificativaEnPapel(corrige))) { EnPapel = fila.Siguiente });
+    });
 
     [RelayCommand]
     private Task Terminar() => IntentarAsync(async () =>
     {
         var numeros = Ultimas.ToDictionary(u => u.U.SerieId, u => (int)(u.Declarado ?? u.U.UltimoNumero));
-        await Hacer(() => P.Conciliacion.Terminar(numeros));
+        var faltan = Ultimas.All(u => u.Declarado is null || u.Declarado <= u.U.UltimoNumero) ? await Hacer(P.Conciliacion.QueFaltan) : [];
+        if (faltan.Count > 0 && await Ventana.PreguntarAsync(SeguirSin(faltan)) is null) return;
+        await Hacer(() => P.Conciliacion.Terminar(numeros, sinLasQueFaltan: faltan.Count > 0));
         P.Fondo.Avisar();
         Ventana.Refrescar();
         Ventana.Avisar("Todo en orden. Ya puedes volver a facturar.");
         await Ventana.IrASeccionAsync(Seccion.Inicio);
     });
+
+    private DialogoConfirmar SeguirSin(IReadOnlyList<string> faltan) => faltan.Count == 1
+        ? new(P, Ventana, $"Falta la {faltan[0]}", "Si no la escribes, no estará en tus libros ni en Hacienda, aunque la tenga tu cliente. Búscala en tus correos enviados y en la carpeta Facturas, o pídesela. Si no aparece, habla con tu asesor.", "Seguir sin ella", peligro: true)
+        : new(P, Ventana, $"Faltan {faltan.Count} facturas", $"Son la {string.Join(", la ", faltan)}. Si no las escribes, no estarán en tus libros ni en Hacienda, aunque las tengan tus clientes. Búscalas en tus correos enviados y en la carpeta Facturas, o pídeselas. Si no aparecen, habla con tu asesor.", "Seguir sin ellas", peligro: true);
 
     private async Task LeerUltimasAsync()
     {

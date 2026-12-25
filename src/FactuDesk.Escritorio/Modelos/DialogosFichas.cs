@@ -63,6 +63,7 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     private readonly bool _creado;
     private readonly IReadOnlyList<TratamientoFiscal> _iva;
     private long? _propuesto;
+    private bool _esSociedad;
 
     public override string Titulo => _original.Id == 0 ? "Cliente nuevo" : "Editar cliente";
 
@@ -185,6 +186,12 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     {
         // El NIF-IVA empieza por el país: un dato menos que escribir.
         if (_creado && DeFuera && IdTipoElegido == Cliente.TipoIdNifIva && NifIva.EsValido(value)) Pais = Paises.FirstOrDefault(p => p.Valor == NifIva.Pais(value)) ?? Pais;
+        if (Nif.EsSociedadMercantil(value) != _esSociedad)
+        {
+            _esSociedad = !_esSociedad;
+            RevisarIva(); // A una sociedad no se le cobra el recargo de equivalencia
+        }
+
         CambiaIdentidad();
     }
 
@@ -227,7 +234,7 @@ public sealed partial class DialogoCliente : Dialogo<Cliente>
     private IReadOnlyList<Opcion<long?>> ListaDeIva() =>
     [
         new(null, "El habitual"),
-        .. _iva.Where(t => t.Id == _original.TratamientoId || (SeSabeDeDondeEs && CasosIva.PorQueNo(t, Tipo, IdTipoElegido, PaisElegido) is null && (t.Visible || (CasosIva.EsParaOtrosPaises(t) ? DeFuera : !EsCorriente(t))))).Select(t => new Opcion<long?>(t.Id, t.Nombre)),
+        .. _iva.Where(t => t.Id == _original.TratamientoId || (SeSabeDeDondeEs && CasosIva.PorQueNo(t, Tipo, IdTipoElegido, PaisElegido, IdNumero) is null && (t.Visible || (CasosIva.EsParaOtrosPaises(t) ? DeFuera : !EsCorriente(t))))).Select(t => new Opcion<long?>(t.Id, t.Nombre)),
     ];
 
     /// <summary>Los tipos de cada día se pueden esconder en Configuración. Los demás casos son propios de cada cliente, y este es su sitio.</summary>

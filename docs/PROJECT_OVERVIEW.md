@@ -1,7 +1,7 @@
 # FactuDesk — Visión general
 
-**Estado: la versión 1.0 está programada y probada. Todavía no sirve para facturar de verdad:** falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable firmada ([qué falta](DEVELOPMENT_PLAN.md#4-puerta-de-producción)). La API y la app de Android no están empezadas.
-Fecha: 23 de diciembre de 2026.
+**Estado: la versión 1.0 está programada y probada. Todavía no sirve para facturar de verdad:** falta comprobarla contra la Agencia Tributaria con un certificado real, la revisión de un asesor y la declaración responsable firmada ([qué falta](DEVELOPMENT_PLAN.md#4-puerta-de-producción)). La app para el móvil y lo que la une con el programa también están hechas y van aparte, en [`movil/`](../movil/README.md). Cómo está cada cosa, en [ESTADO](ESTADO.md).
+Fecha: 25 de diciembre de 2026.
 
 ## 1. Qué es
 
@@ -10,7 +10,7 @@ alternativa a Eurowin mucho más sencilla y agradable, pensada para alguien sin 
 
 **El uso de cada día:** abrir → seleccionar cliente → crear factura → guardar → imprimir o enviar. En menos de un minuto y sin dudas ([paso a paso](UX_UI_PLAN.md#6-flujos-principales)).
 
-**Más adelante, una app para su móvil Samsung**, como complemento: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. No sustituye al programa ni hace facturas.
+**Aparte, una app para su móvil Samsung**, como complemento: ver facturas, clientes y presupuestos, saber quién debe dinero, apuntar un cobro y compartir el PDF. No sustituye al programa ni hace facturas.
 
 **No es** un ERP ni un programa de contabilidad: no lleva gastos, almacén, nóminas ni presenta impuestos. Tampoco es un producto: no se vende, no se alquila y no se reparte.
 
@@ -31,8 +31,8 @@ Hacienda sirve de **salida de emergencia**: si un día este programa falla, se p
 | **Tecnología** | C# con .NET 10, interfaz Avalonia y base de datos SQLite local cifrada. Funciona sin internet. **Nada en la nube, sin servidores ni costes recurrentes** | [ARCHITECTURE](ARCHITECTURE.md) |
 | **Datos** | Una factura emitida no se puede borrar ni cambiar: lo impide la propia base de datos | [DATABASE_DESIGN](DATABASE_DESIGN.md) |
 | **Interfaz** | Siete secciones, lenguaje corriente, y el programa propone todo lo que puede deducir | [UX_UI_PLAN](UX_UI_PLAN.md) |
-| **Móvil** | Consulta y cobra; solo el ordenador factura. Se hablan a través de una API que guarda los datos cifrados y funciona con el ordenador apagado. **Nada de esto está en la versión 1**, salvo reglas que no cuestan nada | [ARCHITECTURE §16](ARCHITECTURE.md#16-preparado-para-el-futuro) |
-| **Plan** | Cuatro etapas: escritorio y consolidación, hechas salvo lo que solo puede comprobar el usuario; API y Android, después e independientes. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
+| **Móvil** | Consulta y cobra; solo el ordenador factura. Se hablan a través de una API que guarda los datos cifrados y funciona con el ordenador apagado. Está hecho y va aparte, en [`movil/`](../movil/README.md): **el programa de escritorio no lleva nada de esto**, salvo reglas que no cuestan nada | [ARCHITECTURE §16](ARCHITECTURE.md#16-preparado-para-el-futuro) |
+| **Plan** | Cuatro etapas: escritorio, consolidación, API y Android. Hechas, salvo lo que solo puede comprobar el usuario. No se emiten facturas reales hasta superar una lista de control | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md#2-etapas-orden-y-dependencias) |
 
 ## 3. Alcance de la versión 1
 
@@ -212,7 +212,7 @@ Para quien lo usa: [MANUAL.md](MANUAL.md), [RECUPERACION.md](RECUPERACION.md), [
 En la raíz del repositorio están [README.md](../README.md), que presenta el proyecto, y [CLAUDE.md](../CLAUDE.md), con las reglas de trabajo para quien programe, sea persona o IA.
 
 **Qué se ha comprobado y qué no.** La normativa se ha leído en el BOE y la AEAT. Todo lo demás tiene pruebas automáticas que pasan en Windows y Linux, incluido el programa instalado: cálculo, base de datos, registros con las huellas oficiales, PDF y QR, impresión por Windows, copias, restauración en otro equipo, interfaz e instalador. El
-validador público de la AEAT ha dado por bueno el libro de facturas. **No** se ha probado nada contra los servicios de la AEAT, ni en papel, ni en el ordenador del autónomo, ni con personas. La API y la app solo están diseñadas. Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
+validador público de la AEAT ha dado por bueno el libro de facturas. **No** se ha probado nada contra los servicios de la AEAT, ni en papel, ni en el ordenador ni en el móvil del autónomo, ni con personas. La app y su servidor tienen sus propias pruebas ([qué se ha comprobado](../movil/docs/PLAN.md)). Las dudas legales están [enumeradas](LEGAL_REQUIREMENTS.md#12-dudas-abiertas-y-puntos-sin-verificar).
 
 ## 10. Glosario
 

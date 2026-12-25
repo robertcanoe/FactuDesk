@@ -10,7 +10,7 @@
 //   dotnet run herramientas/publicar.cs -- pruebas          Edición de pruebas: habla con el entorno de pruebas de la AEAT
 //   dotnet run herramientas/publicar.cs -- produccion       Edición real: exige productor.props
 //
-// Opciones: --version 1.0.1   --sin-pruebas   --sin-firma   --destino carpeta
+// Opciones: --version 1.0.2   --sin-pruebas   --sin-firma   --destino carpeta
 //
 // Los instaladores no se suben a internet: el repositorio es público y el programa es para uso propio (docs/INSTALACION.md).
 

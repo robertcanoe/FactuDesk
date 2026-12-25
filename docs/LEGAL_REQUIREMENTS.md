@@ -240,6 +240,8 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
   concretos, como donativos a entidades sin fines lucrativos.
 - **[O]** Se aplica el tipo **vigente en el momento del devengo** (art. 90.Dos), no el de la fecha del presupuesto.
 - **Recargo de equivalencia:** 5,2 %, 1,4 % y 0,5 %, que acompañan al 21 %, 10 % y 4 %; y 1,75 % para tabaco (art. 161).
+  **[O]** Solo se cobra a comerciantes minoristas que sean personas físicas o entidades en atribución de rentas, como una comunidad de bienes; nunca a una sociedad mercantil (arts. 148 y 156). El programa no deja ponérselo a
+  un particular, a una Administración, a quien no tenga NIF español ni a una sociedad (NIF con A, B, C o D).
 - **[R]** Los tipos se guardan en una tabla **con fechas de vigencia**, no en el código: entre 2022 y 2024 hubo tipos
   temporales del 0, 2, 5 y 7,5 %.
 - **[O]** Hay menciones obligatorias según el caso (inversión del sujeto pasivo, exención, criterio de caja…). El
@@ -268,7 +270,7 @@ pedirlos de nuevo en 2028. Es la **fase 15** del plan, con fecha límite.
   deja de corresponder el 7 %.
 - **[T]** La retención **no forma parte del total de la factura** que se comunica a la AEAT ni del importe del QR. La
   factura muestra dos cifras distintas: **«Total factura»** y **«Total a pagar»**. La AEAT recomienda etiquetarlas así.
-- Los **suplidos** tampoco suman en el total de la factura. Una factura no puede contener solo suplidos.
+- Los **suplidos** tampoco suman en el total de la factura. Una factura no puede contener solo suplidos. Si se devuelve todo, el abono los lleva en negativo: no cambia lo que se comunica, pero sí lo que hay que devolver.
 
 ### 4.9 Libros registro
 
@@ -818,7 +820,7 @@ La última columna dice si hay que resolverla **antes de la primera factura real
 | 1 | ¿Actividad profesional o empresarial? ¿Directa o módulos? ¿Algún régimen especial de IVA? ¿Está en el SII? ¿Hay normas propias del sector? (D-04) | Usuario y asesor | **Sí** |
 | 2 | La frontera entre `R1` y `R4`. Aquí, `R4` para un precio o una cantidad mal escritos, y `R1` para un IVA equivocado | Asesor o consulta a la AEAT | **Sí** |
 | 3 | En qué trimestre de IVA se declara una rectificativa: aquí, en el que se expide | Asesor | **Sí** |
-| 4 | Cadena al restaurar una copia, y facturas cuyo registro se perdió antes de enviarse. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. Lo propuesto es una **interpretación prudente** | Consulta a la AEAT | **Sí**: puede hacer falta el primer día |
+| 4 | Cadena al restaurar una copia, y facturas cuyo registro se perdió antes de enviarse, o que la AEAT rechazó. Las FAQ exigen número de instalación nuevo al reinstalar, pero no describen la restauración. Lo propuesto es una **interpretación prudente** ([qué se hace](ARCHITECTURE.md#124-restaurar)) | Consulta a la AEAT | **Sí**: puede hacer falta el primer día |
 | 5 | Texto al pie y registro de actividades de tratamiento ([§4.12](#412-protección-de-datos-rgpd-y-lopdgdd)) | Asesor | **Sí** |
 | 6 | ¿Un NIF correcto que no está en el censo se rechaza o se acepta con errores? | Entorno de pruebas, fase 6 | **Sí** |
 | 7 | ¿La comprobación de NIF acepta el nombre delante de los apellidos? | Fase 6 | **Sí** |

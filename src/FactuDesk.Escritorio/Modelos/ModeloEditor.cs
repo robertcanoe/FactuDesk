@@ -211,7 +211,8 @@ public sealed partial class ModeloEditor : Pagina
     public string Rotulo => EsPresupuesto ? "Vista previa y entregar" : "Vista previa y emitir";
     public string RotuloVence => EsPresupuesto ? "Válido hasta" : "Vence";
     public string TextoVence => Vence is { } v ? v == Hoy ? "Hoy" : v > Hoy ? $"En {Formato.Plural(v.DayNumber - Hoy.DayNumber, "día", "días")}" : "Ya ha pasado" : "Escribe una fecha: 31/1/2027";
-    public string? Rectifica => _factura is { EsRectificativa: true } f ? $"{(f.Rectificacion == ModoRectificacion.Sustitucion ? "Sustituye" : "Descuenta de")} {string.Join(", ", f.Relaciones.Select(r => $"la {r.NumSerie}"))}. {(f.Rectificacion == ModoRectificacion.Diferencias ? "Deja solo lo que se devuelve o se descuenta, en negativo." : "Corrige lo que esté mal; el resto ya está puesto.")}" : null;
+    public string? Rectifica => EnPapel is not null && _factura is { EsRectificativa: true } p ? $"Corrige la {p.Relaciones[0].NumSerie}. Copia lo que pone en el papel. Si es un abono, las cantidades van en negativo."
+        : _factura is { EsRectificativa: true } f ? $"{(f.Rectificacion == ModoRectificacion.Sustitucion ? "Sustituye" : "Descuenta de")} {string.Join(", ", f.Relaciones.Select(r => $"la {r.NumSerie}"))}. {(f.Rectificacion == ModoRectificacion.Diferencias ? "Deja solo lo que se devuelve o se descuenta, en negativo." : "Corrige lo que esté mal; el resto ya está puesto.")}" : null;
     public bool SePuedeDescartar => _factura is { Id: > 0 } || _presupuesto is { Id: > 0, Estado: EstadoPresupuesto.Borrador };
 
     public override async Task CargarAsync()
@@ -275,7 +276,7 @@ public sealed partial class ModeloEditor : Pagina
         Cliente = cambiado;
         // De lo que se acaba de cambiar en la ficha depende lo que hay en la factura
         if (cambiado.LlevaRetencion != antes.LlevaRetencion) Retencion = Retenciones.FirstOrDefault(r => r.Porcentaje == (cambiado.LlevaRetencion ? P.Configuracion.Perfil().PorcentajeRetencion(Hoy.Year) : 0)) ?? Retencion;
-        if ((cambiado.TratamientoId, cambiado.Tipo, cambiado.IdTipo, cambiado.IdPais) != (antes.TratamientoId, antes.Tipo, antes.IdTipo, antes.IdPais)) AjustarIva(iva);
+        if ((cambiado.TratamientoId, cambiado.Tipo, cambiado.IdTipo, cambiado.IdNumero, cambiado.IdPais) != (antes.TratamientoId, antes.Tipo, antes.IdTipo, antes.IdNumero, antes.IdPais)) AjustarIva(iva);
         OnPropertyChanged(nameof(FaltaNif));
     }
 
@@ -318,7 +319,7 @@ public sealed partial class ModeloEditor : Pagina
     /// <summary>Los de siempre y, si el cliente es de otro país, los que encajan con él. Los demás casos se enseñan si se piden.</summary>
     internal IReadOnlyList<TratamientoFiscal> TratamientosPara(TratamientoFiscal? actual) => [.. TodosLosTratamientos.Where(t => t == actual || (t.VigenteEn(Hoy) && (t.Visible || VerTodoElIva || EncajaPorSuPais(t))))];
 
-    private bool EncajaPorSuPais(TratamientoFiscal t) => Cliente is { EsEspanol: false } c && CasosIva.EsParaOtrosPaises(t) && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is null;
+    private bool EncajaPorSuPais(TratamientoFiscal t) => Cliente is { EsEspanol: false } c && CasosIva.EsParaOtrosPaises(t) && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais, c.IdNumero) is null;
 
     /// <summary>El que hay en la ficha del cliente, si tiene uno distinto.</summary>
     internal TratamientoFiscal? IvaDelCliente => Cliente?.TratamientoId is { } id ? TodosLosTratamientos.FirstOrDefault(t => t.Id == id && t.VigenteEn(Hoy)) : null;
@@ -334,7 +335,7 @@ public sealed partial class ModeloEditor : Pagina
         {
             var t = l.Tratamiento == elDeAntes ? null : l.Tratamiento;
             if (t?.Recargo is not null && IvaDelCliente?.Recargo is null) t = TratamientosEnVigor.FirstOrDefault(x => x is { Calificacion: "S1", Recargo: null } && x.Tipo == t.Tipo);
-            if (t is not null && Cliente is { } c && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is not null) t = null;
+            if (t is not null && Cliente is { } c && CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais, c.IdNumero) is not null) t = null;
             l.PonerIva(t is null ? IvaHabitual : CasosIva.ParaElCliente(t, IvaDelCliente, TratamientosEnVigor));
         }
     }

@@ -508,7 +508,8 @@ Cada línea enseña su situación, no solo su nombre. Al cambiar «Mis datos» s
 - **Solo discos propios.** Si se elige una carpeta sincronizada: «Esta carpeta se sube a OneDrive. Tus copias y los datos de tus clientes se quedan contigo: elige un USB o una carpeta de este ordenador».
 - **Dos copias que se turnan.** Al configurarlas se propone: «Ten dos USB y guarda siempre uno fuera de casa. Guarda también fuera, en otro sitio, una de las dos hojas de recuperación: sin ella, la copia no se puede abrir».
 - **Restaurar** exige elegir la copia, ver su resumen y confirmar escribiendo «RESTAURAR». Antes guarda lo actual.
-- Después, un asistente busca en Hacienda las facturas posteriores a la copia y las muestra: «Hemos encontrado 3 facturas que no estaban en la copia». Termina con una pregunta: «La última es la F-2027-0017, del 12/05/2027. ¿Hiciste alguna después?».
+- Después, un asistente busca en Hacienda las facturas posteriores a la copia y las muestra: «Hemos encontrado 3 facturas que no estaban en la copia». Termina con una pregunta: «La última es la F-2027-0017, del 12/05/2027. ¿Cuál fue la última que hiciste?». Si falta un número en medio, lo dice antes: «Falta la F-2027-0015: Hacienda no la tiene, seguramente porque la rechazó»,
+  con un botón para escribirla. De una rectificativa pregunta qué factura corrige. Se puede seguir sin la que falte, pero avisa de lo que supone.
 
 ### 5.16 Bloqueo
 

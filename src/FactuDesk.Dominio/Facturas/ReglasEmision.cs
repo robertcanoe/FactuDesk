@@ -49,7 +49,7 @@ public static class ReglasEmision
         foreach (var (linea, i) in f.Lineas.Select((l, i) => (l, i + 1)))
         {
             if (string.IsNullOrWhiteSpace(linea.Descripcion)) Impide("Lineas", $"Línea {i}: falta el concepto.");
-            if (linea.Clase == ClaseLinea.Suplido && linea.Importe <= 0) Impide("Lineas", $"Línea {i}: el suplido necesita un importe.");
+            if (linea.Clase == ClaseLinea.Suplido && (f.EsRectificativa ? linea.Importe == 0 : linea.Importe <= 0)) Impide("Lineas", $"Línea {i}: el suplido necesita un importe.");
             if (linea.Clase != ClaseLinea.Concepto) continue;
             if (linea.Cantidad is null or 0) Impide("Lineas", $"Línea {i}: falta la cantidad.");
             if (linea.Precio is null) Impide("Lineas", $"Línea {i}: falta el precio.");
@@ -122,7 +122,7 @@ public static class ReglasEmision
 
         if (f.Cliente is not { } c) return;
         foreach (var t in tratamientos)
-            if (CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais) is { } problema) impide("Lineas", problema);
+            if (CasosIva.PorQueNo(t, c.Tipo, c.IdTipo, c.IdPais, c.IdNumero) is { } problema) impide("Lineas", problema);
     }
 
     /// <summary>ROF, art. 11: al hacer el trabajo o, si el cliente es empresa o profesional, antes del día 16 del mes siguiente.</summary>

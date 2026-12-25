@@ -501,25 +501,42 @@ flowchart TD
     B --> C["Guardar una copia de lo actual"]
     C --> D["Sustituir la base de datos"]
     D --> E["Cerrar la instalación anterior<br/>y crear un número de instalación nuevo"]
-    E --> F{"¿Hay conexión?"}
-    F -->|Sí| G["Consultar a la AEAT, mes a mes,<br/>lo expedido desde la copia"]
-    G --> H["Incorporar las facturas que faltan<br/>como RECUPERADAS y buscar su PDF<br/>en la carpeta Facturas"]
-    H --> K["Preguntar si hizo alguna<br/>después de la última encontrada"]
-    F -->|No| J["No se puede emitir hasta conciliar,<br/>o hasta que el usuario confirme<br/>su última factura de cada serie"]
-    K --> I["Ajustar los contadores"]
-    J --> I
+    E --> F{"¿Hay conexión<br/>y certificado?"}
+    F -->|No| J["No se puede emitir<br/>hasta que los haya"]
+    J --> F
+    F -->|Sí| G["Consultar a la AEAT, mes a mes,<br/>todo lo que tiene de este programa"]
+    G --> M["Poner al día las que ya estaban:<br/>enviadas, arregladas o anuladas<br/>después de la copia"]
+    M --> H["Incorporar las facturas que faltan<br/>como RECUPERADAS y buscar su PDF<br/>en la carpeta Facturas"]
+    H --> K["Decir qué números faltan en medio<br/>y preguntar si hizo alguna<br/>después de la última encontrada"]
+    K --> N["Escribir las que solo tiene<br/>el cliente"]
+    N --> I["Ajustar los contadores"]
     I --> L["Listo para facturar"]
 ```
 
 - **Cadena nueva.** La AEAT exige otro número de instalación al reinstalar. Aplicarlo **siempre** al restaurar es la regla prudente y evita bifurcar la cadena.
 - **Cómo se consulta.** La AEAT obliga a filtrar por el mes de la **fecha de operación**, no por el de expedición. Buscar solo desde el mes de la copia dejaría fuera una
   factura de enero por un trabajo de noviembre, o una rectificativa de una venta del año anterior. Por eso se recorren los **48 meses anteriores a la copia** (el plazo máximo
-  habitual para rectificar) y los posteriores, siempre con `RangoFechaExpedicion` desde el día de la copia. Son unas 50 consultas pequeñas. Se piden con
-  `MostrarSistemaInformatico = S` para no mezclar facturas hechas con otro programa.
-- **Lo que la AEAT no puede saber.** Una factura emitida sin conexión, en un equipo que se rompió antes de enviarla, solo la tiene el cliente. Se detecta por un hueco en la
-  numeración o preguntando por la última. El usuario la recupera con su PDF: entra con su número y su fecha originales y se comunica entonces ⚠.
-- La AEAT devuelve importes, cliente y huella, **no las líneas ni el PDF**. Una factura recuperada es incompleta y se marca así; se le puede adjuntar el PDF.
-- Un registro que en la copia constaba como pendiente quizá sí se envió. Se compara su huella con la que devuelve la AEAT antes de reenviarlo.
+  habitual para rectificar) y los posteriores. Son unas 50 consultas pequeñas. Se piden con `MostrarSistemaInformatico = S` para no mezclar facturas hechas con otro programa.
+- **No se limita a lo expedido desde la copia.** Una factura anterior pudo enviarse, corregirse o anularse después, y la copia no lo sabe. Con cada una se compara lo que hay aquí y lo que tiene la AEAT, y manda lo que tiene la AEAT:
+
+  | En la copia | En la AEAT | Qué se hace |
+  |---|---|---|
+  | Alta pendiente, rechazada o con un aviso | Ese mismo registro, u otro posterior que se perdió con el equipo | Queda como consta allí. No se vuelve a enviar |
+  | Alta comunicada de nuevo y pendiente | Todavía el registro anterior | Sigue pendiente, y se envía |
+  | Alta comunicada de nuevo como si la AEAT no tuviera ninguna (`RechazoPrevio` = `X`) | Un registro anterior, que aquí consta rechazado y se aceptó después de la copia | Queda como consta allí: la AEAT no la admitiría nunca |
+  | Anulación pendiente | La factura, en vigor | Sigue pendiente, y se envía |
+  | Factura en vigor | Anulada | Se anula también aquí, deshaciendo los saldos si era una rectificativa. Si tiene cobros, se dice |
+  | Una factura | Otra distinta con ese número: no coinciden la fecha o el total | No se toca, y se dice |
+
+- **El programa no espera a esa comprobación para enviar lo pendiente.** Si la AEAT ya lo tenía, contesta «duplicado» y se compara la huella: solo se da por bueno si es el mismo registro.
+- **Los números que faltan en medio.** La AEAT no guarda las facturas que rechaza. Si después aceptó otra, queda un hueco, y se dice: esa factura solo la tiene el cliente. También se sabe que existió si una rectificativa la cita. Esa rectificativa
+  **espera** a que se escriba la que corrige: sin ella, en los libros contarían las dos.
+- **Lo que la AEAT no puede saber.** Una factura emitida sin conexión, en un equipo que se rompió antes de enviarla, también la tiene solo el cliente, y se detecta preguntando por la última de cada numeración. Se pregunta por todas las que pudieron usarse,
+  incluidas las del año nuevo si la copia es del anterior. El usuario la escribe: entra con su número y su fecha originales y se comunica entonces ⚠. De una rectificativa se pregunta qué factura corrige; la clave se deduce de sus importes.
+- La AEAT devuelve importes, cliente y huella, **no las líneas, los suplidos ni el PDF**. Una factura recuperada es incompleta y se marca así; se le puede adjuntar el PDF. Si es una rectificativa, ajusta los saldos igual que al emitirla.
+- Su documentación no aclara dos cosas de las facturas anuladas ⚠: qué huella devuelve, y si el estado viene como `Anulado` (el esquema) o «Anulada» (el ejemplo del manual). El programa funciona en los dos casos.
+
+Todo esto lo recorre una prueba que trabaja al azar, rompe el ordenador en cualquier momento, restaura una copia de antes y comprueba que no falta ninguna factura ([las pruebas](EXPERIMENTS.md#las-pruebas-automáticas)).
 
 VERI\*FACTU actúa aquí como una segunda red: la AEAT conserva los datos esenciales de cada factura.
 

@@ -40,20 +40,27 @@ public sealed class ServicioCorrecciones(IBaseDatos bd, IReloj reloj, IModuloFis
             s.Facturas.CambiarEstadoBorrador(previo, EstadoFactura.Descartada, reloj.Ahora); // Ha elegido otro motivo: el anterior ya no sirve
         }
 
+        var guardado = ServicioFacturas.GuardarEn(s, Rectificativa(original, decision, string.IsNullOrWhiteSpace(explicacion) ? MotivoHabitual(motivo) : explicacion.Trim()), reloj);
+        s.Auditoria.Anotar("CORRECCION_PREPARADA", "factura", original.Id, new { Motivo = motivo.ToString() });
+        return guardado;
+    });
+
+    /// <summary>La rectificativa de una factura, con sus datos ya puestos y aún sin guardar.</summary>
+    public static Factura Rectificativa(Factura original, DecisionCorreccion decision, string motivo)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(decision);
         var esAbono = decision.Modo == ModoRectificacion.Diferencias;
-        var borrador = new Factura
+        return new Factura
         {
-            Uid = Guid.NewGuid(), Tipo = decision.Tipo!.Value, Rectificacion = decision.Modo, MotivoRectificacion = string.IsNullOrWhiteSpace(explicacion) ? MotivoHabitual(motivo) : explicacion.Trim(),
+            Uid = Guid.NewGuid(), Tipo = decision.Tipo!.Value, Rectificacion = decision.Modo, MotivoRectificacion = motivo,
             ClienteId = original.ClienteId, FechaOperacion = original.FechaDevengo, Observaciones = esAbono ? null : original.Observaciones, FormaPagoId = original.FormaPagoId,
             PorcentajeRetencion = original.PorcentajeRetencion, PresupuestoId = original.PresupuestoId, DiasVencimiento = 0,
             Lineas = esAbono ? [.. original.Lineas.Select(EnNegativo)] : original.Lineas,
             BaseRectificada = esAbono ? null : original.Base, CuotaRectificada = esAbono ? null : original.Cuota, RecargoRectificado = esAbono ? null : original.Recargo,
             Relaciones = [new RelacionFactura(ClaseRelacion.Rectifica, original.Id, original.NumSerie!, original.FechaExpedicion!.Value)],
         };
-        var guardado = ServicioFacturas.GuardarEn(s, borrador, reloj);
-        s.Auditoria.Anotar("CORRECCION_PREPARADA", "factura", original.Id, new { Motivo = motivo.ToString() });
-        return guardado;
-    });
+    }
 
     /// <summary>
     /// Anula una factura que no debió existir: lo comunica a la AEAT y conserva el número, que no se vuelve a usar.
@@ -65,11 +72,7 @@ public sealed class ServicioCorrecciones(IBaseDatos bd, IReloj reloj, IModuloFis
         if (PorQueNo(s, f, DecisorCorreccion.Decidir(QueHaPasado.NoDebioExistir, f.EsSimplificada)) is { } porQueNo) throw new ReglaNegocioException(porQueNo);
         if (fiscal.PorQueNoSePuedeEmitir(s) is { } impedimento) throw new ReglaNegocioException(impedimento);
 
-        // Si era una rectificativa, deshace los ajustes de saldo que ella misma creó.
-        foreach (var otra in f.Relaciones.Select(r => r.RelacionadaId).Append(f.Id))
-            foreach (var c in s.Cobros.DeFactura(otra).Where(c => c is { Clase: ClaseCobro.Compensacion, Anulado: false } && (c.FacturaId == f.Id || c.FacturaOrigenId == f.Id)))
-                s.Cobros.Anular(c.Id, $"Se anula la factura {f.NumSerie}", reloj.Ahora);
-
+        AjustesSaldo.Deshacer(s, f, reloj.Ahora);
         var emisor = s.Emisores.Version(f.EmisorVersionId!.Value)!;
         s.Registros.Insertar(fiscal.GenerarAnulacion(s, f, emisor));
         s.Facturas.Anular(facturaId, motivo.Trim(), reloj.Ahora);

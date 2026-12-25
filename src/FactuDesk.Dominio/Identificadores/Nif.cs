@@ -34,6 +34,9 @@ public static class Nif
 
     public static bool EsValido(string? texto) => Clase(texto) != ClaseNif.NoValido;
 
+    /// <summary>Anónima, limitada, colectiva o comanditaria (Orden EHA/451/2008, art. 3).</summary>
+    public static bool EsSociedadMercantil(string? texto) => Clase(texto) == ClaseNif.Entidad && Limpiar(texto)[0] is >= 'A' and <= 'D';
+
     public static ClaseNif Clase(string? texto)
     {
         var nif = Limpiar(texto);

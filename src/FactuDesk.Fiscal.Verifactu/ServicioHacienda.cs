@@ -209,8 +209,8 @@ public sealed class ServicioHacienda(IBaseDatos bd, ModuloVerifactu modulo, ICer
     }
 
     /// <summary>
-    /// Une cada línea de la respuesta con su registro. Si la AEAT dice «duplicado», se averigua si es que ya lo recibió en un intento
-    /// anterior cuya respuesta se perdió, o si tiene otra factura distinta con ese número.
+    /// Une cada línea de la respuesta con su registro. Si la AEAT dice «duplicado», se averigua si es que ya lo recibió, porque se perdió su
+    /// respuesta o porque se ha restaurado una copia de antes, o si tiene otra factura distinta con ese número.
     /// </summary>
     private async Task<List<ResultadoLinea>> EmparejarAsync(IReadOnlyList<RegistroFacturacion> registros, RespuestaEnvio respuesta, DatosEmisor emisor, X509Certificate2 certificado, CancellationToken cancelacion)
     {
@@ -240,8 +240,7 @@ public sealed class ServicioHacienda(IBaseDatos bd, ModuloVerifactu modulo, ICer
 
     private async Task<ResultadoLinea?> YaConstabaAsync(RegistroFacturacion r, LineaRespuesta l, DatosEmisor emisor, X509Certificate2 certificado, CancellationToken cancelacion)
     {
-        var (huboIntento, factura) = bd.Leer(s => (s.Registros.TuvoIntentoSinRespuesta(r.Id), s.Facturas.Obtener(r.FacturaId)!));
-        if (!huboIntento) return new ResultadoLinea(r.Id, ResultadoRegistro.Incorrecto, l.Codigo, l.Descripcion);
+        var factura = bd.Leer(s => s.Facturas.Obtener(r.FacturaId)!);
         RegistroAeat? consta;
         try
         {

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FactuDesk.Aplicacion.Configuracion;
 using FactuDesk.Aplicacion.Contratos;
+using FactuDesk.Aplicacion.Correcciones;
 using FactuDesk.Aplicacion.Documentos;
 using FactuDesk.Dominio;
 using FactuDesk.Dominio.Clientes;
@@ -155,7 +156,7 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
         {
             Clase = ClaseDocumento.Factura, FacturaId = id, NombreArchivo = nombre, Contenido = contenido, Sha256 = Convert.ToHexStringLower(SHA256.HashData(contenido)), CreadoEn = reloj.Ahora,
         });
-        Compensar(s, f);
+        AjustesSaldo.Hacer(s, f, reloj.Ahora);
         if (f is { Tipo: TipoFactura.F1, PresupuestoId: { } p } && s.Presupuestos.Obtener(p) is { } presupuesto && presupuesto.PuedePasarA(EstadoPresupuesto.Facturado))
             s.Presupuestos.CambiarEstado(presupuesto with { Estado = EstadoPresupuesto.Facturado, ActualizadoEn = reloj.Ahora });
         foreach (var articulo in f.Lineas.Select(l => l.ArticuloId).OfType<long>().Distinct()) s.Articulos.SumarUso(articulo);
@@ -332,9 +333,12 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
         if (calculo.TotalFactura == 0) avisos.Add(new(NivelAviso.Impide, "Lineas", "La corrección es de 0,00 €. Indica qué se devuelve o se descuenta."));
         foreach (var o in originales)
         {
-            var yaAbonado = s.Facturas.QueCorrigen(o.Id).Where(r => r.Id != f.Id).Sum(r => r.TotalFactura);
-            if (o.TotalFactura > 0 && o.TotalFactura + yaAbonado + calculo.TotalFactura < 0)
-                avisos.Add(new(NivelAviso.Impide, "Lineas", $"Se descuenta más de lo facturado: de la {o.NumSerie} quedan {Formato.Euros(o.TotalFactura + yaAbonado)}."));
+            var abonos = s.Facturas.QueCorrigen(o.Id).Where(r => r.Id != f.Id).Select(r => s.Facturas.Obtener(r.Id)!).ToList();
+            var (quedan, suplidos) = (o.TotalFactura + abonos.Sum(a => a.TotalFactura), o.Suplidos + abonos.Sum(a => a.Suplidos));
+            if (o.TotalFactura > 0 && quedan + calculo.TotalFactura < 0)
+                avisos.Add(new(NivelAviso.Impide, "Lineas", $"Se descuenta más de lo facturado: de la {o.NumSerie} quedan {Formato.Euros(quedan)}."));
+            if (o.Suplidos >= 0 && o.Procedencia != Procedencia.Recuperada && suplidos + calculo.Suplidos < 0) // De las recuperadas no se sabe cuántos llevaban
+                avisos.Add(new(NivelAviso.Impide, "Lineas", $"Se devuelven más suplidos de los que llevaba la {o.NumSerie}: quedan {Formato.Euros(suplidos)}."));
         }
     }
 
@@ -381,29 +385,8 @@ public sealed class ServicioFacturas(IBaseDatos bd, IReloj reloj, IModuloFiscal 
         // Un borrador de diciembre que se emite en enero sigue en la misma serie, pero la del año nuevo.
         if (s.Series.Listar().FirstOrDefault(x => x.Uso == uso && x.Ejercicio == anio && x.Prefijo == elegida.Prefijo && x.Activa) is { } delAnio) return delAnio;
         if (elegida.Predeterminada || !elegida.Activa) return ServicioConfiguracion.SerieDelAnio(s, uso, anio);
-        var nueva = elegida with { Id = 0, Ejercicio = anio, Codigo = Serie.ComponerCodigo(elegida.Prefijo, anio), PrimerNumero = 1, SiguienteNumero = 1 };
+        var nueva = elegida.EnElAnio(anio);
         return nueva with { Id = s.Series.Insertar(nueva) };
-    }
-
-    /// <summary>Ajusta lo que se debe de cada factura al rectificar (docs/DATABASE_DESIGN.md §8.2).</summary>
-    private void Compensar(ISesion s, Factura f)
-    {
-        if (!f.EsRectificativa) return;
-        foreach (var r in f.Relaciones.Where(r => r.Clase == ClaseRelacion.Rectifica))
-        {
-            var original = s.Facturas.Obtener(r.RelacionadaId)!;
-            var cobrado = s.Cobros.CobradoDe(original.Id);
-            var pendiente = original.TotalPagar - cobrado;
-            var c = f.Rectificacion == ModoRectificacion.Sustitucion ? Compensaciones.PorSustitucion(pendiente, cobrado) : Compensaciones.PorDiferencias(f.TotalPagar, pendiente);
-            Anotar(original.Id, f.Id, c.EnLaOriginal);
-            Anotar(f.Id, original.Id, c.EnLaNueva);
-        }
-
-        void Anotar(long factura, long origen, decimal importe)
-        {
-            if (importe != 0)
-                s.Cobros.Insertar(new Cobro { Uid = Guid.NewGuid(), FacturaId = factura, Clase = ClaseCobro.Compensacion, Fecha = reloj.Hoy, Importe = importe, FacturaOrigenId = origen, CreadoEn = reloj.Ahora });
-        }
     }
 
     private void CambiarEstado(long id, EstadoFactura de, EstadoFactura a, string evento) => bd.Escribir(s =>

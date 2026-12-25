@@ -176,7 +176,7 @@ internal static partial class Mensajes
         return new RegistroAeat
         {
             NumSerie = id.Element(I + "NumSerieFactura")!.Value, FechaExpedicion = Fecha(id.Element(I + "FechaExpedicionFactura")!.Value), FechaOperacion = d.Element(n + "FechaOperacion") is { } fo ? Fecha(fo.Value) : null,
-            Estado = estado.Element(n + "EstadoRegistro")?.Value ?? "", CodigoError = Entero(estado.Element(n + "CodigoErrorRegistro")), DescripcionError = estado.Element(n + "DescripcionErrorRegistro")?.Value,
+            Estado = Masculino(estado.Element(n + "EstadoRegistro")?.Value), CodigoError = Entero(estado.Element(n + "CodigoErrorRegistro")), DescripcionError = estado.Element(n + "DescripcionErrorRegistro")?.Value,
             TipoFactura = d.Element(n + "TipoFactura")?.Value, TipoRectificativa = d.Element(n + "TipoRectificativa")?.Value, Descripcion = d.Element(n + "DescripcionOperacion")?.Value,
             ClienteNombre = cliente?.Element(I + "NombreRazon")?.Value, ClienteIdTipo = otro?.Element(I + "IDType")?.Value ?? (cliente?.Element(I + "NIF") is null ? null : "NIF"),
             ClienteIdNumero = cliente?.Element(I + "NIF")?.Value ?? otro?.Element(I + "ID")?.Value, ClienteIdPais = otro?.Element(I + "CodigoPais")?.Value,
@@ -192,6 +192,15 @@ internal static partial class Mensajes
             })],
         };
     }
+
+    /// <summary>La AEAT escribe el estado en masculino en su esquema y en femenino en el ejemplo de su manual («Correcta»). Se entienden los dos.</summary>
+    private static string Masculino(string? estado) => estado switch
+    {
+        "Correcta" => "Correcto",
+        "AceptadaConErrores" => "AceptadoConErrores",
+        "Anulada" => "Anulado",
+        _ => estado ?? "",
+    };
 
     /// <summary>El contenido esperado, o una excepción que explica el rechazo.</summary>
     private static XElement Cuerpo(byte[] xml, XName esperado)

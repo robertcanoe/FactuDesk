@@ -57,7 +57,7 @@ public class ResistenciaPruebas : IAsyncLifetime
         Assert.Equal(0, (await pc.PasarAsync()).Reparados);
 
         // Unas letras en medio de todo lo que hay, como si fallara el disco. Las sumas que constan siguen igual: mirando la lista, está todo bien
-        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_servidor.BaseDatos}"))
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_servidor.BaseDatos};Pooling=False"))
         {
             c.Open();
             foreach (var tabla in new[] { "paquete", "documento" })

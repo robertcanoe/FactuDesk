@@ -336,9 +336,9 @@ public sealed class Ordenes(EntornoEnlace entorno)
         foreach (var m in moviles) _consola.Escribir($"  {Nombre(m, claves)} · desde el {Formato.FechaHora(EnMadrid(m.CreadoEn))}{(m.UltimoAcceso is { } a ? $" · visto el {Formato.FechaHora(EnMadrid(a))}" : "")}");
         var dudas = PorContestar(estado);
         if (dudas == 0) return;
-        _consola.Escribir($"{Formato.Plural(dudas, "cobro del móvil espera", "cobros del móvil esperan")} una respuesta. Se contesta en la app del móvil que lo apuntó, en «Cobros del móvil»:");
+        _consola.Escribir($"{Formato.Plural(dudas, "cobro del móvil espera", "cobros del móvil esperan")} una respuesta. Se contesta en la app, desde cualquier móvil conectado, en «Cobros del móvil»:");
         foreach (var o in estado.Operaciones.Where(a => a.Estado == EstadoOperacion.PorRevisar).Select(a => a.Operacion)) _consola.Escribir($"  {o.Numero}: {Formato.Euros(Serializacion.Euros(o.Importe ?? 0))}{(o.Fecha is { } f ? $", del {Formato.Fecha(f)}" : "")}");
-        _consola.Escribir("Si ya no tienes ese móvil, apúntalo tú en FactuDesk, en la factura.");
+        _consola.Escribir("Si ya no tienes ninguno, apúntalo tú en FactuDesk, en la factura.");
     }
 
     private async Task DesconectarAsync(Estado estado, ClienteServidor servidor, Sincronizador s, AlmacenEstado almacen, CancellationToken ct)

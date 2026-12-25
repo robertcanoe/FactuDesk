@@ -69,6 +69,22 @@ class LectorQrTest {
     }
 
     @Test
+    fun `Lee de cerca con mucho grano, y de lejos aunque se vea pequeno`() {
+        val cuadros = QRCodeWriter().encode(texto, BarcodeFormat.QR_CODE, 1, 1, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M))
+        fun foto(puntos: Int, grano: Int): ByteArray { // Lo que da la cámara: 1280 × 960, y cada cuadro del código ocupa tantos puntos
+            val azar = Random(11)
+            return ByteArray(2 * ANCHO * 2 * ALTO) { i ->
+                val x = (i % (2 * ANCHO) - (2 * ANCHO - cuadros.width * puntos) / 2).floorDiv(puntos)
+                val y = (i / (2 * ANCHO) - (2 * ALTO - cuadros.height * puntos) / 2).floorDiv(puntos)
+                val negro = x in 0..<cuadros.width && y in 0..<cuadros.height && cuadros[x, y]
+                ((if (negro) 70 else 180) + azar.nextGaussian() * grano).toInt().coerceIn(0, 255).toByte()
+            }
+        }
+        assertEquals("De cerca, y con poca luz", texto, lector.leer(foto(puntos = 13, grano = 32), 2 * ANCHO, 2 * ANCHO, 2 * ALTO))
+        assertEquals("De lejos: una décima parte del ancho", texto, lector.leer(foto(puntos = 2, grano = 4), 2 * ANCHO, 2 * ANCHO, 2 * ALTO))
+    }
+
+    @Test
     fun `Lee tambien los codigos que confunden al lector normal`() {
         val azar = Random(1)
         val letras = ('A'..'Z') + ('a'..'z') + ('0'..'9') + '-' + '_'

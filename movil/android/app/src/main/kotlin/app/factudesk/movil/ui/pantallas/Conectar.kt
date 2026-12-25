@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.background
@@ -199,7 +202,9 @@ private fun Camara(alLeer: (String) -> Unit) {
         val hilo = Executors.newSingleThreadExecutor()
         try {
             val vista = Preview.Builder().build().apply { setSurfaceProvider { superficie = it } }
-            val analisis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            // Lo normal son 640 × 480. A medio metro de la pantalla, el código se quedaría en dos puntos por cuadro y no se leería
+            val grande = ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
+            val analisis = ImageAnalysis.Builder().setResolutionSelector(grande).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             val lector = LectorQr()
             analisis.setAnalyzer(hilo) { imagen -> imagen.use { lector.leer(it) }?.let { texto -> launch { alLeer(texto) } } }
             camara.bindToLifecycle(ciclo, CameraSelector.DEFAULT_BACK_CAMERA, vista, analisis)

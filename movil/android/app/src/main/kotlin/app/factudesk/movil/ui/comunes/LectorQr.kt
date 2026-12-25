@@ -26,9 +26,18 @@ class LectorQr {
     fun leer(gris: ByteArray, paso: Int, ancho: Int, alto: Int): String? {
         if (gris.size < paso * (alto - 1) + ancho) return null
         val completo = if (gris.size < paso * alto) gris.copyOf(paso * alto) else gris // A la última fila le puede faltar el hueco
-        val fuente = PlanarYUVLuminanceSource(completo, paso, alto, 0, 0, ancho, alto, false)
-        return buscar(fuente) ?: buscar(fuente.invert()) ?: buscarMejor(fuente) // El segundo, claro sobre oscuro
+        // De cerca se lee mejor a la mitad de tamaño, que se come el grano. De lejos hacen falta todos los puntos
+        val aLaMitad = if (ancho >= GRANDE) buscarEn(PlanarYUVLuminanceSource(reducir(completo, paso, ancho / 2, alto / 2), ancho / 2, alto / 2, 0, 0, ancho / 2, alto / 2, false)) else null
+        return aLaMitad ?: buscarEn(PlanarYUVLuminanceSource(completo, paso, alto, 0, 0, ancho, alto, false))
     }
+
+    /** Cada punto es la media de cuatro. */
+    private fun reducir(gris: ByteArray, paso: Int, ancho: Int, alto: Int) = ByteArray(ancho * alto) { i ->
+        val desde = i / ancho * 2 * paso + i % ancho * 2
+        (((gris[desde].toInt() and 255) + (gris[desde + 1].toInt() and 255) + (gris[desde + paso].toInt() and 255) + (gris[desde + paso + 1].toInt() and 255)) / 4).toByte()
+    }
+
+    private fun buscarEn(fuente: LuminanceSource): String? = buscar(fuente) ?: buscar(fuente.invert()) ?: buscarMejor(fuente) // El segundo, claro sobre oscuro
 
     private fun buscar(fuente: LuminanceSource): String? = try {
         lector.decodeWithState(BinaryBitmap(HybridBinarizer(fuente))).text
@@ -46,5 +55,9 @@ class LectorQr {
         lectorDeVarios.decodeMultiple(BinaryBitmap(HybridBinarizer(fuente))).firstOrNull()?.text
     } catch (_: NotFoundException) {
         null
+    }
+
+    private companion object {
+        const val GRANDE = 1_000
     }
 }

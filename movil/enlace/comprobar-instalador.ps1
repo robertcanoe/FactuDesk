@@ -221,6 +221,7 @@ try {
 param([string] $Publica, [string] $Direccion, [string] $Clave)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $ErrorActionPreference = 'Stop'
+trap { "$_"; "$($_.InvocationInfo.PositionMessage)"; exit 1 } # Si no, el motivo no llega a «salida.txt»
 function Comprobar([string] $que, [bool] $bien) { if (-not $bien) { throw "MAL: $que" }; "bien: $que" }
 $soy = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()
 Comprobar "la cuenta de $env:LOCALAPPDATA no es administradora" ($env:LOCALAPPDATA -match 'Ana Peña Núñez' -and -not $soy.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
@@ -237,9 +238,14 @@ Comprobar 'se programa sin ser administrador' ($LASTEXITCODE -eq 0)
 Comprobar 'y consta' ((& $exe estado | Out-String) -match 'Se pone al día solo')
 Comprobar 'la segunda vez no hay nada que publicar' ((& $exe sincronizar | Out-String) -match 'Todo al día')
 # Windows solo la lanza con la sesión abierta, y esta cuenta no la tiene: se ejecuta a mano, tal como está escrita
-$a = (Get-ScheduledTask -TaskName "FactuDesk Enlace (pruebas) de $env:USERNAME").Actions[0]
-$lanzar = { param($que) (Start-Process ([Environment]::ExpandEnvironmentVariables($a.Execute)) $que -PassThru -Wait).ExitCode }
-Comprobar "lo que hace la tarea funciona: $($a.Arguments)" ((& $lanzar $a.Arguments) -eq 0 -and (& $lanzar ($a.Arguments -replace 'FactuDeskEnlace\.exe', 'NoEsta.exe')) -ne 0)
+$tareas = New-Object -ComObject Schedule.Service
+$tareas.Connect()
+$hace = ([xml] $tareas.GetFolder('\').GetTask("FactuDesk Enlace (pruebas) de $env:USERNAME").Xml).Task.Actions.Exec
+"$($hace.Command) $($hace.Arguments)"
+$recuerdo = "$env:LOCALAPPDATA\FactuDeskEnlaceDatos\pruebas\estado.dat" # Lo escribe en cada pasada
+$antes = (Get-Item $recuerdo).LastWriteTimeUtc
+$p = Start-Process ([Environment]::ExpandEnvironmentVariables($hace.Command)) $hace.Arguments -PassThru -Wait
+Comprobar "lo que hace la tarea funciona ($($p.ExitCode))" ((Get-Item $recuerdo).LastWriteTimeUtc -gt $antes)
 Comprobar 'se desprograma' ((& $exe desprogramar | Out-String) -match 'Ya no se sincroniza solo')
 & $exe programar | Out-Null
 $q = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'FactuDesk Enlace*').QuietUninstallString

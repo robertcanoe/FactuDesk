@@ -71,7 +71,7 @@ El código, las pruebas, la documentación, las versiones exactas de cada biblio
 
 | Lo entregado | Sale del punto | Hecho con | Al repetirlo |
 |---|---|---|---|
-| El instalador de FactuDesk | `7c36bab` | SDK de .NET 10.0.405 | Los 254 archivos del programa, idénticos |
+| El instalador de FactuDesk | `7c36bab` | SDK de .NET 10.0.405, con `--sin-firma` | Idéntico |
 | El instalador del Enlace | `16501a0` | SDK de .NET 10.0.116 | Idéntico |
 | La app | `16501a0` | Java 21, Android 37.2 | El mismo programa y la misma firma. De 4,9 millones de bytes de código cambian 84: el compilador de Google no numera siempre igual una pieza interna |
 | Lo publicado en Cloudflare | `16501a0` | Node 24 | Idéntico |

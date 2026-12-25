@@ -159,7 +159,7 @@ Start-Process $exe "--autoprueba `"$b`" `"$Dos`""
 $despues = "$b-despues\autoprueba.txt"
 Esperar 'se instala la versión nueva y vuelve a abrirse' { (Test-Path $despues) -and ((Get-Content $despues -Raw) -match 'CORRECTO|MAL') } 240
 Get-Content $despues
-Comprobar 'la versión nueva funciona' ((Get-Content $despues -Raw) -match '1\.0\.1' -and (Get-Content $despues -Raw) -match 'CORRECTO')
+Comprobar 'la versión nueva funciona' ((Get-Content $despues -Raw) -match '9\.9\.9' -and (Get-Content $despues -Raw) -match 'CORRECTO')
 Comprobar 'actualizar conserva la marca de instalación' ((Get-Content $marca) -eq $antes)
 
 Write-Host '── Instalar encima con el instalador'

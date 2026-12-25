@@ -255,6 +255,7 @@ def con_la_camara(p: Pantalla):
     adb("emu", "virtualscene-image", "wall", str(pathlib.Path(__file__).with_name("codigo-de-prueba.png").resolve()))
     shell(f"locksettings set-pin {PIN}")
     p.tocar("Conectar con el ordenador")
+    p.tocar("Leer el código")
     p.tocar("While using the app")  # Lo pregunta Android, en el idioma del emulador
     time.sleep(5)
     p.foto("camara-antes")

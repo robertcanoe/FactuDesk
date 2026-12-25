@@ -121,7 +121,11 @@ for (const crear of [bancoNode, bancoCloudflare]) {
       assert.equal((await c.pedir('DELETE', `/v1/dispositivos/${segundo.id}`, { credencial: movil })).status, 403, 'Un móvil no echa a otro');
       assert.equal((await c.pedir('DELETE', '/v1/dispositivos/yo', { credencial: segundo })).status, 204, 'Pero sí se va él');
       assert.equal(await codigoDe(await c.pedir('GET', '/v1/paquetes', { credencial: segundo })), 'DISPOSITIVO_REVOCADO');
-      await c.pedir('DELETE', `/v1/dispositivos/${movil.id}`, { credencial: ordenador });
+      const cuando = async () => {
+        await c.pedir('DELETE', `/v1/dispositivos/${movil.id}`, { credencial: ordenador });
+        return ((await (await c.pedir('GET', '/v1/dispositivos', { credencial: ordenador })).json()) as { dispositivos: { id: string; revocadoEn: string }[] }).dispositivos.find((d) => d.id === movil.id)!.revocadoEn;
+      };
+      assert.equal(await cuando(), await cuando(), 'Repetirlo no cambia cuándo se le echó');
       for (const [m, r, s] of [['GET', '/v1/paquetes', undefined], ['PUT', `/v1/operaciones/${uid()}`, sobre('x')]] as const) assert.equal(await codigoDe(await c.pedir(m, r, { credencial: movil, sobre: s })), 'DISPOSITIVO_REVOCADO');
     });
 
@@ -295,7 +299,7 @@ for (const crear of [bancoNode, bancoCloudflare]) {
         ['PUT', `/v1/paquetes/${'a'.repeat(41)}`, { credencial: ordenador, sobre: sobre('x'), cabeceras: v }, 400],
         ['PUT', '/v1/paquetes/resumen', { credencial: ordenador, sobre: sobre(new Uint8Array(500_000)), cabeceras: v }, 413],
         ['PUT', '/v1/operaciones/1', { credencial: movil, sobre: sobre('x') }, 400],
-        ['PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: sobre(new Uint8Array(8_200)) }, 413],
+        ['PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: new Uint8Array([...sobre('x').slice(0, 4), ...new Uint8Array(8_189)]) }, 413],
         ['GET', "/v1/operaciones?desde=1'%20OR%201=1", { credencial: ordenador }, 400],
         ['GET', '/v1/operaciones?limite=100000', { credencial: ordenador }, 400],
         ['GET', "/v1/documentos?despues=';DROP%20TABLE%20paquete", { credencial: ordenador }, 400],
@@ -311,6 +315,8 @@ for (const crear of [bancoNode, bancoCloudflare]) {
         ['GET', '/v1/facturas', { credencial: movil }, 404],
         ['POST', '/v1/facturas', { credencial: ordenador, json: {} }, 404],
       ];
+      const justo = new Uint8Array([...sobre('x').slice(0, 4), ...new Uint8Array(8_188)]);
+      assert.equal((await c.pedir('PUT', `/v1/operaciones/${uid()}`, { credencial: movil, sobre: justo })).status, 201, '8.192 bytes caben');
       for (const [metodo, ruta, opciones, estado] of casos) {
         const r = await c.pedir(metodo, ruta, opciones);
         assert.equal(r.status, estado, `${metodo} ${ruta.slice(0, 60)}`);
@@ -513,6 +519,15 @@ it('Un fallo se anota sin decir quién llamaba ni con qué credencial', async (t
   assert.deepEqual(anotado.mock.calls.map((x) => x.arguments), [['Error interno:', 'se ha roto']]);
   const dicho = (await r.text()) + JSON.stringify([...r.headers]);
   for (const no of ['se ha roto', yo.id, yo.secreto, '203.0.113.9']) assert.ok(!dicho.includes(no), no);
+});
+
+it('El freno no guarda direcciones sin fin: con más de cinco mil, olvida las primeras', () => {
+  const freno = new Limitador(1);
+  freno.anotarFallo('la primera', 0);
+  assert.ok(freno.espera('la primera', 1) > 0);
+  for (let i = 0; i < 5_000; i++) freno.anotarFallo(`otra ${i}`, 0);
+  assert.equal(freno.espera('la primera', 1), 0);
+  assert.ok(freno.espera('otra 4999', 1) > 0);
 });
 
 it('Una clave de instalación corta no sirve: es como si no hubiera ninguna', async () => {

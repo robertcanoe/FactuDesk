@@ -6,6 +6,7 @@ Uso: comprobar_apk.py app.apk [--ensayo]      «--ensayo» es para la que se pru
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -22,7 +23,7 @@ HERRAMIENTAS = max(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterd
 
 
 def usar(programa: str, *args: str) -> str:
-    r = subprocess.run([HERRAMIENTAS / programa, *args], capture_output=True, text=True)
+    r = subprocess.run([shutil.which(programa, path=str(HERRAMIENTAS)), *args], capture_output=True, text=True, encoding="utf-8")  # En Windows se llaman aapt2.exe y apksigner.bat
     if r.returncode:
         sys.exit(f"{programa}: {r.stdout[-500:]}{r.stderr[-500:]}")
     return r.stdout

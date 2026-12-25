@@ -188,6 +188,41 @@ jobs:
           path: movil/android/app/build/capturas
           retention-days: 5
 
+  # Las órdenes de docs/INSTALACION.md §4, en un Windows en el que no hay nada de Android: el usuario tendrá uno, y tiene que poder crear la app en él
+  android-en-windows:
+    name: App creada en Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: movil/android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Las herramientas de Android, recién descomprimidas, y una firma de usar y tirar
+        run: |
+          $sdk = "$env:RUNNER_TEMP\android"
+          New-Item "$sdk\cmdline-tools" -ItemType Directory | Out-Null
+          Copy-Item (Get-ChildItem "$env:ANDROID_HOME\cmdline-tools" | Select-Object -Last 1).FullName "$sdk\cmdline-tools\latest" -Recurse
+          "ANDROID_HOME=$sdk", "ANDROID_SDK_ROOT=$sdk" >> $env:GITHUB_ENV
+          1..20 | ForEach-Object { 'y' } | & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "--sdk_root=$sdk" --licenses | Select-Object -Last 1
+          $firma = "$env:RUNNER_TEMP/firma" -replace '\\', '/'
+          New-Item $firma -ItemType Directory | Out-Null
+          keytool -genkeypair -keystore "$firma/ensayo.jks" -storepass ensayo-ensayo -alias ensayo -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ensayo
+          Set-Content "$firma/firma.properties" "almacen=$firma/ensayo.jks", 'alias=ensayo', 'clave=ensayo-ensayo'
+      # Tampoco se publica
+      - name: La versión final, firmada
+        run: |
+          $env:FACTUDESK_FIRMA = "$env:RUNNER_TEMP\firma\firma.properties"
+          .\gradlew.bat --console=plain :app:assembleRelease
+          if ($LASTEXITCODE) { exit 1 }
+          python comprobar_apk.py app\build\outputs\apk\release\app-release.apk
+          if ($LASTEXITCODE) { exit 1 }
+
   camara:
     name: La cámara lee el código
     runs-on: ubuntu-latest

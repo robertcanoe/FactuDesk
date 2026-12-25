@@ -57,7 +57,7 @@ fun PantallaCobrosDelMovil(cartera: Cartera, hoy: LocalDate, mando: Mando) {
 private fun Duda(a: Apunte, cartera: Cartera, mando: Mando) {
     val f = cartera.factura(a.orden.factura.uid)
     val nueva = a.facturaNueva?.let { cartera.factura(it.uid) }
-    fun contestar(apuntarlo: Boolean) = mando.hacer { mando.sesion.responder(a.uid, apuntarlo) }
+    fun contestar(apuntarlo: Boolean) = mando.hacer { mando.sesion.responder(a, apuntarlo) }
     Tarjeta {
         Etiqueta("Por revisar", Iconos.Aviso, Tema.colores.ojo)
         Text("${a.orden.importe.texto} · ${a.orden.factura.numero}", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
@@ -75,7 +75,7 @@ private fun Duda(a: Apunte, cartera: Cartera, mando: Mando) {
         }
         Text(explicacion, Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (nueva != null) BotonGrande("Sí, en la ${nueva.numero}", { mando.hacer { mando.sesion.pasarA(nueva, a.orden) } })
+            if (nueva != null) BotonGrande("Sí, en la ${nueva.numero}", { mando.hacer { mando.sesion.pasarA(nueva, a) } })
             // La respuesta más probable, primero: casi siempre es el mismo cobro apuntado en los dos sitios
             if (nueva == null && (cobrada || a.motivo == Motivo.POSIBLE_REPETIDO || si == null)) {
                 BotonGrande(no, { contestar(false) })

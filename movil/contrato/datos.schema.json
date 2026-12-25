@@ -886,6 +886,13 @@
                       "DESCARTAR",
                       null
                     ]
+                  },
+                  "pregunta": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
                   }
                 },
                 "required": [
@@ -995,6 +1002,13 @@
             "DESCARTAR",
             null
           ]
+        },
+        "pregunta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
         }
       },
       "required": [

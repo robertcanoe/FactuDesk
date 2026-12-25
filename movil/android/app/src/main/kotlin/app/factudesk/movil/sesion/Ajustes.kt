@@ -52,14 +52,19 @@ data class Aviso(val motivo: Motivo, val sinEnviar: Int = 0) {
         DESCONECTADO("Este móvil ya no está conectado y se han borrado sus datos."),
         OTRO_ORDENADOR("Hay un ordenador nuevo en lugar del anterior. Conecta el móvil con él y le llegarán los cobros que apuntaste aquí."),
         CLAVE_PERDIDA("Se ha quitado el bloqueo de pantalla del teléfono, y Android ha destruido la clave que protegía tus datos. Conéctalo de nuevo."),
+
+        /** Lo mismo, con algo que aún puede llegar. */
+        CLAVE_PERDIDA_ENVIANDO(CLAVE_PERDIDA.texto),
     }
 
     val texto: String
         get() {
             if (sinEnviar == 0) return motivo.texto
             val cuanto = if (sinEnviar == 1) "Lo último que apuntaste" else "Lo último que apuntaste ($sinEnviar cambios)"
-            // Al desconectarlo se conserva cerrado. Si la clave ya no existe, no lo puede leer nadie
-            return motivo.texto + if (motivo == Motivo.CLAVE_PERDIDA) " $cuanto no había llegado al ordenador y se ha perdido: repasa tus cobros en FactuDesk."
-            else " $cuanto no había llegado al ordenador. Se guarda aquí, cerrado, y se enviará si vuelves a conectar este móvil."
+            return motivo.texto + when (motivo) {
+                Motivo.CLAVE_PERDIDA -> " $cuanto no había llegado al ordenador y se ha perdido: repasa tus cobros en FactuDesk."
+                Motivo.CLAVE_PERDIDA_ENVIANDO -> " $cuanto todavía no ha salido del móvil. Va cerrado y saldrá solo en cuanto haya conexión: hasta entonces no desinstales la app."
+                else -> " $cuanto no había llegado al ordenador. Se guarda aquí, cerrado, y se enviará si vuelves a conectar este móvil."
+            }
         }
 }

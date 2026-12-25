@@ -1,5 +1,6 @@
 package app.factudesk.movil.datos.almacen
 
+import app.factudesk.movil.datos.cifrado.sha256
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -11,11 +12,17 @@ import java.time.Instant
 class OrdenGuardada(val uid: String, val numero: Long, val estado: Estado, val sobre: ByteArray, val desde: Instant) {
     val porEnviar get() = estado == Estado.PENDIENTE || estado == Estado.APARTADA
 
+    /** No consta que haya llegado al ordenador. Si estaba solo en el servidor, puede que tampoco esté ya allí. */
+    val sinConfirmar get() = porEnviar || estado == Estado.ENVIADA
+
     enum class Estado {
         PENDIENTE,
 
         /** El servidor la tiene. El ordenador aún no ha contestado. */
         ENVIADA,
+
+        /** El ordenador ha dicho qué ha hecho con ella. */
+        CONFIRMADA,
 
         /** El ordenador la descartó. Se conserva para enseñarla, pero no se vuelve a enviar nunca. */
         CERRADA,
@@ -24,6 +31,12 @@ class OrdenGuardada(val uid: String, val numero: Long, val estado: Estado, val s
         APARTADA,
     }
 }
+
+/** Un paquete tal como llegó, cerrado. [archivo] es su nombre en el teléfono. */
+class PaqueteGuardado(val archivo: String, val version: Int, val suma: String, val sobre: ByteArray)
+
+/** La última foto que se dio por buena, y los archivos que la forman. */
+class Vigente(val version: Int, val generadaEn: Instant, val archivos: Set<String>)
 
 /**
  * Los archivos de la app. Los sobres se guardan tal como llegaron, cifrados: aquí no se escribe nunca un dato que se pueda leer.
@@ -36,27 +49,54 @@ class Almacen(private val raiz: File) {
 
     // ── Lo que publica el ordenador ─────────────────────────────────────────
 
+    /**
+     * Dos con el mismo número y distinto contenido son dos archivos: quien lleve el servidor no puede pisar uno bueno. De cada nombre quedan el de la
+     * última foto buena y los últimos en llegar, así que tampoco puede llenar el teléfono.
+     */
     @Synchronized
-    fun guardarPaquete(nombre: String, version: Int, sobre: ByteArray) = escribir(File(paquetes, "$nombre.$version"), sobre)
+    fun guardarPaquete(nombre: String, version: Int, sobre: ByteArray) {
+        escribir(File(paquetes, archivoDe(nombre, version, sobre.sha256())), sobre)
+        val vigentes = vigente()?.archivos.orEmpty()
+        archivos(nombre).filter { it !in vigentes }.sortedWith(compareByDescending<String> { File(paquetes, it).lastModified() }.thenByDescending(::versionDe)).drop(ULTIMOS).forEach { File(paquetes, it).delete() }
+    }
 
+    /** Nulo si no está, o si se ha estropeado en el teléfono. */
     @Synchronized
-    fun paquete(nombre: String, version: Int): ByteArray? = File(paquetes, "$nombre.$version").leer()
+    fun paquete(nombre: String, version: Int, suma: String): PaqueteGuardado? =
+        listOf(archivoDe(nombre, version, suma), "$nombre.$version").firstNotNullOfOrNull { a -> guardado(a)?.takeIf { it.suma == suma } } // El segundo nombre es el que les ponía la 0.9.1
 
+    /** Todos los que hay con ese nombre, por su número: primero el más alto. */
     @Synchronized
-    fun versiones(nombre: String): List<Int> = paquetes.nombres().filter { it.substringBeforeLast('.') == nombre }.mapNotNull { it.substringAfterLast('.').toIntOrNull() }.sortedDescending()
+    fun paquetes(nombre: String): List<PaqueteGuardado> = archivos(nombre).sortedByDescending(::versionDe).mapNotNull(::guardado)
 
-    /** Se queda solo con los paquetes que forman la foto que se está viendo, y con los que han llegado después, que pueden ser parte de la siguiente. */
+    /** La última foto que se dio por buena. No lleva ningún dato: su número, su momento y nombres de archivos. */
     @Synchronized
-    fun conservar(resumen: String, vigentes: Map<String, Int>) {
-        val descargado = File(paquetes, "$resumen.${vigentes.getValue(resumen)}").lastModified()
-        val forman = vigentes.mapTo(HashSet()) { (nombre, version) -> "$nombre.$version" }
+    fun vigente(): Vigente? {
+        val lineas = File(raiz, VIGENTE).leer()?.decodeToString()?.lines() ?: return null
+        return Vigente(lineas[0].toInt(), Instant.parse(lineas[1]), lineas.drop(2).toSet())
+    }
+
+    /** Se queda solo con los paquetes que forman esta foto, y con los que han llegado después, que pueden ser parte de la siguiente. */
+    @Synchronized
+    fun conservar(resumen: String, foto: Vigente) {
+        escribir(File(raiz, VIGENTE), (listOf(foto.version, foto.generadaEn) + foto.archivos).joinToString("\n").encodeToByteArray())
+        val descargado = File(paquetes, foto.archivos.first { it.substringBefore('.') == resumen }).lastModified()
+        val versiones = foto.archivos.associate { it.substringBefore('.') to versionDe(it) }
         for (archivo in paquetes.nombres()) {
             val cuando = File(paquetes, archivo).lastModified()
             // En Android 9 las fechas no llevan milésimas: si empatan, decide la versión
-            val esAnterior = cuando < descargado || (cuando == descargado && (archivo.substringAfterLast('.').toIntOrNull() ?: 0) < (vigentes[archivo.substringBeforeLast('.')] ?: 0))
-            if (archivo !in forman && esAnterior) File(paquetes, archivo).delete()
+            val esAnterior = cuando < descargado || (cuando == descargado && versionDe(archivo) < (versiones[archivo.substringBefore('.')] ?: 0))
+            if (archivo !in foto.archivos && esAnterior) File(paquetes, archivo).delete()
         }
     }
+
+    private fun archivoDe(nombre: String, version: Int, suma: String) = "$nombre.$version.${suma.take(16)}"
+
+    private fun versionDe(archivo: String) = archivo.split('.').getOrNull(1)?.toIntOrNull() ?: 0
+
+    private fun archivos(nombre: String) = paquetes.nombres().filter { it.substringBefore('.') == nombre }
+
+    private fun guardado(archivo: String): PaqueteGuardado? = File(paquetes, archivo).leer()?.let { PaqueteGuardado(archivo, versionDe(archivo), it.sha256(), it) }
 
     // ── Los PDF ─────────────────────────────────────────────────────────────
 
@@ -93,6 +133,8 @@ class Almacen(private val raiz: File) {
 
     /** Cuántas no han llegado a su ordenador. Se sabe sin poder leerlas. */
     fun sinEnviar(): Int = ordenes().count { it.porEnviar }
+
+    fun cuantas(estado: OrdenGuardada.Estado): Int = ordenes().count { it.estado == estado }
 
     @Synchronized
     fun cambiarOrden(o: OrdenGuardada, estado: OrdenGuardada.Estado, ahora: Instant) {
@@ -132,6 +174,7 @@ class Almacen(private val raiz: File) {
     /** Lo descargado, pero no los cobros apuntados. */
     @Synchronized
     fun borrarDescargado() {
+        File(raiz, VIGENTE).delete()
         paquetes.deleteRecursively()
         documentos.deleteRecursively()
     }
@@ -174,6 +217,10 @@ class Almacen(private val raiz: File) {
 
     private companion object {
         const val TEMPORAL = ".tmp"
+        const val VIGENTE = "vigente"
+
+        /** Un viaje puede cruzarse con una publicación: hacen falta el de antes y el de después. Lo demás es margen. */
+        const val ULTIMOS = 4
         val ORDEN = Regex("""(\d{1,18})-([0-9a-f-]{36})\.([A-Z]+)""")
     }
 }

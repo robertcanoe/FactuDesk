@@ -15,6 +15,7 @@ cd movil/android                    # Hacen falta Java 21, el SDK de Android y N
 ./gradlew :app:installDebug         # En un móvil o un emulador conectado. Se instala aparte, como «app.factudesk.movil.pruebas»
 ./gradlew :app:connectedDebugAndroidTest                      # Claves, PDF y archivos, con un emulador en marcha: ./emulador.sh preparar 36 y después arrancar 36
 ./probar_instalada.py app.apk --fotos carpeta                 # Usa desde fuera la versión final instalada
+./probar_instalada.py app.apk --fotos carpeta --camara        # Lee un código con la cámara. El emulador, arrancado con CAMARA=virtualscene
 ../punta-a-punta.sh                 # FactuDesk 1.0 → Enlace → servidor → app, y vuelta. Con un APK de ensayo, instalado en el emulador
 ```
 

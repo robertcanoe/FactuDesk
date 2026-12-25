@@ -37,6 +37,7 @@ import app.factudesk.movil.dominio.Formato
 import app.factudesk.movil.sesion.Aspecto
 import app.factudesk.movil.sesion.Bloqueo
 import app.factudesk.movil.sesion.EstadoSesion
+import app.factudesk.movil.sesion.Sesion
 import app.factudesk.movil.ui.Destino
 import app.factudesk.movil.ui.Mando
 import app.factudesk.movil.ui.comunes.Barra
@@ -51,6 +52,7 @@ import app.factudesk.movil.ui.comunes.Tarjeta
 import app.factudesk.movil.ui.comunes.Titulo
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private val PREGUNTAS = listOf(
@@ -101,7 +103,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
                 for ((pregunta, respuesta) in PREGUNTAS) Pregunta(pregunta, respuesta)
                 Pregunta("Privacidad", PRIVACIDAD)
             }
-            BorrarDatos(e.esEjemplo, mando.sesion.sinEnviar()) { mando.ambito.launch { mando.sesion.borrarEsteMovil() } }
+            BorrarDatos(e.esEjemplo, mando.sesion, mando.ambito)
             TextButton({ licencias = true }, Modifier.fillMaxWidth()) { Text("FactuDesk Mobile ${BuildConfig.VERSION_NAME} · Licencias") }
         }
     }
@@ -110,7 +112,7 @@ fun PantallaAjustes(e: EstadoSesion.Abierta, mando: Mando) {
 
 /** El botón para dejarlo todo como antes de conectar, con su pregunta. */
 @Composable
-fun BorrarDatos(esEjemplo: Boolean, sinEnviar: Int, borrar: () -> Unit) {
+fun BorrarDatos(esEjemplo: Boolean, sesion: Sesion, ambito: CoroutineScope) {
     var preguntando by rememberSaveable { mutableStateOf(false) }
     BotonSecundario(if (esEjemplo) "Salir de los datos de ejemplo" else "Borrar los datos de este móvil", { preguntando = true }, icono = Iconos.Borrar)
     if (preguntando) AlertDialog(
@@ -118,14 +120,17 @@ fun BorrarDatos(esEjemplo: Boolean, sinEnviar: Int, borrar: () -> Unit) {
         {
             TextButton({
                 preguntando = false
-                borrar()
+                ambito.launch { sesion.borrarEsteMovil() }
             }) { Text(if (esEjemplo) "Salir" else "Borrar") }
         },
         dismissButton = { TextButton({ preguntando = false }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,
         text = {
+            val (sinEnviar, apartados) = remember { sesion.sinEnviar() to sesion.apartados() }
             Text(
                 if (esEjemplo) "Se borrará lo que hayas apuntado en los datos de ejemplo."
-                else "Este móvil se desconectará y se borrarán sus datos. En el ordenador no cambia nada." + if (sinEnviar > 0) " Ojo: ${Formato.plural(sinEnviar, "cambio que apuntaste aún no ha salido del móvil y se perderá", "cambios que apuntaste aún no han salido del móvil y se perderán")}." else "",
+                else "Este móvil se desconectará y se borrarán sus datos. En el ordenador no cambia nada." +
+                    (if (sinEnviar > 0) " Ojo: ${Formato.plural(sinEnviar, "cambio que apuntaste aún no ha salido del móvil y se perderá", "cambios que apuntaste aún no han salido del móvil y se perderán")}." else "") +
+                    if (apartados > 0) " Se borrarán también ${Formato.plural(apartados, "cambio que hiciste con tus datos reales y que espera a que vuelvas a conectar con ellos", "cambios que hiciste con tus datos reales y que esperan a que vuelvas a conectar con ellos")}." else "",
             )
         },
     )

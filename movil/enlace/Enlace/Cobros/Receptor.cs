@@ -33,8 +33,7 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
                 break;
             case TipoOperacion.Cobro:
                 // Si la orden de deshacerlo llegó antes que él, no se llega a apuntar
-                var retirado = estado.Operaciones.Any(a => a.Operacion is { Tipo: TipoOperacion.AnularCobro } x && x.Sobre == o.Uid);
-                estado.Operaciones.Add(retirado ? nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada } : Cobrar(nueva));
+                estado.Operaciones.Add(Deshecha(o.Uid) ? nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.Retirada } : Cobrar(nueva));
                 break;
             case TipoOperacion.AnularCobro:
                 estado.Operaciones.Add(nueva);
@@ -44,8 +43,9 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
             case TipoOperacion.Resolver when estado.Buscar(o.Sobre) is { Operacion.Tipo: TipoOperacion.Cobro } duda && o.Decision is not null:
                 estado.Operaciones.Add(nueva);
                 if (duda.Estado != EstadoOperacion.PorRevisar) break; // Ya se contestó desde otro móvil
+                if (o.Pregunta is { } cual && cual != duda.En) break; // Contesta a otra pregunta: el móvil enseñará la de ahora
                 if (o.Decision == DecisionMovil.Descartar) Retirar(duda);
-                else estado.Cambiar(Cobrar(duda with { Aceptadas = [.. duda.Aceptadas, .. duda.Motivo is { } m ? new[] { m } : []] }));
+                else estado.Cambiar(Cobrar(duda, aceptada: duda.Motivo));
                 break;
             default:
                 estado.Operaciones.Add(nueva with { Estado = EstadoOperacion.Descartada, Motivo = MotivoOperacion.NoValida });
@@ -61,30 +61,44 @@ internal sealed class Receptor(IBaseDatos bd, IReloj reloj, Estado estado, Edici
     public int Reponer()
     {
         var cobros = estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.Cobro).ToList();
-        var (anulados, faltan, yaSePueden) = bd.Leer(s => (
+        var (anulados, vuelven, faltan, yaSePueden) = bd.Leer(s => (
             // Alguien lo ha anulado en FactuDesk. Hay que recordarlo: si después se restaura una copia, no puede volver
             cobros.Where(a => a.Estado == EstadoOperacion.Aplicada && EnFactuDesk(s, a.Operacion) is { Anulado: true }).ToList(),
+            // Y al revés: se había anulado allí, y se ha restaurado una copia en la que cuenta. Lo que se deshizo desde el móvil se vuelve a deshacer
+            cobros.Where(a => a is { Estado: EstadoOperacion.Descartada, Motivo: MotivoOperacion.Retirada } && !Deshecha(a.Operacion.Uid) && EnFactuDesk(s, a.Operacion) is { Anulado: false }).ToList(),
             cobros.Where(a => a.Estado == EstadoOperacion.Aplicada && !s.Cobros.Existe(a.Operacion.Uid)).ToList(),
             // Su factura no estaba, y ahora sí: se restauró una copia que no era, y después la buena
             cobros.Where(a => a is { Estado: EstadoOperacion.PorRevisar, Motivo: MotivoOperacion.FacturaNoCobrable } && Cobrable(s, a.Operacion) is not null).ToList()));
         foreach (var a in anulados) Retirar(a);
+        foreach (var a in vuelven) estado.Cambiar(a with { Estado = EstadoOperacion.Aplicada, Motivo = null, En = reloj.Ahora });
         foreach (var a in faltan.Concat(yaSePueden)) estado.Cambiar(Cobrar(a with { Aceptadas = [] }));
-        foreach (var a in estado.Operaciones.Where(a => a.Operacion.Tipo == TipoOperacion.AnularCobro)) Deshacer(a.Operacion);
+        foreach (var a in estado.Operaciones.Where(EsDeshacer)) Deshacer(a.Operacion);
         return faltan.Count;
     }
+
+    /// <summary>Una orden de deshacer que se cumple. Las descartadas no: eran de otra edición, o no se entendían.</summary>
+    private static bool EsDeshacer(Apuntada a) => a is { Operacion.Tipo: TipoOperacion.AnularCobro, Estado: not EstadoOperacion.Descartada };
+
+    private bool Deshecha(Guid cobro) => estado.Operaciones.Any(a => EsDeshacer(a) && a.Operacion.Sobre == cobro);
 
     private static FacturaResumen? Cobrable(ISesion s, Operacion o) =>
         o is { Factura: { } uid, Numero: { } numero, FechaFactura: { } emitida } && s.Facturas.PorNumero(numero, emitida.Year) is { Estado: EstadoFactura.Emitida } f && s.Facturas.Obtener(f.Id)!.Uid == uid ? f : null;
 
     private static Cobro? EnFactuDesk(ISesion s, Operacion o) => o is { Numero: { } numero, FechaFactura: { } emitida } && s.Facturas.PorNumero(numero, emitida.Year) is { } f ? s.Cobros.DeFactura(f.Id).FirstOrDefault(c => c.Uid == o.Uid) : null;
 
-    private Apuntada Cobrar(Apuntada a)
-    {
-        var (resultado, motivo) = bd.Escribir(s => Decidir(s, a));
-        return a with { Estado = resultado, Motivo = motivo, En = reloj.Ahora };
-    }
-
     /// <summary>Todo en la misma transacción: entre mirar lo que se debe y apuntarlo no se puede colar otro cobro.</summary>
+    /// <param name="aceptada">
+    /// La duda a la que se acaba de contestar que sí. Solo vale si la factura tiene los mismos cobros que al preguntar: si entretanto se ha apuntado a
+    /// mano en FactuDesk, ese «sí» lo apuntaría dos veces, y se pregunta otra vez desde el principio.
+    /// </param>
+    private Apuntada Cobrar(Apuntada a, MotivoOperacion? aceptada = null) => bd.Escribir(s =>
+    {
+        IReadOnlyList<Guid> hay = Cobrable(s, a.Operacion) is { } f ? [.. s.Cobros.DeFactura(f.Id).Where(c => !c.Anulado).Select(c => c.Uid)] : [];
+        if (aceptada is { } m) a = a with { Aceptadas = hay.ToHashSet().SetEquals(a.Vistos) ? [.. a.Aceptadas, m] : [] };
+        var (resultado, motivo) = Decidir(s, a);
+        return a with { Estado = resultado, Motivo = motivo, Vistos = resultado == EstadoOperacion.PorRevisar ? hay : [], En = reloj.Ahora };
+    });
+
     private (EstadoOperacion, MotivoOperacion?) Decidir(ISesion s, Apuntada a)
     {
         var o = a.Operacion;

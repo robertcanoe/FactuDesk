@@ -41,6 +41,9 @@ sealed interface Viaje {
 
     /** Hay otro ordenador. Se ha borrado lo descargado; los cobros apuntados se conservan para enviárselos al nuevo. */
     data object OtroOrdenador : Viaje
+
+    /** No ha podido ser ahora, pero más tarde puede que sí. */
+    val hayQueRepetirlo get() = this == SinConexion || this is MasTarde || this is LimiteDiario
 }
 
 /**
@@ -50,10 +53,14 @@ sealed interface Viaje {
 class Cartero(private val almacen: Almacen, private val reloj: Reloj) {
     private val turno = Mutex()
 
-    suspend fun viajar(buzon: Buzon): Viaje = turno.withLock {
+    suspend fun viajar(buzon: Buzon): Viaje = ir { Viaje.Hecho(enviar(buzon), traer(buzon)) }
+
+    /** Solo lleva lo que haya: quien lo pide ya no podría abrir lo que trajera. */
+    suspend fun entregar(buzon: Buzon): Viaje = ir { Viaje.Hecho(enviar(buzon), nuevos = false) }
+
+    private suspend fun ir(hacer: suspend () -> Viaje): Viaje = turno.withLock {
         try {
-            val enviadas = enviar(buzon)
-            Viaje.Hecho(enviadas, traer(buzon))
+            hacer()
         } catch (_: FalloBuzon.SinConexion) {
             Viaje.SinConexion
         } catch (e: FalloBuzon.LimiteDiario) {
@@ -90,7 +97,7 @@ class Cartero(private val almacen: Almacen, private val reloj: Reloj) {
     private suspend fun traer(buzon: Buzon): Boolean {
         var algo = false
         repeat(VUELTAS) {
-            val faltan = buzon.paquetes().filter { p -> NOMBRE.matches(p.nombre) && almacen.paquete(p.nombre, p.version)?.sha256() != p.suma }
+            val faltan = buzon.paquetes().filter { p -> NOMBRE.matches(p.nombre) && almacen.paquete(p.nombre, p.version, p.suma) == null }
             if (faltan.isEmpty()) return algo
             for (p in faltan) {
                 val d = buzon.paquete(p.nombre)

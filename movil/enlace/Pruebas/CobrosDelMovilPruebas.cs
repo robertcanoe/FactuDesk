@@ -345,6 +345,66 @@ public class CobrosDelMovilPruebas(ServidorDePrueba servidor) : IClassFixture<Se
     });
 
     [Fact]
+    public Task Un_si_a_lo_que_ya_ha_cambiado_se_vuelve_a_preguntar() => ConAsync(async (pc, m) =>
+    {
+        // Se deben 407 y han pagado 500: se pregunta
+        var id = pc.F.Factura("F-2027-0007").Id;
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "500", "2027-04-30"));
+        await ComprobarAsync(pc, m, "1193");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.SuperaLoPendiente);
+        var primera = m.Respuestas[o.Uid].En;
+
+        // Alguien lo apunta a mano en FactuDesk. El móvil, que no se ha puesto al día, contesta que sí
+        pc.F.Cobros.Registrar(new PeticionCobro(Guid.NewGuid(), id, 500, F("2027-04-30"), 1), confirmado: true);
+        pc.F.Reloj.Ahora = pc.F.Reloj.Ahora.AddMinutes(15);
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar, primera));
+        await ComprobarAsync(pc, m, "786");
+        Assert.Equal([500m], pc.F.Cobros.De(id).Select(c => c.Importe));
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.SuperaLoPendiente);
+        var segunda = m.Respuestas[o.Uid].En;
+        Assert.NotEqual(primera, segunda);
+
+        // Otra respuesta a la primera, de otro móvil o de otro toque, no contesta a esta. A la de ahora, sí
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Descartar, primera));
+        await ComprobarAsync(pc, m, "786");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.SuperaLoPendiente);
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Descartar, segunda));
+        await ComprobarAsync(pc, m, "786");
+        Responde(m, o, EstadoOperacion.Descartada, MotivoOperacion.Retirada);
+    });
+
+    [Fact]
+    public Task Dos_toques_en_si_no_contestan_a_dos_preguntas() => ConAsync(async (pc, m) =>
+    {
+        // Los mismos 300, en el ordenador y en el móvil
+        var id = pc.F.Factura("F-2027-0007").Id;
+        pc.F.Cobrar(id, "2027-04-30", "300");
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "300", "2027-04-30"));
+        await ComprobarAsync(pc, m, "893");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.SuperaLoPendiente);
+        pc.F.Reloj.Ahora = pc.F.Reloj.Ahora.AddMinutes(15);
+        for (var i = 0; i < 2; i++) await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar, m.Respuestas[o.Uid].En));
+        await ComprobarAsync(pc, m, "893");
+        Assert.Single(pc.F.Cobros.De(id));
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido); // La segunda pregunta no la ha visto nadie
+    });
+
+    [Fact]
+    public Task Es_otro_deja_de_valer_si_ya_se_ha_apuntado_a_mano() => ConAsync(async (pc, m) =>
+    {
+        // Dos pagos de 100, de verdad: uno en el ordenador y otro en el móvil
+        var id = pc.F.Factura("F-2027-0008").Id;
+        pc.F.Cobrar(id, "2027-04-30", "100");
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0008", "100", "2027-04-30"));
+        await ComprobarAsync(pc, m, "1093");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido);
+        pc.F.Cobrar(id, "2027-04-30", "100");
+        await m.EnviarAsync(MovilDePrueba.Contestar(o, DecisionMovil.Aplicar));
+        await ComprobarAsync(pc, m, "993");
+        Responde(m, o, EstadoOperacion.PorRevisar, MotivoOperacion.PosibleRepetido);
+    });
+
+    [Fact]
     public Task Lo_que_no_se_puede_leer_no_se_da_por_contestado() => ConAsync(async (pc, m) =>
     {
         var antes = PublicarPruebas.Volcar(pc.F);

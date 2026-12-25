@@ -2,6 +2,8 @@ package app.factudesk.movil.datos
 
 import app.factudesk.movil.datos.almacen.Almacen
 import app.factudesk.movil.datos.almacen.OrdenGuardada
+import app.factudesk.movil.datos.almacen.PaqueteGuardado
+import app.factudesk.movil.datos.almacen.Vigente
 import app.factudesk.movil.datos.cifrado.Claves
 import app.factudesk.movil.datos.cifrado.Uso
 import app.factudesk.movil.datos.cifrado.sha256
@@ -45,16 +47,16 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
      */
     @Synchronized
     fun abrir(): Cartera? {
-        for (version in almacen.versiones(RESUMEN)) {
-            val suma = almacen.paquete(RESUMEN, version)?.sha256() ?: continue
-            if (suma == vista?.suma) continue
-            val (nueva, paquetes) = completa(version) ?: continue
-            // Vale si avanza la versión, o la fecha que le puso el ordenador. Quien lleve el servidor no puede hacer retroceder las dos
-            if (vista?.let { version <= it.version && nueva.generadaEn <= it.foto.generadaEn } == true) continue
-            vista = Vista(version, suma, nueva)
-            almacen.conservar(RESUMEN, paquetes)
-            almacen.conservarDocumentos((nueva.facturas.mapNotNull { it.pdf } + nueva.presupuestos.mapNotNull { it.pdf }).map { it.id }.toSet())
+        for (r in almacen.paquetes(RESUMEN)) {
+            if (r.suma == vista?.suma) continue
+            val resumen = abrir(RESUMEN, r, PaqueteResumen.serializer()) ?: continue
+            if (resumen.formato != FORMATO) throw HayQueActualizarException()
+            if (!vale(r, resumen)) continue
+            val (nueva, archivos) = completa(resumen) ?: continue
+            vista = Vista(r.version, r.suma, nueva)
             try {
+                almacen.conservar(RESUMEN, Vigente(r.version, nueva.generadaEn, archivos + r.archivo))
+                almacen.conservarDocumentos((nueva.facturas.mapNotNull { it.pdf } + nueva.presupuestos.mapNotNull { it.pdf }).map { it.id }.toSet())
                 repasarOrdenes(nueva)
             } catch (_: IOException) {
                 // El teléfono no tiene sitio. No impide ver los datos, y se repasará con la próxima foto
@@ -62,6 +64,15 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
         }
         val guardadas = almacen.ordenes()
         return vista?.let { v -> Cartera(v.foto, leer(guardadas), guardadas.filter { it.estado == OrdenGuardada.Estado.CERRADA }.mapTo(HashSet()) { it.uid }) }
+    }
+
+    /**
+     * La última que se dio por buena, y las que avancen en la versión o en la fecha que les puso el ordenador. Quien lleve el servidor no puede hacer
+     * retroceder las dos, y tampoco cerrando la app y volviendo a abrirla.
+     */
+    private fun vale(r: PaqueteGuardado, resumen: PaqueteResumen): Boolean {
+        val (version, fecha) = vista?.let { it.version to it.foto.generadaEn } ?: almacen.vigente()?.let { if (r.archivo in it.archivos) null else it.version to it.generadaEn } ?: return true
+        return r.version > version || resumen.generadoEn > fecha
     }
 
     /** Todo lo que se ha apuntado en este móvil, por orden. */
@@ -94,7 +105,7 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
      * Se ha cambiado de ordenador: lo que se apuntó con la clave del anterior se cierra con la del nuevo y se vuelve a enviar. El nuevo ya tendrá
      * casi todo, por la copia de seguridad, y lo que ya tiene no lo apunta otra vez. Se puede cortar y repetir: lo ya pasado no se toca.
      * @param anterior Nulo si Android destruyó la clave con la que estaban cerradas. Entonces ya no las puede leer nadie.
-     * @return Cuántas de las que no habían llegado a salir se han perdido.
+     * @return Cuántas se han perdido de las que no consta que llegaran al ordenador.
      */
     fun heredar(anterior: Libro?): Int {
         var perdidas = 0
@@ -103,7 +114,7 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
             val orden = anterior?.leerOperacion(o)
             when {
                 orden == null -> {
-                    if (o.porEnviar) perdidas++
+                    if (o.sinConfirmar) perdidas++
                     almacen.olvidarOrden(o)
                 }
                 // Las respuestas eran a preguntas del ordenador anterior
@@ -114,11 +125,13 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
         return perdidas
     }
 
-    /** Nulo si le falta algo. Si no, la foto y los paquetes que la forman. */
-    private fun completa(version: Int): Pair<Foto, Map<String, Int>>? {
-        val resumen = abrir(RESUMEN, version, null, PaqueteResumen.serializer()) ?: return null
-        if (resumen.formato != FORMATO) throw HayQueActualizarException()
-        fun <T> uno(nombre: String, s: KSerializer<T>): T? = resumen.paquetes[nombre]?.let { abrir(nombre, it.version, it.suma, s) }
+    /** Nulo si le falta algo. Si no, la foto y los archivos que la forman, sin contar el del resumen. */
+    private fun completa(resumen: PaqueteResumen): Pair<Foto, Set<String>>? {
+        val archivos = HashSet<String>()
+        fun <T> uno(nombre: String, s: KSerializer<T>): T? = resumen.paquetes[nombre]?.let { almacen.paquete(nombre, it.version, it.suma) }?.let { p ->
+            archivos += p.archivo
+            abrir(nombre, p, s)
+        }
         fun <T> porAnios(prefijo: String, s: KSerializer<T>): List<T>? {
             val nombres = resumen.paquetes.keys.filter { it.startsWith(prefijo) }.sorted()
             return nombres.mapNotNull { uno(it, s) }.takeIf { it.size == nombres.size }
@@ -130,24 +143,18 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
             porAnios("presupuestos-", PaquetePresupuestos.serializer()) ?: return null,
             uno("cobros-movil", PaqueteCobrosMovil.serializer()) ?: return null,
         )
-        return nueva to resumen.paquetes.mapValues { it.value.version } + (RESUMEN to version)
+        return nueva to archivos
     }
 
-    /**
-     * Nulo si no está, no es el que dice el resumen o no se puede abrir. No se borra: puede ser el bueno de otro resumen, y si se ha estropeado aquí,
-     * el cartero lo vuelve a bajar.
-     */
-    private fun <T> abrir(nombre: String, version: Int, suma: String?, s: KSerializer<T>): T? {
-        val sobre = almacen.paquete(nombre, version)?.takeIf { suma == null || it.sha256() == suma } ?: return null
-        return try {
-            Empaquetado.abrir(s, claves.abrir(Uso.PAQUETES, Claves.dePaquete(nombre, version), sobre))
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: IOException) {
-            null
-        } catch (_: SerializationException) {
-            throw HayQueActualizarException()
-        }
+    /** Nulo si no se puede abrir. No se borra: si se ha estropeado aquí, el cartero lo vuelve a bajar. */
+    private fun <T> abrir(nombre: String, p: PaqueteGuardado, s: KSerializer<T>): T? = try {
+        Empaquetado.abrir(s, claves.abrir(Uso.PAQUETES, Claves.dePaquete(nombre, p.version), p.sobre))
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: IOException) {
+        null
+    } catch (_: SerializationException) {
+        throw HayQueActualizarException()
     }
 
     private fun abrirPdf(d: Documento, sobre: ByteArray): ByteArray? = try {
@@ -173,9 +180,10 @@ class Libro(private val almacen: Almacen, private val claves: Claves, private va
                 // Con la fecha del ordenador: si el reloj del móvil se adelanta, no puede hacer olvidar nada
                 Duration.between(o.desde, minOf(ahora, f.generadaEn)) > SE_RECUERDA && !o.porEnviar -> almacen.olvidarOrden(o)
                 respuesta?.estado == Respuesta.Estado.DESCARTADA -> almacen.cambiarOrden(o, OrdenGuardada.Estado.CERRADA, ahora)
+                o.estado != OrdenGuardada.Estado.ENVIADA && o.estado != OrdenGuardada.Estado.CONFIRMADA -> Unit
+                respuesta != null || o.uid in constan -> almacen.cambiarOrden(o, OrdenGuardada.Estado.CONFIRMADA, o.desde) // Desde que salió: así se cuenta el año, y si falta en una foto posterior se repite
                 // El ordenador ha publicado después de que se le enviara, y no dice nada de ella: el servidor se vació o se cambió
-                o.estado == OrdenGuardada.Estado.ENVIADA && respuesta == null && o.uid !in constan && Duration.between(o.desde, f.generadaEn) > MARGEN ->
-                    almacen.cambiarOrden(o, OrdenGuardada.Estado.PENDIENTE, ahora)
+                Duration.between(o.desde, f.generadaEn) > MARGEN -> almacen.cambiarOrden(o, OrdenGuardada.Estado.PENDIENTE, ahora)
             }
         }
     }

@@ -87,9 +87,7 @@ class CobrarTest {
     fun `Ni al marcarla como cobrada, aunque el telefono entregue los dos toques juntos`() {
         irA("Hotel Mar SA")
         app.tocar("Cobrada: ", parte = true)
-        var boton = app.onAllNodesPorTexto("Apuntar cobro").onLast().fetchSemanticsNode()
-        while (boton.config.getOrNull(SemanticsActions.OnClick) == null) boton = boton.parent!!
-        val tocar = boton.config[SemanticsActions.OnClick].action!!
+        val tocar = accion("Apuntar cobro")
         app.runOnUiThread { assertTrue(tocar() && tocar()) }
         app.esperar("Apuntado. ", parte = true)
         app.sinAviso()
@@ -102,13 +100,14 @@ class CobrarTest {
         val (vieja, nueva) = factura("F-2027-0014") to factura("F-2027-0015")
         val hoy = piezas.sesion.reloj.hoy()
         app.enPantalla { piezas.sesion.cobrar(vieja, Importe(100), hoy, 2, "En mano") }
-        val cobro = cartera.apuntes.single().orden.copy(importe = nueva.pendiente + Importe(1)) // Un céntimo de más: que lo pregunte el ordenador, y no se pierda
-        repeat(2) { app.enPantalla { piezas.sesion.pasarA(nueva, cobro) } }
+        val duda = cartera.apuntes.single().run { copy(orden = orden.copy(importe = nueva.pendiente + Importe(1))) } // Un céntimo de más: que lo pregunte el ordenador, y no se pierda
+        val cobro = duda.orden
+        repeat(2) { app.enPantalla { piezas.sesion.pasarA(nueva, duda) } }
         val guardadas = Libro(Almacen(File(piezas.carpeta, "ejemplo/movil")), OrdenadorDeEjemplo.claves(), "movil-de-ejemplo", piezas.sesion.reloj).ordenes()
-        assertEquals("Si se corta en medio, el cobro ya está a salvo", listOf("Cobrar", "Cobrar", "Responder", "Responder"), guardadas.map { it::class.simpleName })
+        assertEquals("Si se corta en medio, el cobro ya está a salvo", listOf("Cobrar", "Cobrar", "Responder"), guardadas.map { it::class.simpleName })
         val pasado = guardadas[1] as Orden.Cobrar
         assertEquals(listOf(nueva.uid, cobro.importe, hoy, 2L, "En mano"), listOf(pasado.factura.uid, pasado.importe, pasado.fecha, pasado.formaPago, pasado.nota))
-        assertEquals(listOf(cobro.uid to false, cobro.uid to false), guardadas.drop(2).map { (it as Orden.Responder).run { this.cobro to apuntar } })
+        assertEquals(cobro.uid to false, (guardadas[2] as Orden.Responder).run { this.cobro to apuntar })
     }
 
     @Test
@@ -243,6 +242,30 @@ class CobrarTest {
         app.hasta { cartera.dudas.isEmpty() && cartera.apuntes.single().estado == EstadoApunte.DESCARTADO }
         app.esperar("Deshecho o descartado")
         assertEquals("Consta un solo cobro", 1, factura("F-2027-0016").cobros.size)
+    }
+
+    @Test
+    fun `Dos toques al contestar una duda son una respuesta, y dice a que pregunta`() {
+        irA("Marta Gil Pérez")
+        app.tocar("Cobrada: ", parte = true)
+        app.tocar("Apuntar cobro")
+        app.hasta { cartera.dudas.size == 1 }
+        val pregunta = cartera.dudas.single().pregunta
+        app.sinAviso()
+        app.tocar("El ordenador tiene una duda con un cobro de ", parte = true)
+        val tocar = accion("No, me han pagado dos veces")
+        app.runOnUiThread { assertTrue(tocar() && tocar()) }
+        app.hasta { cartera.apuntes.single().estado == EstadoApunte.APUNTADO }
+        // Con dos, la segunda contestaría a la pregunta siguiente, que no ha visto nadie
+        val respuesta = Libro(Almacen(File(piezas.carpeta, "ejemplo/movil")), OrdenadorDeEjemplo.claves(), "movil-de-ejemplo", piezas.sesion.reloj).ordenes().filterIsInstance<Orden.Responder>().single()
+        assertEquals(listOf(true, pregunta), listOf(respuesta.apuntar, respuesta.pregunta))
+    }
+
+    /** Lo que hace un botón, para tocarlo dos veces sin que la pantalla cambie en medio. */
+    private fun accion(texto: String): () -> Boolean {
+        var boton = app.onAllNodesPorTexto(texto).onLast().fetchSemanticsNode()
+        while (boton.config.getOrNull(SemanticsActions.OnClick) == null) boton = boton.parent!!
+        return boton.config[SemanticsActions.OnClick].action!!
     }
 
     @Test

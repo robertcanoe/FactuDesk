@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.factudesk.movil.datos.almacen.Almacen
+import app.factudesk.movil.datos.almacen.Vigente
 import app.factudesk.movil.datos.cifrado.Claves
 import app.factudesk.movil.datos.cifrado.Uso
 import app.factudesk.movil.datos.ejemplo.OrdenadorDeEjemplo
@@ -136,11 +137,12 @@ class EnUnTelefonoTest {
     @Test
     fun elAlmacenFuncionaIgualEnLosArchivosDeAndroid() {
         val a = Almacen(File(contexto.cacheDir, "almacen-de-prueba"))
+        fun versiones() = a.paquetes("resumen").map { it.version }
         repeat(3) { a.guardarPaquete("resumen", it + 1, ByteArray(1_000)) }
         a.anadirOrden("00000000-0000-0000-0000-000000000001", ByteArray(5), Reloj.SISTEMA.ahora())
-        assertEquals(listOf(3, 2, 1), a.versiones("resumen"))
-        a.conservar("resumen", mapOf("resumen" to 3))
-        assertEquals(listOf(3), a.versiones("resumen"))
+        assertEquals(listOf(3, 2, 1), versiones())
+        a.conservar("resumen", Vigente(3, Reloj.SISTEMA.ahora(), setOf(a.paquetes("resumen").first().archivo)))
+        assertEquals(listOf(3), versiones())
         assertEquals(1, a.ordenes().size)
         a.borrarTodo()
         assertTrue(a.ordenes().isEmpty())

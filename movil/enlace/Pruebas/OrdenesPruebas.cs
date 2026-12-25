@@ -43,7 +43,14 @@ internal sealed class ConsolaDePrueba : IConsola
         return Respuestas.TryDequeue(out var r) ? r() : null;
     }
 
-    public string LeerSecreto(string pregunta) => Clave;
+    /// <summary>Lo que pasa mientras la pregunta está en la ventana.</summary>
+    public Action? AlPedirSecreto { get; set; }
+
+    public string LeerSecreto(string pregunta)
+    {
+        AlPedirSecreto?.Invoke();
+        return Clave;
+    }
 
     public void Copiar(string texto) => Copiado = texto;
 
@@ -220,7 +227,7 @@ public class OrdenesPruebas(ServidorDePrueba servidor) : IClassFixture<ServidorD
     {
         using var p = new Puesto().Con("FactuDeskPruebasDatos");
         p.Consola.Clave = "una clave equivocada, pero igual de larga";
-        Assert.Contains("El servidor no reconoce la clave", (await p.ActivarAsync(servidor)).Texto, StringComparison.Ordinal);
+        Assert.Contains("El servidor no reconoce la clave de instalación", (await p.ActivarAsync(servidor)).Texto, StringComparison.Ordinal);
         Assert.Contains("No conozco la orden «facturar»", (await p.OrdenAsync("facturar")).Texto, StringComparison.Ordinal);
         Assert.Contains("No entiendo «--todo»", (await p.OrdenAsync("sincronizar", "--todo")).Texto, StringComparison.Ordinal);
         p.Consola.Responde = false;

@@ -12,8 +12,11 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
     private static readonly Uri Panel = new("https://dash.cloudflare.com/?to=/:account/workers-and-pages");
     private readonly IConsola _consola = entorno.Consola;
 
-    /// <summary>Lo que recordaba el Enlace no se puede leer, así que en el servidor consta un ordenador que ya no es nadie.</summary>
+    /// <summary>Lo que recordaba el Enlace no se puede leer.</summary>
     private bool _ilegible;
+
+    /// <summary>En el servidor puede constar un ordenador que ya no es nadie. Hay que pedir que se sustituya.</summary>
+    private bool _sustituir;
 
     /// <returns>Cero si ha quedado conectado.</returns>
     public async Task<int> AbrirAsync(string? pedida, CancellationToken ct)
@@ -22,6 +25,15 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
         _consola.Escribir();
         if (Elegir(pedida) is not { } edicion) return 1;
         if (!Activado(edicion) && !await EstrenarAsync(edicion, ct).ConfigureAwait(false)) return 1;
+        // Si la tarea programada lleva días sin poder, aquí se ve por qué
+        while (await ordenes.IntentarAsync(new Opciones("sincronizar", Edicion: edicion), ct).ConfigureAwait(false) is { } fallo)
+        {
+            _consola.Escribir(ordenes.Explicar(fallo));
+            if (fallo is not ServidorException { YaNoNosConoce: true } || !_consola.Confirmar("¿Quieres volver a conectar este ordenador?")) break;
+            _sustituir = true;
+            if (!await EstrenarAsync(edicion, ct).ConfigureAwait(false)) return 1;
+        }
+
         return await MenuAsync(edicion, ct).ConfigureAwait(false);
     }
 
@@ -56,7 +68,7 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
         catch (EnlaceException e)
         {
             if (!_ilegible) _consola.Escribir(e.Message);
-            _ilegible = true;
+            _ilegible = _sustituir = true;
             return false;
         }
     }
@@ -121,7 +133,7 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
     private async Task<bool> ActivarAsync(Uri direccion, string edicion, CancellationToken ct)
     {
         var clave = Credencial.AlAzar(32);
-        var pedido = new Opciones("activar", direccion.AbsoluteUri, edicion, Sustituir: _ilegible) { Clave = clave };
+        var pedido = new Opciones("activar", direccion.AbsoluteUri, edicion, Sustituir: _sustituir) { Clave = clave };
         _consola.Copiar(clave);
         _consola.Abrir(Panel);
         while (_consola.Leer("Cuando la hayas puesto, pulsa Intro.") is not null)
@@ -130,7 +142,7 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
             {
                 case null:
                     return true;
-                case ServidorException { Codigo: "CREDENCIAL_NO_VALIDA" or "SIN_PREPARAR" }:
+                case ServidorException { Codigo: ServidorException.ClaveNoValida or "SIN_PREPARAR" }:
                     _consola.Copiar(clave);
                     _consola.Escribir("El servidor aún no conoce esa clave. Mira que esté pegada entera y que hayas pulsado «Deploy»; a veces tarda un minuto. La he vuelto a copiar, por si acaso.");
                     break;
@@ -160,7 +172,6 @@ internal sealed class Asistente(Ordenes ordenes, EntornoEnlace entorno)
 
     private async Task<int> MenuAsync(string edicion, CancellationToken ct)
     {
-        await HacerAsync("sincronizar", edicion, ct).ConfigureAwait(false); // Si la tarea programada lleva días sin poder, aquí se ve por qué
         while (true)
         {
             _consola.Escribir();

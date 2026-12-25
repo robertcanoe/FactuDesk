@@ -1,5 +1,7 @@
 package app.factudesk.movil.dominio
 
+import java.time.Instant
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -78,6 +80,70 @@ class CobrosTest {
         // El ordenador leyó el «sí» y sigue sin poder: vuelve a ser una duda
         val leida = duda + ("si" to respuesta(Respuesta.Estado.APLICADA))
         assertEquals(1, Cartera(foto(f, respuestas = leida), listOf(o, si)).dudas.size)
+    }
+
+    @Test
+    fun `Una respuesta solo vale para la pregunta que se hizo`() {
+        val o = cobrar("x", f, "407")
+        val ahora = respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.POSIBLE_REPETIDO)
+        fun con(pregunta: Instant) = Cartera(foto(f, respuestas = mapOf("x" to ahora)), listOf(o, Orden.Responder("si", AHORA, "x", apuntar = true, pregunta))).apuntes.single()
+        assertEquals(EstadoApunte.POR_LLEGAR, con(ahora.en).estado)
+        // Era de una anterior: entretanto el ordenador ha preguntado otra cosa, y hay que enseñarla
+        assertEquals(EstadoApunte.DUDA to ahora.en, con(ahora.en.minusSeconds(900)).let { it.estado to it.pregunta })
+    }
+
+    @Test
+    fun `De una factura no se cobra dos veces lo mismo, tampoco en lo cobrado del mes`() {
+        fun abril(porLlegar: String, vararg ordenes: Orden, respuestas: Map<String, Respuesta> = emptyMap()): Importe {
+            val cobrada = factura("F-2027-0007", "407", cobros = listOf(cobro("pc", "300", "2027-04-30")))
+            val anio = ResumenAnual.vacio(2027).copy(cobrado = List(12) { if (it == 3) euros("300") else Importe.CERO })
+            return Cartera(foto(cobrada, respuestas = respuestas, anios = listOf(anio)), listOf(cobrar("x", cobrada, porLlegar)) + ordenes).cobradoPorMeses(2027)[3]
+        }
+        assertEquals(euros("400"), abril("100"))
+        assertEquals("Los 300 están en los dos sitios: el ordenador preguntará", euros("407"), abril("300"))
+        // Si ya se ha contestado que se apunte de todas formas, contará entero
+        val duda = mapOf("x" to respuesta(Respuesta.Estado.POR_REVISAR, Respuesta.Motivo.SUPERA_LO_PENDIENTE))
+        assertEquals(euros("600"), abril("300", Orden.Responder("si", AHORA, "x", apuntar = true), respuestas = duda))
+    }
+
+    /** Un ordenador de juguete, escrito aparte. Lo que enseña el móvil antes de que llegue nada tiene que ser lo que habrá cuando todo haya llegado. */
+    @Test
+    fun `Lo que se ve con cobros y anulaciones por llegar es lo que acaba habiendo`() {
+        for (semilla in 1..2_000) {
+            val azar = Random(semilla)
+            val aPagar = azar.nextLong(100, 1_000)
+            val cobros = mutableListOf<Cobro>()
+            val ordenes = mutableListOf<Orden>()
+            val respuestas = HashMap<String, Respuesta>()
+            fun validos() = cobros.filter { !it.anulado }
+            fun cartera(): Cartera {
+                val anio = ResumenAnual.vacio(2027).copy(cobrado = List(12) { m -> validos().filter { it.fecha.monthValue == m + 1 }.sumar { it.importe } })
+                val enOrdenador = factura("A", "1").copy(aPagar = Importe(aPagar), total = Importe(aPagar), cobros = cobros.toList(), cobrado = validos().sumar { it.importe })
+                return Cartera(foto(enOrdenador, respuestas = respuestas, anios = listOf(anio)), ordenes)
+            }
+
+            fun recoger(cuantas: Int) = ordenes.take(cuantas).filter { it.uid !in respuestas }.forEach { o ->
+                respuestas[o.uid] = respuesta(Respuesta.Estado.APLICADA)
+                when (o) {
+                    is Orden.Cobrar -> cobros += Cobro(o.uid, ClaseCobro.COBRO, o.fecha, o.importe, null, null, anulado = false, motivoAnulacion = null, delMovil = true)
+                    is Orden.Deshacer -> cobros.replaceAll { if (it.uid == o.cobro) it.copy(anulado = true) else it }.also { respuestas[o.cobro] = respuesta(Respuesta.Estado.DESCARTADA, Respuesta.Motivo.RETIRADA) }
+                    is Orden.Responder -> Unit
+                }
+            }
+            repeat(azar.nextInt(1, 14)) { n ->
+                val c = cartera()
+                val x = c.facturas.single()
+                when (azar.nextInt(4)) {
+                    0, 1 -> if (x.pendiente.esPositivo) ordenes += cobrar("m$n", x, "1", listOf("2027-03-31", "2027-04-30").random(azar)).copy(importe = Importe(azar.nextLong(1, x.pendiente.centimos + 1)))
+                    2 -> c.apuntes.filter { it.estado == EstadoApunte.APUNTADO || it.estado == EstadoApunte.POR_LLEGAR }.randomOrNull(azar)?.let { ordenes += Orden.Deshacer("d$n", AHORA, it.uid, it.orden.factura) }
+                    3 -> recoger(azar.nextInt(ordenes.size + 1))
+                }
+            }
+            val antes = cartera()
+            recoger(ordenes.size)
+            assertEquals("Semilla $semilla", cartera().run { pendiente to cobradoPorMeses(2027) }, antes.run { pendiente to cobradoPorMeses(2027) })
+            assertEquals("Semilla $semilla", 0, cartera().porLlegar + cartera().deshaciendo.size)
+        }
     }
 
     @Test

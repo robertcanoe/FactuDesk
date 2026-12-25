@@ -502,6 +502,113 @@ class ConexionTest {
         assertEquals(Importe(777), (servidor.ordenes(OrdenadorDeEjemplo.claves()).single() as Orden.Cobrar).importe)
     }
 
+    /** Se quita el bloqueo de pantalla con un cobro sin salir y sin cobertura, y se abre la app. */
+    private fun perderLaClaveSinRed(): Piezas {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        p.cobrar(777)
+        p.identificador.respuesta = Identificacion.Cancelada
+        app.runOnUiThread { p.sesion.bloquear() }
+        app.esperar("FactuDesk está bloqueado")
+        p.datos.perdida = true
+        p.identificador.respuesta = Identificacion.Correcta
+        app.tocar("Desbloquear")
+        app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto + " Lo último que apuntaste todavía no ha salido del móvil.", parte = true)
+        assertEquals("Solo queda la conexión y el cobro, cerrado", listOf("conexion", "ordenes"), File(p.carpeta, "datos").list()!!.sorted())
+        assertEquals("Lo último que se le pide a Android es que lo envíe", "enviar", p.segundoPlano.pedidos.last())
+        assertTrue("Y se dice también al volver a abrirla", Piezas(p.carpeta).sesion.estado.value.let { it is EstadoSesion.SinConectar && it.aviso!!.motivo == Aviso.Motivo.CLAVE_PERDIDA_ENVIANDO })
+        return p
+    }
+
+    @Test
+    fun `Si se pierde la clave sin cobertura, lo apuntado sale solo cuando vuelve la red`() {
+        val p = perderLaClaveSinRed()
+        assertTrue("Sin red se vuelve a intentar", app.enPantalla { p.sesion.enviarEnSegundoPlano() })
+        hayRed = true
+        assertFalse(app.enPantalla { p.sesion.enviarEnSegundoPlano() })
+        assertEquals(listOf(777L), importesQueLlegan(CLAVE_EJEMPLO))
+        app.esperar(Aviso.Motivo.CLAVE_PERDIDA.texto) // Ya no queda nada por salir, ni se ha perdido nada
+        assertTrue(p.carpeta.walk().none { it.isFile })
+        assertFalse(app.enPantalla { p.sesion.enviarEnSegundoPlano() })
+    }
+
+    @Test
+    fun `Y si antes se vuelve a conectar, tambien`() {
+        val p = perderLaClaveSinRed()
+        hayRed = true
+        escribirCodigo(texto(servidor.codigo(CLAVE_EJEMPLO)))
+        app.esperar("Pendiente de cobro")
+        assertEquals(listOf(777L), importesQueLlegan(CLAVE_EJEMPLO))
+        assertEquals(0, p.ajustes.perdidos)
+    }
+
+    @Test
+    fun `Si el servidor ya no lo quiere, no se insiste y se dice que se ha perdido`() {
+        val p = perderLaClaveSinRed()
+        servidor.desconectar(id(p))
+        hayRed = true
+        assertFalse(app.enPantalla { p.sesion.enviarEnSegundoPlano() })
+        app.esperar("y se ha perdido: repasa tus cobros en FactuDesk.", parte = true)
+        assertTrue(p.carpeta.walk().none { it.isFile })
+    }
+
+    @Test
+    fun `Lo que salio y nadie llego a recoger tambien se cuenta si ya no se puede leer`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        p.cobrar(1_234)
+        app.hasta { importesQueLlegan(CLAVE_EJEMPLO) == listOf(1_234L) && p.sesion.sinEnviar() == 0 } // Está en el servidor, y el ordenador se rompe
+        publicar() // El alta del nuevo lo vacía
+        app.tocarIcono("Poner al día")
+        app.esperar(Aviso.Motivo.OTRO_ORDENADOR.texto)
+        p.datos.perdida = true
+        escribirCodigo(texto(servidor.codigo(CLAVE_EJEMPLO)))
+        app.esperar("1 cambio que apuntaste con el ordenador anterior no se ha podido recuperar", parte = true)
+    }
+
+    @Test
+    fun `Al desconectarlo con algo sin salir se retira el PDF compartido, y mirar el ejemplo no hace olvidar el aviso`() {
+        val p = conCortes()
+        conectar(p)
+        app.esperar("Pendiente de cobro")
+        hayRed = false
+        p.cobrar(100)
+        val proveedor = Robolectric.buildContentProvider(ProveedorPdf::class.java).create("app.factudesk.movil.pdf").get()
+        val direccion = ProveedorPdf.preparar(app.activity, "factura.pdf", "%PDF-1.7".encodeToByteArray())
+        servidor.desconectar(id(p))
+        hayRed = true
+        app.tocarIcono("Poner al día")
+        app.esperar("Se guarda aquí, cerrado", parte = true)
+        assertThrows(FileNotFoundException::class.java) { proveedor.openFile(direccion, "r") }
+        app.tocar("Probar con datos de ejemplo")
+        app.esperar("Pendiente de cobro")
+        app.enPantalla { p.sesion.borrarEsteMovil() } // «Salir de los datos de ejemplo»
+        app.esperar("Se guarda aquí, cerrado", parte = true)
+        assertEquals(1, p.sesion.sinEnviar())
+    }
+
+    @Test
+    fun `Con el telefono lleno y un traspaso a medias se dice, y al hacer sitio sigue por donde iba`() {
+        val p = Piezas()
+        assertEquals(Conexion.HECHA, app.enPantalla { p.sesion.conectar(servidor.codigo(CLAVE_EJEMPLO)) })
+        app.hasta { (p.sesion.estado.value as EstadoSesion.Abierta).cartera != null }
+        p.cobrar(1_234)
+        app.hasta { importesQueLlegan(CLAVE_EJEMPLO).size == 1 }
+        servidor.activar() // Otro ordenador
+        val ordenes = File(p.carpeta, "datos/ordenes")
+        val estorbo = File(ordenes, ordenes.list()!!.single().replace("ENVIADA", "PENDIENTE") + ".tmp").apply { mkdirs() }
+        assertEquals(Conexion.SIN_ESPACIO, app.enPantalla { p.sesion.conectar(servidor.codigo(clave)) })
+        val otraVez = Piezas(p.carpeta)
+        app.abrir(otraVez)
+        app.esperar("El teléfono no tiene espacio libre.", parte = true)
+        estorbo.delete()
+        app.tocar("Desbloquear")
+        app.hasta { otraVez.sesion.estado.value is EstadoSesion.Abierta && importesQueLlegan(clave) == listOf(1_234L) }
+    }
+
     @Test
     fun `Si ademas lo habian desconectado, se dice que se ha perdido`() {
         val p = conCortes()

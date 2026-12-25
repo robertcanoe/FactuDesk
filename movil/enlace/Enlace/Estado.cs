@@ -22,6 +22,9 @@ public sealed record Apuntada
 
     /// <summary>Las dudas a las que el usuario ya ha contestado «sí, apúntalo». No se le vuelven a preguntar.</summary>
     public IReadOnlyList<MotivoOperacion> Aceptadas { get; init; } = [];
+
+    /// <summary>En una duda, los cobros que tenía la factura al preguntar. Si al contestar son otros, el usuario respondía a lo que ya no es.</summary>
+    public IReadOnlyList<Guid> Vistos { get; init; } = [];
     public required DateTimeOffset En { get; init; }
 }
 

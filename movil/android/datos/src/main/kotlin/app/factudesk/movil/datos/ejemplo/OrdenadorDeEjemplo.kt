@@ -42,16 +42,16 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
     private val turno = Mutex()
 
     init {
-        if (servidor.versiones(RESUMEN).isEmpty()) recorrer("paquetes/") { nombre, sobre -> servidor.guardarPaquete(nombre.substringBeforeLast('.'), nombre.substringAfterLast('.').toInt(), sobre) }
+        if (servidor.paquetes(RESUMEN).isEmpty()) recorrer("paquetes/") { nombre, sobre -> servidor.guardarPaquete(nombre.substringBeforeLast('.'), nombre.substringAfterLast('.').toInt(), sobre) }
     }
 
     override suspend fun paquetes(): List<PaqueteEnBuzon> = turno.withLock {
         trabajar()
-        val resumen = servidor.versiones(RESUMEN).first()
-        leer(RESUMEN, resumen, PaqueteResumen.serializer()).paquetes.map { (nombre, r) -> PaqueteEnBuzon(nombre, r.version, r.suma) } + PaqueteEnBuzon(RESUMEN, resumen, servidor.paquete(RESUMEN, resumen)!!.sha256())
+        val resumen = servidor.paquetes(RESUMEN).first()
+        leer(RESUMEN, PaqueteResumen.serializer()).paquetes.map { (nombre, r) -> PaqueteEnBuzon(nombre, r.version, r.suma) } + PaqueteEnBuzon(RESUMEN, resumen.version, resumen.suma)
     }
 
-    override suspend fun paquete(nombre: String): Descarga = turno.withLock { servidor.versiones(nombre).first().let { Descarga(it, servidor.paquete(nombre, it)!!) } }
+    override suspend fun paquete(nombre: String): Descarga = turno.withLock { servidor.paquetes(nombre).first().let { Descarga(it.version, it.sobre) } }
 
     override suspend fun documento(id: String): ByteArray {
         recorrer("documentos/") { nombre, sobre -> if (nombre == id) return sobre }
@@ -66,8 +66,8 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
     private fun trabajar() {
         val nuevas = servidor.ordenes().filter { it.estado == OrdenGuardada.Estado.PENDIENTE && Duration.between(it.desde, reloj.ahora()).abs() >= tarda }
         if (nuevas.isEmpty()) return
-        val version = servidor.versiones(RESUMEN).first()
-        val pasada = Pasada(leer(RESUMEN, version, PaqueteResumen.serializer()))
+        val version = servidor.paquetes(RESUMEN).first().version
+        val pasada = Pasada(leer(RESUMEN, PaqueteResumen.serializer()))
         for (o in nuevas) {
             pasada.atender(abrir(o))
             servidor.cambiarOrden(o, OrdenGuardada.Estado.ENVIADA, reloj.ahora())
@@ -77,13 +77,14 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
 
     private fun abrir(o: OrdenGuardada) = Empaquetado.abrir(Operacion.serializer(), claves.abrir(Uso.OPERACIONES, Claves.deOperacion(o.uid, dispositivo), o.sobre))
 
-    private fun <T> leer(nombre: String, version: Int, s: KSerializer<T>): T = Empaquetado.abrir(s, claves.abrir(Uso.PAQUETES, Claves.dePaquete(nombre, version), servidor.paquete(nombre, version)!!))
+    /** Lo último que ha publicado con ese nombre. */
+    private fun <T> leer(nombre: String, s: KSerializer<T>): T = servidor.paquetes(nombre).first().let { Empaquetado.abrir(s, claves.abrir(Uso.PAQUETES, Claves.dePaquete(nombre, it.version), it.sobre)) }
 
     private inner class Pasada(private var resumen: PaqueteResumen) {
         private val ahora = reloj.ahora()
         private val hoy = reloj.hoy()
-        private val facturas = resumen.paquetes.filterKeys { it.startsWith("facturas-") }.mapValues { (nombre, r) -> leer(nombre, r.version, PaqueteFacturas.serializer()) }.toMutableMap()
-        private val respuestas = leer(COBROS, resumen.paquetes.getValue(COBROS).version, PaqueteCobrosMovil.serializer()).operaciones.associateBy { it.uid }.toMutableMap()
+        private val facturas = resumen.paquetes.filterKeys { it.startsWith("facturas-") }.mapValues { (nombre, _) -> leer(nombre, PaqueteFacturas.serializer()) }.toMutableMap()
+        private val respuestas = leer(COBROS, PaqueteCobrosMovil.serializer()).operaciones.associateBy { it.uid }.toMutableMap()
 
         fun atender(o: Operacion) {
             if (o.uid in respuestas) return
@@ -96,7 +97,7 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
                 }
                 Operacion.Tipo.RESOLVER -> {
                     responder(o.uid, null)
-                    val duda = respuestas[o.sobre]?.takeIf { it.estado == Estado.POR_REVISAR } ?: return
+                    val duda = respuestas[o.sobre]?.takeIf { it.estado == Estado.POR_REVISAR && (o.pregunta == null || o.pregunta == it.en) } ?: return
                     if (o.decision == Operacion.Decision.DESCARTAR) return responder(duda.uid, Motivo.RETIRADA, Estado.DESCARTADA)
                     responder(duda.uid, cobrar(abrir(servidor.ordenes().first { it.uid == duda.uid }), duda.motivo))
                 }
@@ -153,7 +154,6 @@ class OrdenadorDeEjemplo(private val servidor: Almacen, private val dispositivo:
             val deben = facturas.values.flatMap { it.facturas }.filter { it.estado == PaqueteFacturas.Estado.EMITIDA && it.aPagar > it.cobrado }
             val pendiente = PaqueteResumen.Pendiente(deben.sumOf { it.aPagar - it.cobrado }, deben.size)
             publicar(RESUMEN, PaqueteResumen.serializer(), resumen.copy(generadoEn = ahora, pendiente = pendiente, paquetes = referencias.toMap()), version)
-            servidor.conservar(RESUMEN, referencias.mapValues { it.value.version })
         }
     }
 

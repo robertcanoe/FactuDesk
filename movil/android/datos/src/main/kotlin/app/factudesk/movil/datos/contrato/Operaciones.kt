@@ -30,6 +30,9 @@ internal data class Operacion(
     val sobre: String? = null,
     val decision: Decision? = null,
 
+    /** A qué pregunta contesta: el momento en que se hizo. */
+    val pregunta: Momento? = null,
+
     /** De qué datos era. Los cobros de prueba no llegan nunca a los de verdad. */
     val edicion: PaqueteResumen.Edicion? = null,
 ) {
@@ -40,7 +43,7 @@ internal data class Operacion(
     fun aOrden(): Orden = when (tipo) {
         Tipo.COBRO -> Orden.Cobrar(uid, creadaEn, citada(), Importe(importe!!), fecha!!, formaPago, nota)
         Tipo.ANULAR_COBRO -> Orden.Deshacer(uid, creadaEn, sobre!!, citada())
-        Tipo.RESOLVER -> Orden.Responder(uid, creadaEn, sobre!!, decision == Decision.APLICAR)
+        Tipo.RESOLVER -> Orden.Responder(uid, creadaEn, sobre!!, decision == Decision.APLICAR, pregunta)
     }
 
     private fun citada() = FacturaCitada(factura!!, numero!!, fechaFactura!!)
@@ -49,7 +52,7 @@ internal data class Operacion(
         fun de(o: Orden, edicion: PaqueteResumen.Edicion?): Operacion = when (o) {
             is Orden.Cobrar -> Operacion(FORMATO, Tipo.COBRO, o.uid, o.creadaEn, o.factura.uid, o.factura.numero, o.factura.fecha, o.importe.centimos, o.fecha, o.formaPago, o.nota)
             is Orden.Deshacer -> Operacion(FORMATO, Tipo.ANULAR_COBRO, o.uid, o.creadaEn, o.factura.uid, o.factura.numero, o.factura.fecha, sobre = o.cobro)
-            is Orden.Responder -> Operacion(FORMATO, Tipo.RESOLVER, o.uid, o.creadaEn, sobre = o.cobro, decision = if (o.apuntar) Decision.APLICAR else Decision.DESCARTAR)
+            is Orden.Responder -> Operacion(FORMATO, Tipo.RESOLVER, o.uid, o.creadaEn, sobre = o.cobro, decision = if (o.apuntar) Decision.APLICAR else Decision.DESCARTAR, pregunta = o.pregunta)
         }.copy(edicion = edicion)
     }
 }

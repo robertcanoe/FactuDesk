@@ -85,6 +85,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
 
         if (await IntentarAsync(opciones, ct).ConfigureAwait(false) is not { } fallo) return 0;
         _consola.Escribir(Explicar(fallo));
+        if (fallo is ServidorException { YaNoNosConoce: true }) _consola.Escribir("Para volver a conectarlo, usa «activar --sustituir». Para dejarlo, «borrar-nube».");
         return EsConocido(fallo) ? 1 : 2;
     }
 
@@ -102,6 +103,8 @@ public sealed class Ordenes(EntornoEnlace entorno)
             var s = new Sincronizador(datos, almacen, entorno.Reloj, edicion);
             // Se pregunta antes de reservar el turno: una ventana olvidada con la pregunta en el aire dejaría sin hacer todas las pasadas
             if (Aviso(opciones) is { } aviso && !_consola.Confirmar(aviso + " ¿Seguir?")) throw new EnlaceException("No se ha cambiado nada.");
+            if (opciones is { Orden: "activar", Sustituir: true }) AvisarDeLasQueFaltan(almacen, s);
+            if (opciones.Orden == "emparejar") PedirPin(datos);
             using var turno = await ReservarAsync(almacen, opciones.Orden == "sincronizar" ? TimeSpan.Zero : EsperarTurno, ct).ConfigureAwait(false);
             if (turno is null)
             {
@@ -113,7 +116,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
             await (opciones.Orden switch
             {
                 "activar" => ActivarAsync(opciones, almacen, nombre, s, ct),
-                "emparejar" => ConClaveBuenaAsync((e, c) => EmparejarAsync(e, c, s, datos, opciones.Texto, ct)),
+                "emparejar" => ConClaveBuenaAsync((e, c) => EmparejarAsync(e, c, s, opciones.Texto, ct)),
                 "sincronizar" => ConClaveBuenaAsync(async (e, c) => Contar(await PasarAsync(s, e, c, opciones.Solo, ct).ConfigureAwait(false))),
                 "estado" => ConClaveBuenaAsync((e, c) => EstadoAsync(e, c, datos, nombre, ct)),
                 "desconectar" => ConAsync(almacen, (e, c) => DesconectarAsync(e, c, s, almacen, ct)),
@@ -156,7 +159,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
     /// <summary>Lo que hay que saber antes de hacer algo que no tiene vuelta atrás.</summary>
     private static string? Aviso(Opciones o) => o switch
     {
-        { Orden: "activar", Sustituir: true } => "Se borrará lo publicado en el servidor y habrá que volver a conectar los móviles. Tus datos de FactuDesk no cambian.",
+        { Orden: "activar", Sustituir: true } => "Se borrará lo publicado en el servidor, y el móvil borrará las facturas que tiene hasta que lo vuelvas a conectar. Si has recuperado una copia, mira antes en el móvil que su última factura está también en FactuDesk. Tus datos de FactuDesk no cambian.",
         { Orden: "desconectar" } => "Se desconectarán todos los móviles y borrarán sus datos en cuanto tengan conexión. Lo que hayan apuntado sin llegar a enviarlo lo guardan, cerrado, por si los vuelves a conectar.",
         { Orden: "borrar-nube" } => "Se borrará todo lo publicado en el servidor y en los móviles. Tus datos de FactuDesk no cambian. Si en la app queda algún cobro por llegar, ábrela antes con conexión.",
         _ => null,
@@ -193,8 +196,9 @@ public sealed class Ordenes(EntornoEnlace entorno)
 
     private string Explicar(ServidorException e) => e.Codigo switch
     {
-        "CREDENCIAL_NO_VALIDA" or "SIN_CREDENCIAL" => "El servidor no reconoce la clave. Si estabas activando el Enlace, revisa la clave de instalación.",
-        "ORDENADOR_SUSTITUIDO" => "Se ha activado otro ordenador en este servidor. Este ya no publica nada. Para que vuelva a ser este, usa «activar --sustituir».",
+        ServidorException.ClaveNoValida => "El servidor no reconoce la clave de instalación. Mira que esté puesta en Cloudflare, y entera.",
+        "ORDENADOR_SUSTITUIDO" => "Se ha activado otro ordenador en este servidor. Este ya no publica nada.",
+        _ when e.YaNoNosConoce => "El servidor ya no conoce a este ordenador, así que aquí no se está publicando nada. Puede que se haya vaciado o que se haya empezado de cero.",
         "YA_HAY_ORDENADOR" => "Este servidor ya tiene un ordenador. Si es uno anterior que ya no usas, repite con «--sustituir»: se borrará lo publicado y habrá que volver a conectar los móviles.",
         "DEMASIADAS_PETICIONES" => "Demasiados intentos seguidos. Espera diez minutos.",
         "SIN_PREPARAR" => "Al servidor le falta la clave de instalación. Está en la guía de alojamiento.",
@@ -218,6 +222,33 @@ public sealed class Ordenes(EntornoEnlace entorno)
         };
     }
 
+    /// <summary>Al volver a activar este mismo ordenador se sabe lo que tenía el móvil. Con uno nuevo no, y por eso se pide mirarlo.</summary>
+    private void AvisarDeLasQueFaltan(AlmacenEstado almacen, Sincronizador s)
+    {
+        try
+        {
+            if (Recordado(almacen) is { } estado) s.ComprobarFacturas(estado);
+        }
+        catch (FaltanFacturasException e)
+        {
+            _consola.Escribir(e.Message);
+            if (!_consola.Confirmar("Si las necesitas, recupéralas antes: en el móvil, ábrelas y comparte su PDF. ¿Seguir sin ellas?")) throw new EnlaceException("No se ha cambiado nada.");
+        }
+    }
+
+    /// <summary>Nulo si no recuerda nada, o si era de otra cuenta de Windows.</summary>
+    private static Estado? Recordado(AlmacenEstado almacen)
+    {
+        try
+        {
+            return almacen.Leer();
+        }
+        catch (EnlaceException)
+        {
+            return null;
+        }
+    }
+
     private static async Task ConAsync(AlmacenEstado almacen, Func<Estado, ClienteServidor, Task> hacer)
     {
         var estado = almacen.Leer() ?? throw new EnlaceException("Falta activar el Enlace: «activar https://tu-servidor».");
@@ -231,7 +262,7 @@ public sealed class Ordenes(EntornoEnlace entorno)
         ClienteServidor.Comprobar(direccion);
         if (!o.Sustituir && almacen.Leer() is { } ya) throw new EnlaceException($"El Enlace ya está activado en {ya.Servidor.Host}. Para empezar de cero, añade «--sustituir».");
         var clave = o.Clave ?? _consola.LeerSecreto("Clave de instalación del servidor (no se ve al escribirla):").Trim();
-        var estado = new Estado { Servidor = direccion, Credencial = Credencial.Nueva(), Clave = ClavesMovil.Nueva(), Operaciones = Recordadas() };
+        var estado = new Estado { Servidor = direccion, Credencial = Credencial.Nueva(), Clave = ClavesMovil.Nueva(), Operaciones = Recordado(almacen)?.Operaciones ?? [] }; // Si es este mismo ordenador, lo que ya se decidió sigue decidido
         using (var alta = new ClienteServidor(direccion, null)) await alta.AltaAsync(clave, estado.Credencial, o.Sustituir, ct).ConfigureAwait(false);
         almacen.Guardar(estado);
         // El servidor es de un solo ordenador y de una sola edición: la otra, si estaba, ya no puede publicar
@@ -240,19 +271,6 @@ public sealed class Ordenes(EntornoEnlace entorno)
         using var servidor = new ClienteServidor(direccion, estado.Credencial);
         Contar(await s.PasarAsync(estado, servidor, ct).ConfigureAwait(false));
         if (o.Clave is null) _consola.Escribir("Ahora conecta el móvil con «emparejar», y después usa «programar» para que se haga solo.");
-
-        // Si es este mismo ordenador, lo que ya se decidió sobre los cobros del móvil sigue decidido
-        List<Apuntada> Recordadas()
-        {
-            try
-            {
-                return almacen.Leer()?.Operaciones ?? [];
-            }
-            catch (EnlaceException)
-            {
-                return [];
-            }
-        }
     }
 
     /// <summary>Una pasada. Si faltan facturas que el móvil tiene, se pregunta, siempre que haya alguien delante.</summary>
@@ -279,9 +297,8 @@ public sealed class Ordenes(EntornoEnlace entorno)
             throw new EnlaceException(r.EsperaSegundos > 0 ? $"Ese no es el PIN de FactuDesk. Espera {r.EsperaSegundos} segundos antes de volver a probar." : "Ese no es el PIN de FactuDesk.");
     }
 
-    private async Task EmparejarAsync(Estado estado, ClienteServidor servidor, Sincronizador s, DatosFactuDesk datos, bool texto, CancellationToken ct)
+    private async Task EmparejarAsync(Estado estado, ClienteServidor servidor, Sincronizador s, bool texto, CancellationToken ct)
     {
-        PedirPin(datos);
         await PasarAsync(s, estado, servidor, solo: false, ct).ConfigureAwait(false); // Que el móvil encuentre los datos al día nada más conectarse
         var antes = (await servidor.AparatosAsync(ct).ConfigureAwait(false)).Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         var codigo = new CodigoConexion(estado.Servidor, await servidor.CrearCodigoAsync(ct).ConfigureAwait(false), estado.Clave);
@@ -375,6 +392,14 @@ public sealed class Ordenes(EntornoEnlace entorno)
         {
             await s.RecogerAsync(estado, servidor, ct).ConfigureAwait(false);
         }
+        catch (ServidorException e) when (e.YaNoNosConoce)
+        {
+            // Allí no queda nada suyo que recoger ni que borrar. Si no se desactivara aquí, no habría forma de salir ni de empezar de nuevo
+            _consola.Escribir(Explicar(e));
+            Desactivar(edicion);
+            _consola.Escribir("El Enlace ha quedado desactivado.");
+            return;
+        }
         catch (EnlaceException e)
         {
             _consola.Escribir(e.Message);
@@ -387,7 +412,15 @@ public sealed class Ordenes(EntornoEnlace entorno)
         await EcharAsync(servidor, ct).ConfigureAwait(false);
         if (recogido) await s.RecogerAsync(estado, servidor, ct).ConfigureAwait(false); // Lo que haya llegado mientras tanto
         await servidor.VaciarAsync(ct).ConfigureAwait(false);
-        await servidor.DespedirseAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await servidor.DespedirseAsync(ct).ConfigureAwait(false);
+        }
+        catch (ServidorException e) when (e.YaNoNosConoce)
+        {
+            // Ya se había despedido: lo que no llegó fue la respuesta
+        }
+
         Desactivar(edicion);
         _consola.Escribir("Borrado. El Enlace ha quedado desactivado.");
     }

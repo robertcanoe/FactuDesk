@@ -175,6 +175,30 @@ public class TrasRestaurarPruebas(ServidorDePrueba servidor) : IClassFixture<Ser
     });
 
     [Fact]
+    public Task Un_cobro_anulado_que_vuelve_a_contar_por_una_copia_queda_otra_vez_protegido() => ConAsync(async (pc, m) =>
+    {
+        var sin = pc.F.Copiar();
+        var o = await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30"));
+        await pc.PasarAsync();
+        var con = pc.F.Copiar();
+        pc.F.Cobros.Anular(pc.F.Cobros.De(pc.F.Factura("F-2027-0007").Id).Single().Id, "Me equivoqué de factura");
+        await pc.PasarAsync();
+        await m.DescargarAsync();
+        Assert.Equal((EstadoOperacion.Descartada, MotivoOperacion.Retirada), (m.Respuestas[o.Uid].Estado, m.Respuestas[o.Uid].Motivo!.Value));
+
+        // Se restaura una copia de antes de anularlo: en FactuDesk cuenta otra vez, y el móvil tiene que decir lo mismo
+        using var r = Restaurar(pc, con);
+        await r.PasarAsync();
+        await m.DescargarAsync();
+        Assert.Equal((0m, EstadoOperacion.Aplicada), (r.F.Factura("F-2027-0007").Pendiente, m.Respuestas[o.Uid].Estado));
+
+        // Y si después se restaura otra en la que no estaba, se repone como cualquier otro
+        using var s = Restaurar(r, sin);
+        Assert.Equal(1, (await s.PasarAsync()).Repuestos);
+        Assert.Equal(0m, s.F.Factura("F-2027-0007").Pendiente);
+    });
+
+    [Fact]
     public Task Lo_apuntado_hace_once_meses_se_repone_y_lo_de_hace_mas_de_un_ano_ya_no() => ConAsync(async (pc, m) =>
     {
         var copia = pc.F.Copiar();

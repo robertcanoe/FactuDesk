@@ -261,6 +261,9 @@ public sealed record Operacion
     /// <summary>Qué cobro del móvil se deshace, o qué duda se contesta. Al deshacer se repite también la factura.</summary>
     public Guid? Sobre { get; init; }
     public DecisionMovil? Decision { get; init; }
+
+    /// <summary>A qué pregunta contesta: el momento en que se hizo. Si el ordenador ha vuelto a preguntar, la respuesta de antes no vale para la de ahora.</summary>
+    public DateTimeOffset? Pregunta { get; init; }
 }
 
 public enum TipoOperacion

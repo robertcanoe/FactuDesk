@@ -5,6 +5,7 @@ import app.factudesk.movil.datos.HayQueActualizarException
 import app.factudesk.movil.datos.Libro
 import app.factudesk.movil.datos.Viaje
 import app.factudesk.movil.datos.almacen.Almacen
+import app.factudesk.movil.datos.almacen.OrdenGuardada
 import app.factudesk.movil.datos.cifrado.Claves
 import app.factudesk.movil.datos.cifrado.CodigoConexion
 import app.factudesk.movil.datos.cifrado.Credencial
@@ -14,6 +15,7 @@ import app.factudesk.movil.datos.red.Buzon
 import app.factudesk.movil.datos.red.BuzonHttp
 import app.factudesk.movil.datos.red.Codigos
 import app.factudesk.movil.datos.red.FalloBuzon
+import app.factudesk.movil.dominio.Apunte
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.Documento
 import app.factudesk.movil.dominio.Factura
@@ -179,17 +181,38 @@ class Sesion(
         ponerAlDia()
     }
 
-    /** Los datos ya no se pueden abrir. Lo apuntado tampoco, pero aún se puede entregar cerrado, si hay conexión. */
+    /**
+     * Los datos ya no se pueden abrir, y lo apuntado tampoco. Pero va cerrado para el ordenador desde el principio, y la conexión sigue valiendo: se entrega
+     * ahora o, si no se puede, en cuanto haya red. Hasta entonces se queda solo eso.
+     */
     private suspend fun alPerderLaClave() {
+        if (entregarCerrado()) {
+            ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA_ENVIANDO, real.sinEnviar())
+            real.borrar(CLAVE)
+            olvidarAnterior()
+            real.borrarDescargado()
+            datos.destruir()
+            ProveedorPdf.olvidar()
+        } else {
+            ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA, real.sinEnviar())
+            borrarReal()
+        }
+    }
+
+    /** Lleva lo apuntado sin poder leerlo. Devuelve si aún queda algo que se pueda entregar más tarde. */
+    private suspend fun entregarCerrado(): Boolean {
         val e = try {
             enlace()
         } catch (_: ClavePerdidaException) {
             null
         }
-        if (e != null && real.sinEnviar() > 0) cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto))) // Aunque lo hayan desconectado, lo que no sale sigue contándose
-        ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA, real.sinEnviar())
-        borrarReal()
+        if (e == null || real.cuantas(OrdenGuardada.Estado.PENDIENTE) == 0) return false
+        val viaje = cartero.entregar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
+        return viaje.hayQueRepetirlo && real.cuantas(OrdenGuardada.Estado.PENDIENTE) > 0
     }
+
+    /** Android destruyó la clave de los datos con algo sin enviar: queda la conexión, y solo para eso. */
+    private fun soloQuedaEntregar() = conectado() && real.leer(CLAVE) == null
 
     /** Olvida las claves y los datos abiertos. Lo del disco sigue cerrado, como siempre. */
     fun bloquear(): Unit = synchronized(estadoInterno) {
@@ -244,6 +267,10 @@ class Sesion(
         withContext(fondo) {
             ejemplo.deleteRecursively()
             pdf?.cancelAndJoin()
+            if (soloQuedaEntregar()) { // No se puede pasar a la conexión nueva: sale con la que tenía
+                entregarCerrado()
+                real.borrarLoYaEntregado()
+            }
             // Mientras se pasan los cobros a la clave nueva, la anterior sigue guardada. Si se corta, se termina al abrir la app o al volver a conectar
             if (anterior != null) for (n in listOf(ENLACE, CLAVE)) real.guardar(n + ANTERIOR, real.leer(n)!!)
             real.guardar(CLAVE, clave)
@@ -292,7 +319,10 @@ class Sesion(
     }
 
     /** Lo que se ha apuntado aquí y no ha llegado a salir. Se sabe también con los datos cerrados. */
-    fun sinEnviar(): Int = real.sinEnviar()
+    fun sinEnviar(): Int = real.cuantas(OrdenGuardada.Estado.PENDIENTE)
+
+    /** Lo que es de los datos de verdad y espera a que se vuelva con ellos, porque ahora se ven los de prueba. */
+    fun apartados(): Int = real.cuantas(OrdenGuardada.Estado.APARTADA)
 
     /** Borra los datos de este móvil y, después, lo desconecta. Primero lo que importa: despedirse puede tardar, o no poder ser. */
     suspend fun borrarEsteMovil() = sinCortes {
@@ -310,8 +340,10 @@ class Sesion(
             if (a?.esEjemplo == true) ejemplo.deleteRecursively() else borrarReal()
             b
         }
-        ajustes.aviso = null
-        ajustes.perdidos = 0
+        if (a?.esEjemplo != true) {
+            ajustes.aviso = null
+            ajustes.perdidos = 0
+        }
         cerrarDelTodo()
         ambito.launch(fondo) {
             try {
@@ -335,6 +367,7 @@ class Sesion(
     private fun cerrarDelTodo() {
         abierto = null
         segundoPlano.parar()
+        if (soloQuedaEntregar()) segundoPlano.enviar()
         estadoInterno.value = EstadoSesion.SinConectar(ajustes.aviso)
     }
 
@@ -369,6 +402,7 @@ class Sesion(
     suspend fun enviarEnSegundoPlano(): Boolean = withContext(fondo) {
         turno.withLock {
             val e = try {
+                if (soloQuedaEntregar()) return@withContext entregarCerrado().also { queda -> if (!queda) terminarEntrega() }
                 enlace()
             } catch (_: ClavePerdidaException) { // Se dirá al abrir la app
                 null
@@ -377,8 +411,15 @@ class Sesion(
             } ?: return@withContext false
             val viaje = cartero.viajar(nuevoBuzon(e.servidor, Credencial(e.id, e.secreto)))
             if (alVolver(viaje) && abierto != null) refrescar()
-            viaje is Viaje.SinConexion || viaje is Viaje.MasTarde || viaje is Viaje.LimiteDiario
+            viaje.hayQueRepetirlo
         }
+    }
+
+    /** Lo que se apuntó con una clave que ya no existe ha salido, o ya no puede salir. No queda nada que guardar. */
+    private fun terminarEntrega() {
+        ajustes.aviso = Aviso(Aviso.Motivo.CLAVE_PERDIDA, real.sinEnviar())
+        borrarReal()
+        synchronized(estadoInterno) { if (estadoInterno.value is EstadoSesion.SinConectar) estadoInterno.value = EstadoSesion.SinConectar(ajustes.aviso) }
     }
 
     /** Falso si se ha quedado sin datos. */
@@ -392,6 +433,7 @@ class Sesion(
             Viaje.OtroOrdenador -> ajustes.aviso = Aviso(Aviso.Motivo.OTRO_ORDENADOR)
             else -> return true
         }
+        ProveedorPdf.olvidar()
         cerrarDelTodo()
         return false
     }
@@ -436,17 +478,24 @@ class Sesion(
 
     suspend fun deshacer(cobro: String, factura: FacturaCitada) = apuntar { Orden.Deshacer(UUID.randomUUID().toString(), it, cobro, factura) }
 
-    suspend fun responder(cobro: String, apuntarlo: Boolean) = apuntar { Orden.Responder(UUID.randomUUID().toString(), it, cobro, apuntarlo) }
+    /**
+     * A cada pregunta, una respuesta: su identificador sale de ella. Si no, tocar dos veces contestaría también a la siguiente, que no ha visto nadie, y
+     * podría apuntar un cobro repetido.
+     */
+    suspend fun responder(duda: Apunte, apuntarlo: Boolean) = apuntar { Orden.Responder(unoSolo(duda.uid, duda.pregunta), it, duda.uid, apuntarlo, duda.pregunta) }
 
     /**
      * El cobro era de una factura que se ha sustituido: se apunta en la nueva y se quita de aquella. En ese orden, y siempre con el mismo identificador:
      * si se corta en medio, o se toca dos veces, no se pierde ni se apunta otro. Entero: si es más de lo que se debe, el ordenador lo pregunta.
      */
-    suspend fun pasarA(nueva: Factura, cobro: Orden.Cobrar) = sinCortes {
-        val uid = UUID.nameUUIDFromBytes("${cobro.uid}|${nueva.uid}".encodeToByteArray()).toString()
-        apuntar { Orden.Cobrar(uid, it, nueva.citada(), cobro.importe, cobro.fecha, cobro.formaPago, cobro.nota) }
-        responder(cobro.uid, apuntarlo = false)
+    suspend fun pasarA(nueva: Factura, duda: Apunte) = sinCortes {
+        val cobro = duda.orden
+        apuntar { Orden.Cobrar(unoSolo(cobro.uid, nueva.uid), it, nueva.citada(), cobro.importe, cobro.fecha, cobro.formaPago, cobro.nota) }
+        responder(duda, apuntarlo = false)
     }
+
+    /** El mismo identificador para lo mismo, por muchas veces que se pida. */
+    private fun unoSolo(vararg de: Any?) = UUID.nameUUIDFromBytes(de.joinToString("|").encodeToByteArray()).toString()
 
     private suspend fun apuntar(orden: (Instant) -> Orden) = sinCortes {
         val a = abierto ?: throw IOException("Está bloqueada") // Callárselo sería dar por apuntado lo que no lo está

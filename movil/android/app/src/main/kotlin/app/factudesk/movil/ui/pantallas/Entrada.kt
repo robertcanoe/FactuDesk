@@ -43,6 +43,7 @@ import app.factudesk.movil.ui.comunes.BotonSecundario
 import app.factudesk.movil.ui.comunes.Recuadro
 import app.factudesk.movil.ui.tema.Iconos
 import app.factudesk.movil.ui.tema.Tema
+import java.io.IOException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -93,6 +94,8 @@ fun PantallaBloqueo(piezas: Contenedor) {
                 "Con eso no basta para abrir tus datos. Usa la huella, o el PIN, el patrón o la contraseña del teléfono."
             } catch (_: CofreAveriadoException) {
                 COFRE_AVERIADO
+            } catch (_: IOException) {
+                "El teléfono no tiene espacio libre. Haz sitio y vuelve a intentarlo: tus datos siguen aquí."
             }
             Identificacion.Cancelada -> null
             is Identificacion.Imposible -> r.motivo
@@ -106,6 +109,6 @@ fun PantallaBloqueo(piezas: Contenedor) {
         problema?.let { Recuadro(it, Iconos.Aviso, Tema.colores.ojo, Modifier.widthIn(max = ANCHO_MAXIMO)) }
         BotonGrande("Desbloquear", { ambito.launch { desbloquear() } }, Modifier.widthIn(max = 320.dp), Iconos.Candado, activo = !preguntando)
         // Si no se arregla, que no haga falta desinstalar la app para salir de aquí
-        if (problema == COFRE_AVERIADO) BorrarDatos(esEjemplo = false, piezas.sesion.sinEnviar()) { ambito.launch { piezas.sesion.borrarEsteMovil() } }
+        if (problema == COFRE_AVERIADO) BorrarDatos(esEjemplo = false, piezas.sesion, ambito)
     }
 }

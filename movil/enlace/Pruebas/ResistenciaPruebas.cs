@@ -224,6 +224,107 @@ public class ResistenciaPruebas : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Una_orden_de_la_otra_edicion_se_descarta_y_no_se_cumple_despues()
+    {
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(_servidor);
+        using var m = await p.ConectarAsync();
+        var cobro = await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30"));
+        await p.OrdenAsync("sincronizar");
+        var ajena = await m.EnviarAsync(MovilDePrueba.Deshacer(cobro) with { Edicion = EdicionDatos.Real });
+        for (var i = 0; i < 2; i++) await p.OrdenAsync("sincronizar");
+        await m.DescargarAsync();
+        Assert.Equal((EstadoOperacion.Descartada, EstadoOperacion.Aplicada, 78_600), (m.Respuestas[ajena.Uid].Estado, m.Respuestas[cobro.Uid].Estado, m.Pendiente));
+    }
+
+    [Theory]
+    [InlineData("substr(contenido, 1, length(contenido) - 3)")]
+    [InlineData("substr(contenido, 1, 80) || '*' || substr(contenido, 82)")]
+    [InlineData("substr(contenido, 1, 80) || 'AAAABBBB' || substr(contenido, 89)")]
+    public async Task Un_cobro_estropeado_en_el_servidor_no_para_a_los_demas(string estropicio)
+    {
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(_servidor);
+        using var m = await p.ConectarAsync();
+        var malo = await m.EnviarAsync(m.Cobro("F-2027-0008", "100", "2027-04-30"));
+        await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30"));
+        Estropear();
+        Assert.Contains("1 orden nueva del móvil", (await p.OrdenAsync("sincronizar")).Texto, StringComparison.Ordinal);
+        await m.DescargarAsync();
+        Assert.Equal(78_600, m.Pendiente);
+        Assert.False(m.Respuestas.ContainsKey(malo.Uid)); // El móvil verá que no consta, y lo enviará otra vez
+        await m.EnviarAsync(malo);
+
+        // Tampoco impide echar a un móvil perdido y cambiar la clave
+        Estropear();
+        var antes = p.Almacen.Leer()!.Clave;
+        Assert.Equal(0, (await p.OrdenAsync("desconectar")).Salida);
+        Assert.NotEqual(antes, p.Almacen.Leer()!.Clave);
+
+        void Estropear()
+        {
+            using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_servidor.BaseDatos};Pooling=False");
+            c.Open();
+            using var o = c.CreateCommand();
+            o.CommandText = $"UPDATE operacion SET contenido = {estropicio} WHERE uid = '{malo.Uid:D}'";
+            Assert.Equal(1, o.ExecuteNonQuery());
+        }
+    }
+
+    [Fact]
+    public async Task Con_la_pregunta_del_PIN_en_la_ventana_la_tarea_sigue_trabajando()
+    {
+        using var p = new Puesto();
+        new FactuDesk.Aplicacion.Seguridad.ServicioBloqueo(p.F.Bd, p.F.Reloj).Poner("482915");
+        p.Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(_servidor);
+        p.Consola.Clave = "482915";
+        using var m = await p.ConectarAsync();
+        await m.EnviarAsync(m.Cobro("F-2027-0007", "407", "2027-04-30"));
+        var mientras = "";
+        p.Consola.AlPedirSecreto = () => mientras = p.OrdenAsync("sincronizar", "--solo").GetAwaiter().GetResult().Texto;
+        using var otro = await p.ConectarAsync();
+        Assert.Contains("1 orden nueva del móvil", mientras, StringComparison.Ordinal);
+        Assert.Equal(78_600, otro.Pendiente);
+    }
+
+    [Fact]
+    public async Task Si_no_llega_la_respuesta_a_la_despedida_se_puede_terminar_de_borrar()
+    {
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(_servidor);
+        await p.OrdenAsync("programar");
+        var e = p.Almacen.Leer()!;
+        using (var s = new ClienteServidor(e.Servidor, e.Credencial)) await s.DespedirseAsync(Ct); // Aquí se apaga el ordenador
+        Assert.Contains("El servidor ya no conoce a este ordenador", (await p.OrdenAsync("sincronizar")).Texto, StringComparison.Ordinal);
+        var (salida, texto) = await p.OrdenAsync("borrar-nube");
+        Assert.Equal((0, true), (salida, texto.Contains("El Enlace ha quedado desactivado", StringComparison.Ordinal)));
+        Assert.Null(p.Almacen.Leer());
+        Assert.Empty(p.Tarea.Puestas);
+        Assert.Equal(0, (await p.OrdenAsync("activar", _servidor.Direccion.ToString())).Salida); // Sin sustituir a nadie
+    }
+
+    [Fact]
+    public async Task Antes_de_sustituir_al_ordenador_avisa_de_las_facturas_que_solo_quedan_en_el_movil()
+    {
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await p.ActivarAsync(_servidor);
+        using var m = await p.ConectarAsync();
+        var e = p.Almacen.Leer()!;
+        e.Facturas[Guid.NewGuid()] = "F-2027-0099"; // Se publicó, y no está en la copia que se ha restaurado
+        p.Almacen.Guardar(e);
+        p.Consola.NoA = "¿Seguir sin ellas?";
+        var (_, texto) = await p.ActivarAsync(_servidor);
+        Assert.Contains("mira antes en el móvil que su última factura está también en FactuDesk", texto, StringComparison.Ordinal); // En uno nuevo no se sabe cuáles
+        Assert.Contains("En FactuDesk faltan facturas que el móvil tiene: F-2027-0099", texto, StringComparison.Ordinal);
+        Assert.Contains("No se ha cambiado nada", texto, StringComparison.Ordinal);
+        Assert.Equal("", await m.CodigoDeErrorAsync()); // Las sigue teniendo
+        p.Consola.NoA = null;
+        Assert.Equal(0, (await p.ActivarAsync(_servidor)).Salida);
+        Assert.Equal("ORDENADOR_SUSTITUIDO", await m.CodigoDeErrorAsync());
+    }
+
+    [Fact]
     public async Task Si_la_tarea_lleva_dias_sin_poder_el_estado_dice_por_que()
     {
         using var p = new Puesto().Con("FactuDeskPruebasDatos");

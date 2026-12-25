@@ -130,7 +130,7 @@ class RecuperacionTest {
     }
 
     @Test
-    fun `Con la app cerrada tampoco se atasca si a medias se pisa un paquete de los de antes`() = runTest {
+    fun `Con la app cerrada tampoco se atasca si a medias llega otro paquete con el numero de los de antes`() = runTest {
         val pc = Escena()
         repeat(2) {
             pasan()
@@ -145,7 +145,7 @@ class RecuperacionTest {
             val resumen = pc.paquetes.remove("resumen")!!
             t.cartero.viajar(pc) // Y se corta antes de bajar el resumen
             pc.paquetes["resumen"] = resumen
-            assertNull("Mezclar lo nuevo con el resumen de antes, nunca", t.reiniciar().libro.abrir())
+            assertEquals("Lo nuevo no se mezcla con el resumen de antes, ni lo pisa", antes, t.reiniciar().libro.abrir()!!.cuantas())
         }
         repeat(3) {
             t.cartero.viajar(pc)
@@ -204,7 +204,7 @@ class RecuperacionTest {
         pc.publicar()
         t.cartero.viajar(pc)
         val antes = t.libro.abrir()!!.cuantas()
-        File(t.raiz, "paquetes/facturas-2027.1").let { f -> f.writeBytes(f.readBytes().also { it[100] = (it[100] + 1).toByte() }) }
+        File(t.raiz, "paquetes").listFiles()!!.single { it.name.startsWith("facturas-2027.") }.let { f -> f.writeBytes(f.readBytes().also { it[100] = (it[100] + 1).toByte() }) }
         assertNull(t.reiniciar().libro.abrir())
         assertEquals(Viaje.Hecho(0, true), t.cartero.viajar(pc))
         assertEquals(antes, t.libro.abrir()!!.cuantas())
@@ -216,8 +216,41 @@ class RecuperacionTest {
         pc.publicar()
         for (nombre in listOf("../fuera", "/tmp/fuera", "resumen.9", "otra-cosa", "Resumen", "facturas-20270", "facturas-2027/x", "", "cobros-movil ")) pc.paquetes[nombre] = Descarga(1, ByteArray(10))
         assertEquals(Viaje.Hecho(0, true), t.cartero.viajar(pc))
-        assertEquals(listOf("clientes.1", "cobros-movil.1", "facturas-2026.1", "facturas-2027.1", "presupuestos-2026.1", "presupuestos-2027.1", "resumen.1"), t.raiz.walk().filter { it.isFile }.map { it.name }.sorted().toList())
+        fun guardados() = t.raiz.walk().filter { it.isFile }.map { it.name.substringBeforeLast('.') }.sorted().toList()
+        assertEquals(listOf("clientes.1", "cobros-movil.1", "facturas-2026.1", "facturas-2027.1", "presupuestos-2026.1", "presupuestos-2027.1", "resumen.1"), guardados())
         assertEquals(listOf(t.raiz.name), t.raiz.parentFile!!.list()!!.filter { it == t.raiz.name || it == "fuera" })
+        // Ni puede llenar el teléfono a base de inventarse versiones, y los datos buenos siguen
+        val antes = t.libro.abrir()!!.cuantas()
+        for (v in 1..60) {
+            pc.paquetes["resumen"] = Descarga(v, alAzar(500))
+            pc.paquetes["facturas-2027"] = Descarga(1, alAzar(500))
+            assertEquals(Viaje.Hecho(0, true), t.cartero.viajar(pc))
+        }
+        assertTrue("${guardados()}", guardados().size < 20)
+        assertEquals(antes, t.reiniciar().libro.abrir()!!.cuantas())
+    }
+
+    @Test
+    fun `Quien lleve el servidor no puede hacer que se vean datos viejos, tampoco al volver a abrir la app`() = runTest {
+        val pc = Escena()
+        pc.publicar(menos = 3)
+        val vieja = LinkedHashMap(pc.paquetes)
+        t.cartero.viajar(pc)
+        t.libro.abrir()
+        pasan(60 * 24 * 5)
+        pc.publicar()
+        t.cartero.viajar(pc)
+        val hoy = t.libro.abrir()!!
+        // Primero estropea lo bueno, con el mismo número de versión. Después vuelve a poner lo de hace cinco días, que es auténtico
+        for ((nombre, p) in pc.paquetes.toMap()) pc.paquetes[nombre] = Descarga(p.version, ByteArray(64))
+        t.cartero.viajar(pc)
+        pc.paquetes.clear()
+        pc.paquetes += vieja
+        t.cartero.viajar(pc)
+        repeat(2) { assertEquals(hoy.cuantas() to hoy.foto.generadaEn, t.reiniciar().libro.abrir()!!.let { it.cuantas() to it.foto.generadaEn }) }
+        // Aunque lo bueno se hubiera perdido en el teléfono: mejor no enseñar nada que enseñar lo de antes como si fuera lo de ahora
+        for (f in File(t.raiz, "paquetes").listFiles()!!) if (f.name in t.almacen.vigente()!!.archivos) f.delete()
+        assertNull(t.reiniciar().libro.abrir())
     }
 
     @Test
@@ -256,12 +289,16 @@ class RecuperacionTest {
         t.cartero.viajar(pc)
         t.libro.abrir()
         t.libro.apuntar(sinSalir)
-        // Y dos que no se pueden leer, de una clave que ya no existe. Uno sí había salido
+        // Y tres que no se pueden leer, de una clave que ya no existe. Uno no había salido, otro salió y no se sabe más de él, y el tercero sí llegó
         Libro(t.almacen, Claves(alAzar(32)), t.dispositivo, t.reloj).run {
             apuntar(otro)
             apuntar(otro.copy(uid = "00000000-0000-0000-0000-000000000008"))
+            apuntar(otro.copy(uid = "00000000-0000-0000-0000-000000000007"))
         }
-        t.almacen.cambiarOrden(t.almacen.ordenes().last(), OrdenGuardada.Estado.ENVIADA, t.reloj.ahora())
+        val (salio, llego) = t.almacen.ordenes().takeLast(2)
+        t.almacen.cambiarOrden(salio, OrdenGuardada.Estado.ENVIADA, t.reloj.ahora())
+        t.almacen.cambiarOrden(llego, OrdenGuardada.Estado.CONFIRMADA, t.reloj.ahora())
+        assertEquals("El que ha contestado el ordenador, también", OrdenGuardada.Estado.CONFIRMADA, t.almacen.ordenes().single { it.uid == enviado.uid }.estado)
 
         val viejo = t.libro
         t.claves = Claves(alAzar(32))
@@ -273,7 +310,7 @@ class RecuperacionTest {
         } catch (_: IOException) {
             estorbo.delete()
         }
-        assertEquals("Solo falta el que no se puede leer y no había salido", 1, t.reiniciar().libro.heredar(viejo))
+        assertEquals("Los que no se pueden leer y no consta que llegaran", 2, t.reiniciar().libro.heredar(viejo))
         assertEquals("Repetirlo no cambia nada", 0, t.libro.heredar(viejo))
         // Lo descartado y lo que se contestó al ordenador anterior no le interesan al nuevo
         assertEquals(listOf(enviado.uid, sinSalir.uid), t.libro.ordenes().map { it.uid })

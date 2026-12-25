@@ -23,8 +23,11 @@ sealed interface Orden {
 
     data class Deshacer(override val uid: String, override val creadaEn: Instant, val cobro: String, val factura: FacturaCitada) : Orden
 
-    /** Contesta a una duda del ordenador: «sí, apúntalo» o «no, descártalo». */
-    data class Responder(override val uid: String, override val creadaEn: Instant, val cobro: String, val apuntar: Boolean) : Orden
+    /**
+     * Contesta a una duda del ordenador: «sí, apúntalo» o «no, descártalo».
+     * @property pregunta Cuándo la hizo. Si después ha preguntado otra cosa, esta respuesta no vale para ella.
+     */
+    data class Responder(override val uid: String, override val creadaEn: Instant, val cobro: String, val apuntar: Boolean, val pregunta: Instant? = null) : Orden
 }
 
 /** Qué ha sido de un cobro hecho en este móvil. */
@@ -38,7 +41,8 @@ enum class EstadoApunte {
     DESCARTADO,
 }
 
-data class Apunte(val orden: Orden.Cobrar, val estado: EstadoApunte, val motivo: Respuesta.Motivo?, val clienteNombre: String?, val facturaNueva: Referencia?) {
+/** @property pregunta En una duda, cuándo la preguntó el ordenador. Hay que decírselo al contestar. */
+data class Apunte(val orden: Orden.Cobrar, val estado: EstadoApunte, val motivo: Respuesta.Motivo?, val clienteNombre: String?, val facturaNueva: Referencia?, val pregunta: Instant? = null) {
     val uid get() = orden.uid
 }
 
@@ -55,6 +59,9 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
     /** Cobros que en el ordenador todavía constan, pero que ya se han deshecho en este móvil. */
     val deshaciendo: Set<String>
     private val cobrosPorDeshacer: List<Cobro>
+
+    /** De cada cobro por llegar, lo que va a contar: lo que el ordenador no tiene ya cobrado por otro lado. Si se ha dicho que se apunte de todas formas, entero. */
+    private val contaran: Map<String, Importe>
     private val porUid: Map<String, Factura>
     private val porCliente: Map<String?, List<Factura>>
 
@@ -69,10 +76,11 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
             val deshecho = deshechos.any { it.cobro == o.uid }
             enOrdenador[o.uid]?.let { return if (it.anulado || deshecho) EstadoApunte.DESCARTADO else EstadoApunte.APUNTADO }
             if (deshecho || o.uid in cerradas) return EstadoApunte.DESCARTADO
-            return when (foto.respuestas[o.uid]?.estado) {
+            val respuesta = foto.respuestas[o.uid]
+            return when (respuesta?.estado) {
                 Respuesta.Estado.DESCARTADA -> EstadoApunte.DESCARTADO
                 // Ya se ha contestado, pero el ordenador aún no ha leído la respuesta
-                Respuesta.Estado.POR_REVISAR -> respondidas[o.uid].let { if (it == null || respondidaAntes(it, foto.respuestas)) EstadoApunte.DUDA else if (it.apuntar) EstadoApunte.POR_LLEGAR else EstadoApunte.DESCARTADO }
+                Respuesta.Estado.POR_REVISAR -> respondidas[o.uid]?.takeIf { it.sirveAhora(respuesta) }.let { if (it == null) EstadoApunte.DUDA else if (it.apuntar) EstadoApunte.POR_LLEGAR else EstadoApunte.DESCARTADO }
                 // Aplicada y fuera de las facturas no puede ser: van en la misma foto. Si pasara, se sigue contando
                 else -> EstadoApunte.POR_LLEGAR
             }
@@ -87,6 +95,13 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
         porDeshacer.forEach { d -> sumar(d.factura.uid, -enOrdenador.getValue(d.cobro).importe) }
         deshaciendo = porDeshacer.mapTo(HashSet()) { it.cobro }
         cobrosPorDeshacer = porDeshacer.map { enOrdenador.getValue(it.cobro) }
+        val falta = foto.facturas.associateTo(HashMap()) { it.uid to it.aPagar - it.cobrado }
+        porDeshacer.forEach { d -> falta.computeIfPresent(d.factura.uid) { _, f -> f + enOrdenador.getValue(d.cobro).importe } }
+        contaran = estados.filter { it.second == EstadoApunte.POR_LLEGAR }.associate { (o, _) ->
+            val cabe = maxOf(falta[o.factura.uid] ?: o.importe, Importe.CERO)
+            falta.computeIfPresent(o.factura.uid) { _, f -> f - o.importe }
+            o.uid to if (respondidas[o.uid]?.apuntar == true) o.importe else minOf(o.importe, cabe)
+        }
 
         facturas = foto.facturas.map { f -> porLlegar[f.uid]?.let { f.copy(porLlegar = it) } ?: f }
         porUid = facturas.associateBy { it.uid }
@@ -94,7 +109,8 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
         apuntes = estados.map { (o, e) ->
             val f = porUid[o.factura.uid]
             val nueva = f?.let(::laQueDebe)
-            Apunte(o, e, foto.respuestas[o.uid]?.motivo?.takeIf { e == EstadoApunte.DUDA || e == EstadoApunte.DESCARTADO }, f?.clienteNombre, nueva)
+            val respuesta = foto.respuestas[o.uid]
+            Apunte(o, e, respuesta?.motivo?.takeIf { e == EstadoApunte.DUDA || e == EstadoApunte.DESCARTADO }, f?.clienteNombre, nueva, respuesta?.en?.takeIf { e == EstadoApunte.DUDA })
         }.sortedByDescending { it.orden.creadaEn }
     }
 
@@ -136,13 +152,11 @@ class Cartera(val foto: Foto, ordenes: List<Orden>, cerradas: Set<String> = empt
         val delOrdenador = foto.anios.firstOrNull { it.anio == anio }?.cobrado ?: List(12) { Importe.CERO }
         val mios = apuntes.filter { it.estado == EstadoApunte.POR_LLEGAR && it.orden.fecha.year == anio }
         val deshechos = cobrosPorDeshacer.filter { it.fecha.year == anio }
-        return delOrdenador.mapIndexed { i, importe -> importe + mios.filter { it.orden.fecha.monthValue == i + 1 }.sumar { it.orden.importe } - deshechos.filter { it.fecha.monthValue == i + 1 }.sumar { it.importe } }
+        return delOrdenador.mapIndexed { i, importe -> importe + mios.filter { it.orden.fecha.monthValue == i + 1 }.sumar { contaran.getValue(it.uid) } - deshechos.filter { it.fecha.monthValue == i + 1 }.sumar { it.importe } }
     }
 
-    private companion object {
-        /** El ordenador leyó esta respuesta y aun así tiene una duda: es otra, y hay que volver a preguntar. */
-        fun respondidaAntes(r: Orden.Responder, respuestas: Map<String, Respuesta>) = r.uid in respuestas
-    }
+    /** Si el ordenador ya la leyó y aun así tiene una duda, o si después ha preguntado otra cosa, hay que volver a contestar. */
+    private fun Orden.Responder.sirveAhora(duda: Respuesta) = uid !in foto.respuestas && (pregunta == null || pregunta == duda.en)
 }
 
 /** Lo que se comprueba en el móvil antes de guardar un cobro. El ordenador lo vuelve a comprobar todo. */

@@ -17,6 +17,9 @@ public sealed class ServidorException : Exception
     /// <summary>Ha contestado Cloudflare en lugar del servidor, para decir que no ha podido atender la petición.</summary>
     public const string Cloudflare = "CLOUDFLARE";
 
+    /// <summary>La clave de instalación no es la que tiene el servidor.</summary>
+    public const string ClaveNoValida = "CLAVE_NO_VALIDA";
+
     public ServidorException() : this("ERROR_INTERNO", "Algo ha fallado en el servidor.")
     {
     }
@@ -31,6 +34,9 @@ public sealed class ServidorException : Exception
 
     public string Codigo { get; }
 
+    /// <summary>Para el servidor, este ordenador ya no es nadie: se dio de alta otro, se vació, o se cortó la conexión justo al despedirse.</summary>
+    public bool YaNoNosConoce => Codigo is "CREDENCIAL_NO_VALIDA" or "DISPOSITIVO_REVOCADO" or "ORDENADOR_SUSTITUIDO";
+
     /// <summary>En <c>VERSION_ANTIGUA</c>, la que tiene el servidor.</summary>
     public int? Version { get; }
 }
@@ -42,7 +48,8 @@ public sealed record Aparato(string Id, string Papel, string? Nombre, DateTimeOf
 
 public sealed record PaqueteEnServidor(string Nombre, int Version, string Suma);
 
-public sealed record OperacionRecibida(long Numero, Guid Uid, string Dispositivo, byte[] Contenido);
+/// <param name="Contenido">En base 64, sin abrir. Uno estropeado no puede impedir que se lean los demás.</param>
+public sealed record OperacionRecibida(long Numero, Guid Uid, string Dispositivo, string Contenido);
 
 public sealed record PaginaOperaciones(IReadOnlyList<OperacionRecibida> Operaciones, bool HayMas);
 
@@ -94,7 +101,14 @@ public sealed class ClienteServidor : IDisposable
     public async Task AltaAsync(string claveInstalacion, Credencial nueva, bool sustituir, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(nueva);
-        using var _ = await PedirAsync(HttpMethod.Post, "v1/alta", () => JsonContent.Create(new { id = nueva.Id, huella = Credencial.Huella(nueva.Secreto), sustituir }), ct, claveInstalacion: claveInstalacion).ConfigureAwait(false);
+        try
+        {
+            using var _ = await PedirAsync(HttpMethod.Post, "v1/alta", () => JsonContent.Create(new { id = nueva.Id, huella = Credencial.Huella(nueva.Secreto), sustituir }), ct, claveInstalacion: claveInstalacion).ConfigureAwait(false);
+        }
+        catch (ServidorException e) when (e.Codigo == "CREDENCIAL_NO_VALIDA")
+        {
+            throw new ServidorException(ServidorException.ClaveNoValida, "El servidor no reconoce la clave de instalación.");
+        }
     }
 
     /// <summary>Un código que vale diez minutos y una vez. Al servidor solo llega su huella.</summary>

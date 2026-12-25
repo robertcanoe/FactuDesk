@@ -1,6 +1,8 @@
 package app.factudesk.movil.datos
 
 import app.factudesk.movil.datos.almacen.Almacen
+import app.factudesk.movil.datos.almacen.Vigente
+import app.factudesk.movil.datos.cifrado.sha256
 import app.factudesk.movil.datos.ejemplo.OrdenadorDeEjemplo
 import app.factudesk.movil.datos.red.Buzon
 import app.factudesk.movil.datos.red.Codigos
@@ -11,6 +13,7 @@ import app.factudesk.movil.dominio.Importe
 import app.factudesk.movil.dominio.Orden
 import java.io.File
 import java.time.Duration
+import java.time.Instant
 import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -143,14 +146,13 @@ class CortesTest {
         val raiz = carpeta()
         val a = Almacen(raiz)
         a.guardarPaquete("resumen", 3, ByteArray(10))
-        File(raiz, "paquetes/resumen.4.tmp").writeBytes(ByteArray(3))
+        File(raiz, "paquetes/resumen.4.0123456789abcdef.tmp").writeBytes(ByteArray(3))
         File(raiz, "ordenes").mkdirs()
         File(raiz, "ordenes/basura").writeText("x")
         assertEquals(listOf(3), a.versiones("resumen"))
         assertTrue(a.ordenes().isEmpty())
-        assertNull(a.paquete("resumen", 4))
         a.guardarPaquete("resumen", 4, ByteArray(20)) // Y no estorba para el siguiente intento
-        assertArrayEquals(ByteArray(20), a.paquete("resumen", 4))
+        assertArrayEquals(ByteArray(20), a.paquete("resumen", 4, ByteArray(20).sha256())!!.sobre)
     }
 
     @Test
@@ -161,21 +163,23 @@ class CortesTest {
         a.guardarPaquete("clientes", 7, ByteArray(10))
         a.guardarPaquete("clientes", 8, ByteArray(10))
         for (f in File(raiz, "paquetes").listFiles()!!) f.setLastModified(1_800_000_000_000) // Como en Android 9: todos del mismo segundo
-        File(raiz, "paquetes/clientes.1").run { // De un servidor que ha vuelto a empezar: es lo siguiente, aunque su número sea menor
-            writeBytes(ByteArray(10))
-            setLastModified(1_800_000_001_000)
-        }
-        a.conservar("resumen", mapOf("resumen" to 3, "clientes" to 7))
+        a.guardarPaquete("clientes", 1, ByteArray(10)) // De un servidor que ha vuelto a empezar: es lo siguiente, aunque su número sea menor
+        File(raiz, "paquetes").listFiles()!!.single { it.name.startsWith("clientes.1.") }.setLastModified(1_800_000_001_000)
+        val forman = (a.paquetes("resumen").filter { it.version == 3 } + a.paquetes("clientes").filter { it.version == 7 }).map { it.archivo }.toSet()
+        a.conservar("resumen", Vigente(3, Instant.EPOCH, forman))
         assertEquals(listOf(4, 3), a.versiones("resumen"))
         assertEquals(listOf(8, 7, 1), a.versiones("clientes"))
+        assertEquals(listOf(3, Instant.EPOCH, forman), Almacen(raiz).vigente()!!.run { listOf(version, generadaEn, archivos) })
     }
+
+    private fun Almacen.versiones(nombre: String) = paquetes(nombre).map { it.version }
 
     @Test
     fun `Un paquete estropeado o de otra clave no se ensena`() = runTest {
         val t = Telefono()
         val ordenador = OrdenadorDeEjemplo(Almacen(carpeta()), t.dispositivo, t.reloj)
         t.cartero.viajar(ordenador)
-        File(t.raiz, "paquetes/facturas-2027.1").let { f -> f.writeBytes(f.readBytes().also { it[100] = (it[100] + 1).toByte() }) }
+        File(t.raiz, "paquetes").listFiles()!!.single { it.name.startsWith("facturas-2027.") }.let { f -> f.writeBytes(f.readBytes().also { it[100] = (it[100] + 1).toByte() }) }
         assertNull(t.reiniciar().libro.abrir())
         val otro = Telefono(claves = app.factudesk.movil.datos.cifrado.Claves(ByteArray(32)))
         otro.cartero.viajar(ordenador)
@@ -194,7 +198,10 @@ class CortesTest {
         assertTrue(archivos.size > 8)
         val todo = archivos.joinToString("\n") { it.path.removePrefix(t.raiz.path) + it.readBytes().toString(Charsets.ISO_8859_1) }
         for (no in listOf("NOTA-SECRETA", "Hotel Mar", "B12345674", "F-2027", "%PDF", "Ana Ejemplo", c.pendientes().first().uid)) assertFalse(no, no in todo)
-        for (a in archivos) if (a.parentFile.name != "ordenes" || true) assertEquals(a.name, "FDM1", a.readBytes().decodeToString(0, 4))
+        // Todo está cerrado, menos la lista de los archivos que forman la última foto: sus nombres ya se ven, y no dicen nada de nadie
+        for (a in archivos) if (a.name != "vigente") assertEquals(a.name, "FDM1", a.readBytes().decodeToString(0, 4))
+        val lista = File(t.raiz, "vigente").readLines()
+        assertEquals(listOf("1", c.foto.generadaEn.toString()) to File(t.raiz, "paquetes").list()!!.toSet(), lista.take(2) to lista.drop(2).toSet())
     }
 
     @Test

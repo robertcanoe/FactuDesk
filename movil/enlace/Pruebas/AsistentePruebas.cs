@@ -129,6 +129,34 @@ public class AsistentePruebas
     }
 
     [Fact]
+    public async Task Si_el_servidor_ya_no_conoce_a_este_ordenador_se_vuelve_a_conectar_desde_la_ventana()
+    {
+        await using var servidor = await ServidorAsync();
+        using var p = new Puesto().Con("FactuDeskPruebasDatos");
+        await AbrirAsync(p, Escribe($"{servidor.Direccion}"), Intro, PegarLaClave(p, servidor));
+        using (var otro = new Puesto().Con("FactuDeskPruebasDatos"))
+        {
+            otro.Consola.Clave = p.Consola.Copiado!;
+            Assert.Equal(0, (await otro.ActivarAsync(servidor)).Salida);
+        }
+
+        // Si dice que no, se queda en el menú. Desde allí también se puede salir
+        p.Consola.NoA = "volver a conectar este ordenador";
+        var (salida, texto) = await AbrirAsync(p, Escribe("1"), Escribe("0"));
+        Assert.Equal(0, salida);
+        Assert.Contains("Se ha activado otro ordenador en este servidor", texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("--sustituir", texto, StringComparison.Ordinal); // En la ventana no se escriben órdenes
+        Assert.NotNull(p.Almacen.Leer());
+
+        p.Consola.NoA = null;
+        (salida, texto) = await AbrirAsync(p, Escribe($"{servidor.Direccion}"), Intro, PegarLaClave(p, servidor));
+        Assert.Equal(0, salida);
+        Assert.Contains("¿Quieres volver a conectar este ordenador?", texto, StringComparison.Ordinal);
+        Assert.Contains("Publicado: 3 listas y 10 PDF", texto, StringComparison.Ordinal);
+        Assert.Contains("Todo al día", (await p.OrdenAsync("sincronizar")).Texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Borrarlo_todo_desde_el_menu()
     {
         await using var servidor = await ServidorAsync();

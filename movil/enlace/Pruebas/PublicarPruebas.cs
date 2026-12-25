@@ -176,6 +176,19 @@ public class PublicarPruebas(ServidorDePrueba servidor) : IClassFixture<Servidor
     }
 
     [Fact]
+    public async Task Dos_facturas_de_otro_programa_con_el_mismo_PDF_lo_comparten()
+    {
+        using var pc = await Ordenador.ActivarAsync(servidor, new Entorno());
+        foreach (var n in new[] { "A-1", "A-2" })
+            pc.F.Facturas.TraerDeOtroPrograma(pc.F.Facturas.NuevaPara(pc.F.Mar.Id) with { Lineas = [pc.F.Linea("1", "100")] }, n, Entorno.F("2026-12-01"), "%PDF-1.4 dos facturas en un archivo"u8.ToArray(), cobrada: false);
+        Assert.Equal((1, 0), await pc.PasarAsync() is var r ? (r.PdfSubidos, r.PdfSinSubir) : default);
+        using var m = await pc.EmparejarAsync();
+        await m.DescargarAsync();
+        Assert.Equal(2, m.Facturas.Count);
+        Assert.Single(m.Facturas.Values.Select(f => f.Pdf!.Id).Distinct());
+    }
+
+    [Fact]
     public async Task Publicar_no_cambia_ni_una_fila_de_FactuDesk()
     {
         using var pc = await Ordenador.ActivarAsync(servidor, Escenarios.JuegoDeDatos());

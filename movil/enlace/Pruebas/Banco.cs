@@ -194,7 +194,9 @@ internal sealed class MovilDePrueba(CodigoConexion codigo) : IDisposable
 
     public static Operacion Deshacer(Operacion cobro) => cobro with { Tipo = TipoOperacion.AnularCobro, Uid = Guid.NewGuid(), Importe = null, Fecha = null, FormaPago = null, Nota = null, Sobre = cobro.Uid };
 
-    public static Operacion Contestar(Operacion cobro, DecisionMovil que) => new() { Tipo = TipoOperacion.Resolver, Uid = Guid.NewGuid(), CreadaEn = DateTimeOffset.UtcNow, Sobre = cobro.Uid, Decision = que };
+    /// <param name="pregunta">A cuál contesta. Nula, como una app que no lo dijera.</param>
+    public static Operacion Contestar(Operacion cobro, DecisionMovil que, DateTimeOffset? pregunta = null) =>
+        new() { Tipo = TipoOperacion.Resolver, Uid = Guid.NewGuid(), CreadaEn = DateTimeOffset.UtcNow, Sobre = cobro.Uid, Decision = que, Pregunta = pregunta };
 
     public byte[] Cerrar(Operacion o) => _claves.Cerrar(Uso.Operaciones, ClavesMovil.DeOperacion(o.Uid, _yo.Id), Serializacion.Comprimir(Serializacion.AJson(o)));
 

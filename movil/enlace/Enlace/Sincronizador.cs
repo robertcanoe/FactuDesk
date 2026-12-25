@@ -151,10 +151,10 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
     {
         try
         {
-            var o = Serializacion.DeJson<Operacion>(Serializacion.Descomprimir(claves.Abrir(Uso.Operaciones, ClavesMovil.DeOperacion(r.Uid, r.Dispositivo), r.Contenido)));
+            var o = Serializacion.DeJson<Operacion>(Serializacion.Descomprimir(claves.Abrir(Uso.Operaciones, ClavesMovil.DeOperacion(r.Uid, r.Dispositivo), Convert.FromBase64String(r.Contenido))));
             return o.Uid == r.Uid && o.Formato == Serializacion.Formato ? o : null;
         }
-        catch (Exception e) when (e is CryptographicException or JsonException or InvalidDataException)
+        catch (Exception e) when (e is CryptographicException or JsonException or InvalidDataException or FormatException)
         {
             return null;
         }
@@ -165,9 +165,8 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         var foto = datos.Con(bd => bd.Leer(s => new Lector(s, reloj.Ahora, edicion).Leer()));
 
         // Lo que publica el Enlace sustituye a lo que tiene el móvil. Tras restaurar una copia antigua, podría ser lo único que queda de las últimas facturas
-        var facturas = foto.Facturas.SelectMany(a => a.Facturas).ToDictionary(f => f.Uid, f => f.Numero);
-        var faltan = estado.Facturas.Where(f => !facturas.ContainsKey(f.Key)).Select(f => f.Value).Order(StringComparer.Ordinal).ToList();
-        if (faltan.Count > 0 && !aunqueFalten) throw new FaltanFacturasException(faltan);
+        var facturas = Numeros(foto);
+        if (!aunqueFalten) ComprobarQueEstan(estado.Facturas, facturas);
         estado.Facturas = facturas;
 
         // Primero los PDF: lo que se publique después puede nombrarlos
@@ -197,11 +196,28 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
         return (publicador.Cambiados, nuevos, sinSubir);
     }
 
+    /// <summary>Que en FactuDesk siga estando todo lo que se publicó la última vez.</summary>
+    /// <exception cref="FaltanFacturasException">Se ha restaurado una copia antigua.</exception>
+    public void ComprobarFacturas(Estado estado)
+    {
+        ArgumentNullException.ThrowIfNull(estado);
+        ComprobarQueEstan(estado.Facturas, Numeros(datos.Con(bd => bd.Leer(s => new Lector(s, reloj.Ahora, edicion).Leer()))));
+    }
+
+    private static Dictionary<Guid, string> Numeros(Foto foto) => foto.Facturas.SelectMany(a => a.Facturas).ToDictionary(f => f.Uid, f => f.Numero);
+
+    private static void ComprobarQueEstan(Dictionary<Guid, string> publicadas, Dictionary<Guid, string> hay)
+    {
+        var faltan = publicadas.Where(f => !hay.ContainsKey(f.Key)).Select(f => f.Value).Order(StringComparer.Ordinal).ToList();
+        if (faltan.Count > 0) throw new FaltanFacturasException(faltan);
+    }
+
     /// <summary>Que no se pueda guardar un PDF no impide que lleguen las cifras ni los cobros. En la pasada siguiente se vuelve a intentar.</summary>
     private async Task<(Dictionary<string, DocumentoPublicado> Subidos, int Nuevos, int SinSubir)> SubirPdfAsync(
         IReadOnlyList<PdfPublicable> pedidos, IReadOnlySet<string> enServidor, Estado estado, ClienteServidor servidor, ClavesMovil claves, CancellationToken ct)
     {
         var subidos = new Dictionary<string, DocumentoPublicado>(StringComparer.Ordinal);
+        var estan = new HashSet<string>(StringComparer.Ordinal); // Dos facturas de otro programa pueden llevar el mismo PDF: va una vez y ocupa una vez
         var (nuevos, sinSubir, fallos, ocupado) = (0, 0, 0, 0L);
         var recuerdos = pedidos.Select(p => p.Recuerdo).ToHashSet(StringComparer.Ordinal);
         foreach (var sobra in estado.Documentos.Keys.Where(k => !recuerdos.Contains(k)).ToList()) estado.Documentos.Remove(sobra);
@@ -216,8 +232,8 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
             }
 
             var id = claves.IdDocumento(leido.Suma);
-            var publicado = leido.Tamano <= MaximoPdf && ocupado + leido.Tamano <= sitioParaPdf;
-            if (publicado && !enServidor.Contains(id))
+            var publicado = estan.Contains(id) || (leido.Tamano <= MaximoPdf && ocupado + leido.Tamano <= sitioParaPdf);
+            if (publicado && !estan.Contains(id) && !enServidor.Contains(id))
             {
                 publicado = fallos < FallosSeguidos && await SubirAsync(id, contenido ?? Buscar(pedido)!.Contenido).ConfigureAwait(false);
                 fallos = publicado ? 0 : fallos + 1;
@@ -226,7 +242,7 @@ public sealed class Sincronizador(DatosFactuDesk datos, AlmacenEstado almacen, I
 
             if (publicado)
             {
-                ocupado += leido.Tamano;
+                if (estan.Add(id)) ocupado += leido.Tamano;
                 subidos[pedido.Clave] = new DocumentoPublicado(id, leido.Nombre, leido.Tamano, leido.Suma);
             }
             else

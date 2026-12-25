@@ -107,7 +107,7 @@ private fun BotonesPdf(f: Factura, cartera: Cartera, mando: Mando) {
     val compartir = rememberCompartir(mando)
     Pareja(
         { BotonSecundario("Ver PDF", { mando.ir(Destino.VerPdf(f.uid)) }, it, Iconos.Ver) },
-        { BotonSecundario("Compartir", { compartir(f.pdf!!, cartera.foto.clientes.firstOrNull { c -> c.uid == f.cliente }) }, it, Iconos.Compartir) },
+        { BotonSecundario("Compartir", { compartir(f.pdf!!, f, cartera) }, it, Iconos.Compartir) },
     )
 }
 

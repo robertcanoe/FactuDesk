@@ -118,7 +118,7 @@ fun PantallaPresupuesto(cartera: Cartera, uid: String, hoy: LocalDate, mando: Ma
             p.factura?.let { n -> cartera.facturas.firstOrNull { it.numero == n }?.let { f -> Recuadro("Facturado en la $n", Iconos.Factura, Tema.colores.bien, alTocar = { mando.ir(Destino.UnaFactura(f.uid)) }) } }
             if (p.pdf != null) {
                 val compartir = rememberCompartir(mando)
-                Pareja({ BotonSecundario("Ver PDF", { mando.ir(Destino.VerPdf(p.uid)) }, it, Iconos.Ver) }, { BotonSecundario("Compartir", { compartir(p.pdf!!, null) }, it, Iconos.Compartir) })
+                Pareja({ BotonSecundario("Ver PDF", { mando.ir(Destino.VerPdf(p.uid)) }, it, Iconos.Ver) }, { BotonSecundario("Compartir", { compartir(p.pdf!!, null, cartera) }, it, Iconos.Compartir) })
             } else Recuadro("El PDF de este presupuesto está en el ordenador.", Iconos.Info, Tema.colores.neutro)
             Tarjeta {
                 Titulo("Conceptos")

@@ -41,6 +41,8 @@ import app.factudesk.movil.datos.red.FalloBuzon
 import app.factudesk.movil.dominio.Cartera
 import app.factudesk.movil.dominio.Cliente
 import app.factudesk.movil.dominio.Documento
+import app.factudesk.movil.dominio.Factura
+import app.factudesk.movil.dominio.TipoCliente
 import app.factudesk.movil.pdf.Paginas
 import app.factudesk.movil.pdf.ProveedorPdf
 import app.factudesk.movil.ui.Mando
@@ -76,7 +78,7 @@ fun PantallaPdf(cartera: Cartera, uid: String, mando: Mando) {
     val compartir = rememberCompartir(mando)
     Column(Modifier.fillMaxSize()) {
         Barra(factura?.numero ?: presupuesto?.numero ?: "PDF", mando::volver, factura?.clienteNombre ?: presupuesto?.clienteNombre) {
-            if (documento != null) BotonIcono(Iconos.Compartir, "Compartir", { compartir(documento, factura?.let { f -> cartera.foto.clientes.firstOrNull { it.uid == f.cliente } }) })
+            if (documento != null) BotonIcono(Iconos.Compartir, "Compartir", { compartir(documento, factura, cartera) })
         }
         if (documento == null) return Vacio(Iconos.Factura, "Este PDF está en el ordenador")
         BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
@@ -115,31 +117,48 @@ private fun Hojas(paginas: Paginas, nombre: String) = BoxWithConstraints(Modifie
     }
 }
 
+/** Lo que se pregunta antes de compartir un PDF, y lo que hay que contestar para seguir. */
+private data class Pregunta(val documento: Documento, val texto: String, val seguir: String = "Compartir")
+
 /**
- * Abre el menú de compartir de Android con el PDF original. Si es una factura y no consta que el cliente la acepte en formato electrónico, lo pregunta
- * antes (Reglamento de facturación, art. 9.2).
+ * Nulo si no hay nada que preguntar. Una factura anulada, porque su PDF no lo dice. Y si no consta que el cliente la acepte en formato electrónico (Reglamento
+ * de facturación, art. 9.2): a un particular la ley le pide que lo haga de forma expresa (Ley de Consumidores, art. 63.3), igual que en el ordenador.
  */
+private fun antesDeCompartir(d: Documento, f: Factura?, cliente: Cliente?): Pregunta? = when {
+    f == null -> null // Un presupuesto no es una factura
+    f.anulada -> Pregunta(d, "Esta factura está anulada, y el PDF no lo dice: quien lo reciba puede creer que vale. ¿La compartes de todas formas?")
+    cliente == null || cliente.aceptaElectronica != null -> null
+    cliente.tipo == TipoCliente.PARTICULAR -> Pregunta(
+        d, "Es un particular: la ley exige que acepte expresamente recibir las facturas en formato electrónico, y no consta que lo haya hecho. Si ya te ha dicho que sí, apúntalo también en su ficha, en el ordenador.", "Ha dicho que sí",
+    )
+    else -> Pregunta(d, "No consta que este cliente acepte recibir las facturas en formato electrónico. ¿La compartes de todas formas?")
+}
+
+/** Abre el menú de compartir de Android con el PDF original. Si es una factura, antes puede preguntar. */
 @Composable
-fun rememberCompartir(mando: Mando): (Documento, Cliente?) -> Unit {
+fun rememberCompartir(mando: Mando): (Documento, Factura?, Cartera) -> Unit {
     val contexto = LocalContext.current
-    var pregunta by remember { mutableStateOf<Documento?>(null) }
+    var pregunta by remember { mutableStateOf<Pregunta?>(null) }
     fun compartir(d: Documento) = mando.ambito.launch {
         mando.sesion.pdf(d).fold({ enviar(contexto, d.nombre, it) }, { mando.avisar(explicar(it)) })
     }
-    pregunta?.let { d ->
+    pregunta?.let { p ->
         AlertDialog(
             { pregunta = null },
             {
                 TextButton({
                     pregunta = null
-                    compartir(d)
-                }) { Text("Compartir") }
+                    compartir(p.documento)
+                }) { Text(p.seguir) }
             },
             dismissButton = { TextButton({ pregunta = null }) { Text("Cancelar") } }, containerColor = Tema.colores.papel,
-            text = { Text("No consta que este cliente acepte recibir las facturas en formato electrónico. ¿La compartes de todas formas?") },
+            text = { Text(p.texto) },
         )
     }
-    return { d, cliente -> if (cliente != null && cliente.aceptaElectronica == null) pregunta = d else compartir(d) }
+    return { d, f, cartera ->
+        pregunta = antesDeCompartir(d, f, cartera.foto.clientes.firstOrNull { it.uid == f?.cliente })
+        if (pregunta == null) compartir(d)
+    }
 }
 
 private fun enviar(contexto: Context, nombre: String, pdf: ByteArray) {

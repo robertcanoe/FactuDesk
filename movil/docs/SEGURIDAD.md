@@ -134,9 +134,9 @@ El **responsable del tratamiento es el autónomo**. Quien aloje el servidor es *
 | Contrato con el encargado (art. 28) | El de Cloudflare va incluido en las condiciones de la cuenta ([enlace](ALOJAMIENTO.md#3-los-datos)) | |
 | Datos en la UE, o con garantías (arts. 44 a 46) | La base de datos se creó para guardar y procesar solo en la UE, y no se puede cambiar. Cloudflare es de EE. UU.: para lo demás, su contrato se apoya en el Marco de Privacidad de Datos y en las cláusulas tipo | |
 | Conservar el tiempo justo (art. 5.1.e) | Los cobros se borran del servidor en cuanto el ordenador los recoge, y un PDF, cuando deja de hacer falta. Lo demás se puede borrar entero con una orden: los originales están en el ordenador. Lo borrado sigue siete días, cifrado, en el historial de la base de datos de Cloudflare | |
-| Informar a los clientes (art. 13.1.e) | | Citar al encargado en la información completa ([modelo](../../docs/PROTECCION_DE_DATOS.md)) |
-| Registro de actividades (art. 30) | | Añadir el tratamiento cuando empiece |
-| Compartir la factura en formato electrónico | La app avisa si no consta que el cliente lo acepte (Reglamento de facturación, art. 9.2) | |
+| Informar a los clientes (art. 13.1.e y f) | El texto está escrito: [qué cambiar](../../docs/PROTECCION_DE_DATOS.md#si-usas-el-móvil) en la información completa | Ponerlo antes de conectar tus datos, y que lo revise tu asesor |
+| Registro de actividades (art. 30) | Lo mismo, en el modelo de registro | Ponerlo antes de conectar tus datos |
+| Compartir la factura en formato electrónico | La app pregunta antes si no consta que el cliente lo acepte (Reglamento de facturación, art. 9.2). A un particular tiene que constarle de forma expresa (Ley de Consumidores, art. 63.3), y lo dice | |
 
 **Qué puede ver quien aloja el servidor:** cuántos paquetes, PDF y cobros hay, su tamaño y su fecha; que los paquetes se llaman `clientes` o `facturas-2027`, y su versión; y desde qué dirección de internet se conectan los aparatos. No ve nombres, importes, conceptos ni cómo se llama tu móvil.
 

@@ -53,7 +53,7 @@ Si algo no le cuadra, no cambia ningún importe: te lo pregunta. En Inicio apare
 
 ## Mandar una factura otra vez
 
-En la factura, **«Compartir»**, y elige WhatsApp, el correo o lo que uses. Va **el PDF original**, el mismo que se hizo en el ordenador. Si no consta que ese cliente acepte recibirla en formato electrónico, la app te lo recuerda antes.
+En la factura, **«Compartir»**, y elige WhatsApp, el correo o lo que uses. Va **el PDF original**, el mismo que se hizo en el ordenador. Antes, la app pregunta en tres casos: si no consta que ese cliente acepte recibirla en formato electrónico; si es un **particular**, porque la ley exige que lo haya aceptado expresamente; y si la factura está **anulada**, porque el PDF no lo dice.
 
 Las últimas facturas y las que están sin cobrar se pueden ver sin cobertura. Las más antiguas se descargan al abrirlas.
 

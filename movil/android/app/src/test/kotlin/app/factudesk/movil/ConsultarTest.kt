@@ -133,6 +133,41 @@ class ConsultarTest {
         app.hasta { Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>()).peekNextStartedActivity() != null }
     }
 
+    /** Igual que en el ordenador: un particular tiene que aceptarlo de forma expresa (Ley de Consumidores, art. 63.3). */
+    @Test
+    fun `A un particular no se le comparte la factura sin que haya dicho que si`() {
+        app.abrirEjemplo(piezas)
+        app.tocar("Facturas")
+        app.tocar("Todas")
+        app.tocar(cartera.facturas.first { it.clienteNombre == "Marta Gil Pérez" && it.pdf != null && !it.anulada }.numero, parte = true)
+        app.tocar("Compartir")
+        app.esperar("la ley exige que acepte expresamente", parte = true)
+        app.tocar("Cancelar")
+        assertEquals(null, abierto())
+        app.tocar("Compartir")
+        app.tocar("Ha dicho que sí")
+        app.hasta { Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>()).peekNextStartedActivity() != null }
+    }
+
+    /** El PDF es el que se guardó al emitirla: no dice que después se anuló. */
+    @Test
+    fun `Una factura anulada avisa antes de compartirse, tambien desde su PDF`() {
+        app.abrirEjemplo(piezas)
+        app.tocar("Facturas")
+        app.tocar("Todas")
+        app.tocar(cartera.facturas.first { it.anulada && it.pdf != null }.numero, parte = true)
+        app.tocar("Compartir")
+        app.esperar("Esta factura está anulada, y el PDF no lo dice", parte = true)
+        app.tocar("Cancelar")
+        app.tocar("Ver PDF")
+        app.hasta { piezas.dibujante.recibido != null }
+        app.onNodeWithContentDescription("Compartir").performClick()
+        app.esperar("Esta factura está anulada, y el PDF no lo dice", parte = true)
+        assertEquals(null, abierto())
+        app.tocarUltimo("Compartir")
+        app.hasta { Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>()).peekNextStartedActivity() != null }
+    }
+
     @Test
     fun `Cada pantalla se puede usar con el dedo y con TalkBack, y ninguna ofrece facturar`() {
         app.abrirEjemplo(piezas)

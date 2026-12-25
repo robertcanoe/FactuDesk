@@ -61,4 +61,6 @@ Son capturas de las pruebas, con datos inventados. Las demás, también en oscur
 | Desconectado desde el ordenador | «Este móvil ya no está conectado y se han borrado sus datos». Si algo no había salido, dice cuánto, que se guarda cerrado y que se enviará al volver a conectar |
 | No se puede guardar | «No se ha podido guardar. Mira si el teléfono tiene espacio libre e inténtalo otra vez» |
 | Datos de ejemplo | Una banda fija: «Datos de ejemplo: nada de esto es real» |
-| El cliente no ha aceptado factura electrónica | «No consta que acepte recibirla en formato electrónico. ¿La compartes de todas formas?» |
+| El cliente no ha aceptado factura electrónica | «No consta que este cliente acepte recibir las facturas en formato electrónico. ¿La compartes de todas formas?» |
+| Lo mismo, y es un particular | «Es un particular: la ley exige que acepte expresamente recibir las facturas en formato electrónico, y no consta que lo haya hecho.» Para seguir, «Ha dicho que sí» |
+| La factura está anulada | «Esta factura está anulada, y el PDF no lo dice: quien lo reciba puede creer que vale. ¿La compartes de todas formas?» |

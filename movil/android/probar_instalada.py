@@ -201,7 +201,7 @@ def con_ejemplo(p: Pantalla):
 
 
 def conectada(p: Pantalla, codigo: str):
-    shell(f"locksettings set-pin {PIN}")
+    poner_pin_al_telefono()
     p.tocar("Conectar con el ordenador")
     p.tocar("Pegar el código")
     p.escribir(codigo)
@@ -249,11 +249,24 @@ def conectada(p: Pantalla, codigo: str):
     paso("al volver la conexión lo envía sola, sin que nadie la haya abierto desde que se apagó el teléfono")
 
 
+def poner_pin_al_telefono():
+    """Alguna vez, al ponérselo, el teléfono se bloquea él solo. Se desbloquea como lo haría una persona."""
+    shell(f"locksettings set-pin {PIN}")
+    for _ in range(6):
+        time.sleep(1)
+        if APP in shell("dumpsys window | grep mCurrentFocus", vale_fallar=True):
+            return
+        shell("input keyevent 224; input keyevent 82")
+        time.sleep(2)
+        shell(f"input text {PIN}; input keyevent 66")
+        time.sleep(2)
+
+
 def con_la_camara(p: Pantalla):
     """La cámara del emulador está en una casa dibujada. Se cuelga el código en una pared, se va andando hasta allí, y la app tiene que leerlo ella sola."""
     casa = pathlib.Path(os.environ["ANDROID_HOME"], "emulator/resources")
     adb("emu", "virtualscene-image", "wall", str(pathlib.Path(__file__).with_name("codigo-de-prueba.png").resolve()))
-    shell(f"locksettings set-pin {PIN}")
+    poner_pin_al_telefono()
     p.tocar("Conectar con el ordenador")
     p.tocar("Leer el código")
     p.tocar("While using the app")  # Lo pregunta Android, en el idioma del emulador

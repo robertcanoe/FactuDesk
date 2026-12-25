@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { atender } from '../src/nucleo/aplicacion.ts';
 import { type BaseDatos, type Fila, migrar, MIGRACIONES, type Orden } from '../src/nucleo/basedatos.ts';
 import { RUTAS } from '../src/nucleo/rutas.ts';
+import { servir } from '../src/node.ts';
 import type { Entorno } from '../src/nucleo/tipos.ts';
 import { huella, Limitador } from '../src/nucleo/utiles.ts';
+import { BaseDatosSqlite } from '../src/sqlite.ts';
 import { type Banco, bancoCloudflare, bancoNode, Cliente, CLAVE_INSTALACION, conRed, type Credencial, nuevaCredencial, sobre, uid } from './banco.ts';
 
 const codigoDe = async (r: Response): Promise<string> => ((await r.json()) as { codigo: string }).codigo;
@@ -528,6 +533,26 @@ it('El freno no guarda direcciones sin fin: con más de cinco mil, olvida las pr
   for (let i = 0; i < 5_000; i++) freno.anotarFallo(`otra ${i}`, 0);
   assert.equal(freno.espera('la primera', 1), 0);
   assert.ok(freno.espera('otra 4999', 1) > 0);
+});
+
+it('En Node, lo que se borra desaparece también del archivo, y nadie puede tener la conexión abierta sin fin', async () => {
+  const carpeta = mkdtempSync(join(tmpdir(), 'buzon-'));
+  const archivo = join(carpeta, 'buzon.db');
+  try {
+    const marca = randomBytes(24).toString('hex');
+    for (const borrar of [false, true]) {
+      const bd = new BaseDatosSqlite(archivo);
+      await migrar(bd);
+      if (borrar) await bd.escribir(['DELETE FROM documento']);
+      else await bd.escribir(['INSERT INTO documento VALUES (?, ?, ?, ?, ?)', 'a', 'suma', 1, marca.repeat(400), 'hoy']);
+      bd.cerrar();
+      assert.equal(readFileSync(archivo).includes(marca), !borrar);
+    }
+    const servidor = servir({ bd: conRed({ filas: async () => [], escribir: async () => [] }), claveInstalacion: CLAVE_INSTALACION, ahora: () => new Date(), limitador: new Limitador() });
+    assert.deepEqual([servidor.requestTimeout, servidor.headersTimeout, servidor.maxHeadersCount], [60_000, 15_000, 50]);
+  } finally {
+    rmSync(carpeta, { recursive: true });
+  }
 });
 
 it('Una clave de instalación corta no sirve: es como si no hubiera ninguna', async () => {

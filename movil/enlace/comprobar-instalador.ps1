@@ -205,9 +205,9 @@ try {
     Comprobar 'se borra lo publicado' ((Ordenar @('borrar-nube') 's').Codigo -eq 0 -and (EnServidor 'SELECT count(*) AS n FROM paquete') -match '"n":0' -and -not (ConSuTarea))
 
     # En el ordenador del usuario el programa no tendrá permisos de administrador, y aquí sí los tiene. Hay cosas del programador de tareas que sin ellos
-    # no se pueden hacer: se repite lo que las usa con una cuenta que no los tiene
-    Write-Host '── Con una cuenta de Windows sin permisos de administrador'
-    $otro = 'sinpermisos'
+    # no se pueden hacer: se repite lo que las usa con una cuenta que no los tiene. El nombre es a propósito: todo cuelga de C:\Users\Ana Peña Núñez
+    Write-Host '── Con una cuenta de Windows sin permisos de administrador, y con espacios, eñes y tildes en el nombre'
+    $otro = 'Ana Peña Núñez'
     $publica = 'C:\Users\Public\EnlaceSinPermisos'
     New-Item -ItemType Directory -Force $publica | Out-Null
     icacls $publica /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
@@ -223,7 +223,7 @@ param([string] $Publica, [string] $Direccion, [string] $Clave)
 $ErrorActionPreference = 'Stop'
 function Comprobar([string] $que, [bool] $bien) { if (-not $bien) { throw "MAL: $que" }; "bien: $que" }
 $soy = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()
-Comprobar 'esta cuenta no es administradora' (-not $soy.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
+Comprobar "la cuenta de $env:LOCALAPPDATA no es administradora" ($env:LOCALAPPDATA -match 'Ana Peña Núñez' -and -not $soy.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 $p = Start-Process "$Publica\FactuDeskEnlace-win-Setup.exe" '--silent' -PassThru -Wait
 Comprobar "se instala ($($p.ExitCode))" ($p.ExitCode -eq 0)
 $p = Start-Process "$Publica\factudesk\FactuDesk.exe" "--autoprueba `"$Publica\a`"" -PassThru -Wait
@@ -236,6 +236,10 @@ $t = & $exe programar | Out-String; $t
 Comprobar 'se programa sin ser administrador' ($LASTEXITCODE -eq 0)
 Comprobar 'y consta' ((& $exe estado | Out-String) -match 'Se pone al día solo')
 Comprobar 'la segunda vez no hay nada que publicar' ((& $exe sincronizar | Out-String) -match 'Todo al día')
+# Windows solo la lanza con la sesión abierta, y esta cuenta no la tiene: se ejecuta a mano, tal como está escrita
+$a = (Get-ScheduledTask -TaskName "FactuDesk Enlace (pruebas) de $env:USERNAME").Actions[0]
+$lanzar = { param($que) (Start-Process ([Environment]::ExpandEnvironmentVariables($a.Execute)) $que -PassThru -Wait).ExitCode }
+Comprobar "lo que hace la tarea funciona: $($a.Arguments)" ((& $lanzar $a.Arguments) -eq 0 -and (& $lanzar ($a.Arguments -replace 'FactuDeskEnlace\.exe', 'NoEsta.exe')) -ne 0)
 Comprobar 'se desprograma' ((& $exe desprogramar | Out-String) -match 'Ya no se sincroniza solo')
 & $exe programar | Out-Null
 $q = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'FactuDesk Enlace*').QuietUninstallString

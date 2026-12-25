@@ -83,7 +83,8 @@ class PuntaAPuntaTest {
         val duda = c.dudas.single()
         assertEquals("F-2027-0007" to Respuesta.Motivo.SUPERA_LO_PENDIENTE, duda.orden.factura.numero to duda.motivo)
         assertEquals("Mientras tanto no cambia ningún importe", Importe(53_000), c.pendiente)
-        t.libro.apuntar(Orden.Responder(UUID.randomUUID().toString(), reloj.ahora(), duda.uid, apuntar = false))
+        // La hora de la pregunta vuelve al Enlace tal como la puso: si cambiara algo por el camino, no haría caso de la respuesta
+        t.libro.apuntar(Orden.Responder(UUID.randomUUID().toString(), reloj.ahora(), duda.uid, apuntar = false, duda.pregunta!!))
         assertEquals(Viaje.Hecho(1, false), t.cartero.viajar(buzon))
         assertEquals(emptyList<Any>(), t.libro.abrir()!!.dudas)
     }

@@ -82,6 +82,17 @@ public class CifradoPruebas
         return nodo;
     }
 
+    /// <summary>La otra mitad está en ContratoTest.kt, con los mismos textos. Si cambiara algo, el Enlace no haría caso de ninguna respuesta.</summary>
+    [Fact]
+    public void La_hora_de_una_pregunta_va_al_movil_y_vuelve_igual()
+    {
+        var en = new DateTimeOffset(2027, 4, 30, 10, 0, 0, TimeSpan.FromHours(2)).AddTicks(1_234_567);
+        var va = Encoding.UTF8.GetString(Serializacion.AJson(new OperacionResuelta(Guid.Empty, EstadoOperacion.PorRevisar, en, null, null)));
+        Assert.Contains("\"en\":\"2027-04-30T10:00:00.1234567+02:00\"", va, StringComparison.Ordinal);
+        var vuelve = Serializacion.DeJson<Operacion>("""{"tipo":"RESOLVER","uid":"00000000-0000-0000-0000-000000000001","creadaEn":"2027-04-30T08:05:00Z","pregunta":"2027-04-30T08:00:00.123456700Z"}"""u8.ToArray());
+        Assert.Equal(en, vuelve.Pregunta);
+    }
+
     [Fact]
     public void Un_sobre_solo_se_abre_con_su_clave_en_su_sitio_y_entero()
     {

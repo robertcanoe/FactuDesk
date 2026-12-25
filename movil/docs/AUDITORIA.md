@@ -90,4 +90,4 @@ Una prueba que no falla nunca no prueba nada. Se estropeó el código a propósi
 | Enlace | 11 de 24 | 55 | Ninguno |
 | App | 19 de 32 | 107 | Ninguno |
 
-Las pruebas automáticas que se repiten en cada cambio: 76 del servidor, 132 del Enlace y 160 de la app, además de las que se hacen con todo instalado en Windows y en cuatro versiones de Android.
+Las pruebas automáticas que se repiten en cada cambio: 76 del servidor, 133 del Enlace y 161 de la app, además de las que se hacen con todo instalado en Windows y en cuatro versiones de Android.

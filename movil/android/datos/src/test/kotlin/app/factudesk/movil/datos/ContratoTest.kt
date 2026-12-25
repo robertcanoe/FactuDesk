@@ -12,6 +12,7 @@ import app.factudesk.movil.datos.contrato.PaqueteCobrosMovil
 import app.factudesk.movil.datos.contrato.PaqueteFacturas
 import app.factudesk.movil.datos.contrato.PaquetePresupuestos
 import app.factudesk.movil.datos.contrato.PaqueteResumen
+import app.factudesk.movil.dominio.Orden
 import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -61,6 +62,14 @@ class ContratoTest {
         assertEquals(v.texto("huella"), Credencial("x", v.texto("secreto")).huella)
         val codigo = CodigoConexion.leer(v.texto("codigoConexion"))!!
         assertEquals(listOf("https://buzon.ejemplo.example", "AAECAwQFBgcICQoLDA0ODw", v.texto("clave")), listOf(codigo.servidor, codigo.codigo, codigo.clave.base64url()))
+    }
+
+    /** La otra mitad está en CifradoPruebas.cs, con los mismos textos. */
+    @Test
+    fun `La hora de una pregunta vuelve al ordenador igual que vino`() {
+        val r = Json.decodeFromString(PaqueteCobrosMovil.Resuelta.serializer(), """{"uid":"x","estado":"POR_REVISAR","en":"2027-04-30T10:00:00.1234567+02:00"}""")
+        val o = Operacion.de(Orden.Responder("00000000-0000-0000-0000-000000000001", r.en, "x", apuntar = true, r.en), null)
+        assertTrue("\"pregunta\":\"2027-04-30T08:00:00.123456700Z\"" in Json.encodeToString(Operacion.serializer(), o))
     }
 
     @Test

@@ -5,7 +5,9 @@ informática ni de contabilidad:
 
 **abrir → seleccionar cliente → crear factura → guardar → imprimir o enviar**
 
-![Pantalla de inicio, con datos inventados](docs/img/inicio.png)
+![Pantalla de inicio](docs/img/inicio.png)
+
+*La pantalla de inicio: los avisos de lo que hay pendiente, lo facturado, lo cobrado y lo que falta por cobrar, la facturación mes a mes y las últimas facturas, cada una con su estado.*
 
 > **No es un producto y no se ofrece a nadie.** Lo desarrolla, para su propio uso, el mismo autónomo que facturará con él. No se vende, no se distribuye y no se publican instaladores.
 >
@@ -34,7 +36,7 @@ Todo se queda en el ordenador. Funciona sin internet; solo se conecta para habla
 | [MANUAL](docs/MANUAL.md) | Cómo se usa, para quien factura |
 | [RECUPERACION](docs/RECUPERACION.md) | Qué hacer si se rompe el ordenador, y cómo se abre una copia sin el programa |
 | [INSTALACION](docs/INSTALACION.md) | Compilar, instalar, actualizar y pasar a facturas reales |
-| [PRUEBA_AISLADA](docs/PRUEBA_AISLADA.md) | Cómo probarlo paso a paso, con datos inventados y sin certificado, y borrarlo todo al acabar |
+| [PRUEBA_AISLADA](docs/PRUEBA_AISLADA.md) | Cómo probarlo paso a paso, sin certificado, y borrarlo todo al acabar |
 | [PROTECCION_DE_DATOS](docs/PROTECCION_DE_DATOS.md) | Qué tiene que hacer quien factura con los datos de sus clientes, con modelos |
 | [PROJECT_OVERVIEW](docs/PROJECT_OVERVIEW.md) | Qué es, alcance, contradicciones resueltas y decisiones. **Para programar, empieza por aquí** |
 | [LEGAL_REQUIREMENTS](docs/LEGAL_REQUIREMENTS.md) | Qué exige la ley, qué cumple ya el programa y qué falta |

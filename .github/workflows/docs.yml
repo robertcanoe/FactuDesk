@@ -1,0 +1,48 @@
+name: Documentación
+
+# Va aparte de ci.yml, que está congelado con la versión 1.0.2.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Cuando un cambio pasa las comprobaciones del programa
+  workflow_run:
+    workflows: [Comprobaciones]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documentos:
+    name: Enlaces, imágenes y versión
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 docs/herramientas/comprobar_enlaces.py
+      - run: python3 docs/herramientas/version.py comprobar
+
+  # Solo las novedades de un número nuevo que ha llegado a main. Los instaladores no se publican nunca: el repositorio es público.
+  novedades:
+    name: Publicar las novedades
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUNTO: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - run: python3 docs/herramientas/version.py comprobar
+      - run: docs/herramientas/publicar_version.sh "$PUNTO"

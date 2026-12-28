@@ -2,7 +2,7 @@
 
 Para hacer facturas y presupuestos, saber quién te debe dinero y no perder nada. No hace falta saber de facturación ni de informática. Dentro del programa, **F1** abre la ayuda de cada pantalla.
 
-Los nombres y números de las imágenes son inventados.
+Los nombres y números de las imágenes son inventados. Cómo es cada pantalla, en [Las pantallas](PANTALLAS.md).
 
 ## Tu primer día
 
@@ -14,9 +14,11 @@ Al abrirlo por primera vez, el programa pregunta cinco cosas. Puedes cerrar en c
 4. **Hacienda.** Elige tu certificado digital. ¿No tienes? Es gratis, y el programa te explica cómo pedirlo.
 5. **Copias de seguridad.** Conecta un USB y elígelo. Después imprime las dos **hojas de recuperación** y guárdalas en dos sitios distintos.
 
+<img src="img/tus-datos.webp" width="860" alt="El primer paso del asistente: tus datos y, al lado, cómo queda la factura">
+
 > **La hoja de recuperación es lo más importante de este manual.** Tus datos van cifrados. Si se rompe el ordenador, la copia del USB solo se abre con esa hoja. No hay otra llave, y nadie puede hacerte una.
 
-![Inicio](img/inicio.png)
+<img src="img/inicio.webp" width="860" alt="La pantalla de inicio">
 
 ## Hacer una factura
 
@@ -27,7 +29,7 @@ Al abrirlo por primera vez, el programa pregunta cinco cosas. Puedes cerrar en c
 5. **«Emitir factura».** Recibe su número, se guarda para siempre y se comunica a Hacienda.
 6. **Imprímela o envíala.** También queda el PDF en tu carpeta `Facturas`.
 
-![Escribir una factura](img/editor.png)
+<img src="img/editor.webp" width="860" alt="Escribir una factura">
 
 Mientras escribes se guarda sola como **borrador**. Un borrador se puede cambiar o descartar. Lo encontrarás en Facturas → Borradores, y en Inicio.
 
@@ -43,7 +45,7 @@ Mientras escribes se guarda sola como **borrador**. Un borrador se puede cambiar
 - **¿El trabajo fue otro día?** Indícalo en «¿Cuándo se hizo el trabajo?». La fecha de la factura es siempre la de hoy.
 - **Con el teclado:** `Ctrl+N`, tres letras del cliente, `Intro`, el concepto, `Tab`, la cantidad… y `Ctrl+Intro` para seguir. `Intro` en el precio crea otra línea.
 
-![Vista previa](img/vista-previa.png)
+<img src="img/vista-previa.webp" width="860" alt="Vista previa de una factura">
 
 ### Clientes con otro IVA
 
@@ -62,9 +64,11 @@ Cada línea lleva el IVA que usas siempre. Si un cliente lleva **siempre otro**,
 
 En Inicio, pulsa **«Pendiente de cobro»**. O en Clientes, **«Me deben dinero»**: sale quién, cuánto y desde cuándo.
 
+<img src="img/me-deben.webp" width="860" alt="Los clientes que deben dinero, con cuánto y desde cuándo">
+
 Cuando te paguen, abre la factura y pulsa **«Registrar cobro»**. Viene puesto el total. Si te han pagado una parte, cambia el importe: el resto sigue pendiente. ¿Lo has apuntado mal? En el historial de la factura, «Anular».
 
-![Detalle de una factura](img/detalle.png)
+<img src="img/cobro.webp" width="860" alt="Registrar un cobro parcial">
 
 ## Me he equivocado en una factura
 
@@ -85,7 +89,7 @@ La primera se conserva siempre. Envía la nueva a tu cliente.
 
 **¿La hiciste con tu programa anterior?** Búscala por su número en Facturas. Al no encontrarla, pulsa «Es de mi programa anterior y la quiero corregir» y cópiala tal como está. No se vuelve a comunicar a Hacienda; después se corrige como cualquier otra.
 
-![Corregir](img/corregir.png)
+<img src="img/corregir.webp" width="860" alt="Corregir una factura: el programa pregunta qué ha pasado">
 
 ## Presupuestos
 
@@ -94,6 +98,8 @@ Se escriben igual que una factura. Al **entregarlo** recibe su número y se guar
 - ¿Te pide un cambio? «Editar» y vuelve a entregarlo. Será la revisión 2, y la primera se conserva.
 - ¿Te dice que sí? «Aceptado» y después **«Hacer factura»**. Se copia todo; tú solo revisas y emites.
 
+<img src="img/presupuesto.webp" width="860" alt="Un presupuesto entregado, a la espera de respuesta">
+
 ## Enviar por correo
 
 La primera vez, «Conectar mi correo». Con Gmail, Yahoo o Apple hace falta una «contraseña de aplicación», que se crea en su web: el programa te dice dónde. La guarda Windows, cifrada.
@@ -101,6 +107,8 @@ La primera vez, «Conectar mi correo». Con Gmail, Yahoo o Apple hace falta una 
 Si no quieres conectar nada, «Abrir en mi programa de correo»: escribe el mensaje y te abre la carpeta para que arrastres el PDF. **Con Outlook.com y Hotmail es la única forma.**
 
 **A un particular no le mandes la factura por correo sin que lo acepte.** Lo exige la ley, y siempre puede pedirla en papel. El programa te ayuda a pedírselo y apunta cuándo dijo que sí.
+
+<img src="img/correo.webp" width="860" alt="Enviar una factura por correo, con el aviso de que falta la aceptación del cliente">
 
 ## Hacienda
 
@@ -118,6 +126,8 @@ Si queda algo por comunicar, lo dice siempre, aunque sea en una segunda línea.
 
 Lo más habitual es que Hacienda no encuentre el NIF de tu cliente. Pregúntale si está bien. Si lo está, pulsa «El NIF es correcto». Si no, «Corregir factura»: al emitir la nueva, la primera deja de salir por revisar.
 
+<img src="img/por-revisar.webp" width="860" alt="Aviso de que Hacienda no encuentra al cliente, con las dos salidas">
+
 El certificado dura cuatro años. Un mes antes de que caduque, el programa avisa. **Renuévalo antes:** se hace por internet. **Con el certificado caducado, o si no está en el ordenador, el programa no te deja emitir** hasta que elijas uno que valga: la ley no lo permite. Quedarte sin internet es otra cosa: puedes seguir facturando.
 
 ## Los impuestos, cada trimestre
@@ -132,7 +142,7 @@ En **Informes**, elige el trimestre arriba a la derecha:
 
 Todo se guarda en Excel para mandárselo a tu asesor.
 
-![Informes](img/informes.png)
+<img src="img/informes.webp" width="860" alt="Informe de ventas de un trimestre">
 
 ## Las copias de seguridad
 

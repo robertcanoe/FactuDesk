@@ -1,6 +1,6 @@
 # Plan de interfaz y experiencia de uso
 
-Pantallas, navegación, textos y flujos del programa de escritorio y, al final ([§12](#12-la-app-del-móvil-etapa-4)), de la futura app del móvil. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final: el programa terminado se ve en las imágenes del [manual](MANUAL.md). Los datos son inventados.
+Pantallas, navegación, textos y flujos del programa de escritorio y, al final ([§12](#12-la-app-del-móvil-etapa-4)), de la futura app del móvil. Los bocetos muestran **qué hay y en qué orden**, no el aspecto final: el programa terminado se ve en [Las pantallas](PANTALLAS.md). Los datos son inventados.
 
 La versión 1.0 sigue este plan. Donde al hacerlo se encontró algo mejor, está cambiado aquí.
 

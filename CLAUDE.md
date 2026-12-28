@@ -43,7 +43,7 @@ Para quien programe aquí, persona o IA. El usuario es quien decide; sus indicac
 - En cálculo, numeración, registros y copias, la prueba se escribe antes. Los resultados esperados están en [docs/TEST_CASES.md](docs/TEST_CASES.md).
 - Las pruebas de la interfaz pulsan y escriben en la ventana, como una persona (`Escenario`). Se llaman como lo que comprueban, en una frase.
 - Sin dependencias nuevas sin justificarlas. **PDFsharp, MigraDoc e iText no valen**: su licencia obligaría a cambiar la de todo el programa. Al cambiar una, `python3 herramientas/licencias.py`.
-- La documentación se actualiza en el mismo cambio que el código.
+- La documentación se actualiza en el mismo cambio que el código. Las imágenes y el historial de versiones, como dice [docs/DESARROLLO.md](docs/DESARROLLO.md).
 - En los commits no se pone el nombre del modelo de IA, por decisión del usuario (25-12-2026). Si firma Claude, la línea es `Co-Authored-By: Claude <noreply@anthropic.com>`. Los ya subidos se dejan como están.
 
 ## Órdenes
@@ -54,6 +54,7 @@ dotnet test --solution FactuDesk.slnx                            probarlo todo: 
 dotnet run --project src/FactuDesk.Escritorio                    abrir la edición de pruebas
 dotnet format whitespace . --folder                              dar formato
 dotnet run herramientas/publicar.cs -- pruebas                   crear el instalador (docs/INSTALACION.md)
+python3 docs/herramientas/comprobar_enlaces.py                   que en la documentación no haya enlaces ni imágenes rotos
 ```
 
 Una sola prueba, y otras cosas útiles:
@@ -69,4 +70,4 @@ FactuDesk.exe --autoprueba carpeta                                              
 PYTHON_COPIAS=python3 dotnet run --project tests/FactuDesk.Infraestructura.Pruebas   incluye abrir una copia sin el programa
 ```
 
-La integración continua repite todo en Ubuntu y Windows, y además instala, usa, actualiza y desinstala el programa en dos Windows. No publica nada.
+La integración continua repite todo en Ubuntu y Windows, y además instala, usa, actualiza y desinstala el programa en dos Windows. No publica ningún programa: de cada versión, solo sus novedades.

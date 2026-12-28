@@ -71,7 +71,7 @@ dotnet run herramientas/publicar.cs -- produccion
 
 Exige que no haya cambios sin confirmar en git: la versión que declaras tiene que poder recuperarse. Ejecuta todas las pruebas antes de empaquetar. En `LEEME.txt` quedan el código exacto y la suma del instalador; guárdalo con la declaración. **Copia también el instalador y `productor.props` al USB de las copias:** si se rompe el ordenador, no están en ningún otro sitio.
 
-Sube el número en `Directory.Build.props` antes de cada versión. Cada una es un acto legal nuevo: agrupa los cambios.
+Sube el número en `Directory.Build.props` antes de cada versión, y [apunta qué trae](DESARROLLO.md#versiones). Cada una es un acto legal nuevo: agrupa los cambios.
 
 **Con la primera edición real instalada,** abre Configuración → Ayuda y versión → «Verla», léela entera, imprímela y fírmala.
 
@@ -87,7 +87,7 @@ Si una versión cambia la base de datos, al abrirla se hace antes una copia apar
 
 ## Los instaladores no se publican
 
-Ni en GitHub ni en ningún sitio. Ofrecer el programa a otros, aunque sea gratis, te convierte en productor **para ellos**, con otras obligaciones ([LEGAL_REQUIREMENTS §5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)). La integración continua crea uno para probarlo y lo tira.
+Ni en GitHub ni en ningún sitio. Ofrecer el programa a otros, aunque sea gratis, te convierte en productor **para ellos**, con otras obligaciones ([LEGAL_REQUIREMENTS §5](LEGAL_REQUIREMENTS.md#5-este-caso-córdoba-y-uso-propio)). La integración continua crea uno para probarlo y lo tira. De cada versión, en GitHub solo se publican [sus novedades](../CHANGELOG.md).
 
 ## Comprobar lo instalado
 

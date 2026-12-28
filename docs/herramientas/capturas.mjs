@@ -3,7 +3,7 @@
 //   CAPTURAS=carpeta ESCALA=2 dotnet run --project tests/FactuDesk.Escritorio.Pruebas
 //   node docs/herramientas/capturas.mjs carpeta
 import { join } from 'node:path'
-import { estudio, imagen } from './estudio.mjs'
+import { estudio, imagen, marco } from './estudio.mjs'
 
 const RAIZ = join(import.meta.dirname, '../..')
 const carpeta = process.argv[2]
@@ -38,9 +38,13 @@ const PANTALLAS = {
   ayuda: '71-ayuda',
 }
 
+/** Las de la app salen de su propia documentación: aquí solo se les pone el marco. */
+const MOVIL = { 'movil-inicio': 'inicio', 'movil-factura': 'factura', 'movil-cobro': 'cobro' }
+
 const { pintar, cerrar } = await estudio(join(RAIZ, 'docs/img'))
 const icono = imagen(join(RAIZ, 'src/FactuDesk.Escritorio/Recursos/factudesk.png'))
 const pantalla = (nombre) => imagen(join(carpeta, `${PANTALLAS[nombre]}.png`))
+const movil = (nombre, ancho) => marco({ tipo: 'movil' }, imagen(join(RAIZ, `movil/docs/img/${MOVIL[nombre]}.png`)), ancho)
 
 /** La pantalla dentro de una ventana. La barra es un dibujo: la de verdad la pone Windows. */
 const ventana = (nombre, ancho) => {
@@ -58,20 +62,24 @@ for (const nombre of Object.keys(PANTALLAS)) {
   await pintar(nombre, ventana(nombre, 1280), { ancho: 1300, alto: 860, escala: 1.25, calidad: 0.86 })
 }
 
+for (const nombre of Object.keys(MOVIL)) {
+  await pintar(nombre, movil(nombre, 408), { ancho: 440, alto: 960, escala: 1.4 })
+}
+
 for (const [tema, tinta, fondo] of [
   ['light', '#10233d', 'radial-gradient(900px 720px at 92% 8%, #cfe2f8 0%, #fff0 70%), linear-gradient(125deg, #f8fafd, #e3ecf7)'],
   ['dark', '#f2f6fb', 'radial-gradient(1000px 760px at 92% 4%, #1f5fa6 0%, #0000 70%), linear-gradient(125deg, #0b1524, #12243d)'],
 ]) {
-  const puesta = (nombre, ancho, x, y) => `<div style="position:absolute;left:${x}px;top:${y}px;filter:drop-shadow(0 26px 36px ${tema === 'dark' ? '#000a' : '#10233d47'})">${ventana(nombre, ancho)}</div>`
+  const puesta = (html, x, y) => `<div style="position:absolute;left:${x}px;top:${y}px;filter:drop-shadow(0 26px 36px ${tema === 'dark' ? '#000a' : '#10233d47'})">${html}</div>`
   await pintar(
     `portada-${tema}`,
     `<div style="position:relative;width:1600px;height:900px;border-radius:36px;overflow:hidden;color:${tinta};background:${fondo}">
-      <div style="position:absolute;left:96px;top:214px">
+      <div style="position:absolute;left:90px;top:200px">
         <img src="${icono}" width="150" height="150" style="display:block">
         <h1 style="margin:30px 0 18px;font-size:104px;font-weight:700;line-height:1;letter-spacing:-.02em">FactuDesk</h1>
-        <p style="font-size:38px;line-height:1.32;opacity:.88">Facturas y presupuestos<br>para un autónomo</p>
+        <p style="font-size:38px;line-height:1.32;opacity:.88">Facturas y presupuestos<br>en el ordenador, y los cobros<br>también en el móvil</p>
       </div>
-      ${puesta('inicio', 860, 700, 78)}${puesta('vista-previa', 640, 860, 400)}
+      ${puesta(ventana('inicio', 800), 660, 76)}${puesta(ventana('vista-previa', 580), 716, 418)}${puesta(movil('movil-inicio', 268), 1262, 236)}
     </div>`,
   )
 }

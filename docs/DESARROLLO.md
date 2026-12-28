@@ -49,7 +49,7 @@ Al llegar a `main`, y si pasa todas las comprobaciones, sus novedades quedan pub
 
 ## Imágenes de la documentación
 
-Las pantallas las dibujan las pruebas de la interfaz, con datos inventados. Después se les pone el marco y se compone la portada, con [Node](https://nodejs.org) 22 o posterior:
+Las pantallas las dibujan las pruebas de la interfaz, con datos inventados. Las de la app del móvil salen de `movil/docs/img`. A todas se les pone el marco, y con ellas se compone la portada, con [Node](https://nodejs.org) 22 o posterior:
 
 ```bash
 CAPTURAS=/tmp/pantallas ESCALA=2 dotnet run --project tests/FactuDesk.Escritorio.Pruebas
